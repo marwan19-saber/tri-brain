@@ -1,6 +1,6 @@
 {
   "name": "tri-brain",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Claude leads every real task and uses Gemini and ChatGPT in Chrome as assistants. No API keys needed.",
   "author": {
     "name": "marwan19-saber"
@@ -13,5 +13,10 @@
     "multi-ai"
   ],
   "license": "MIT",
-  "displayName": "Tri-Brain"
+  "displayName": "Tri-Brain",
+  "icon": ".claude-plugin/icon.png",
+  "homepage": "https://github.com/marwan19-saber/tri-brain",
+  "repository": "https://github.com/marwan19-saber/tri-brain",
+  "supportUrl": "https://github.com/marwan19-saber/tri-brain/issues",
+  "documentationUrl": "https://github.com/marwan19-saber/tri-brain#readme"
 }

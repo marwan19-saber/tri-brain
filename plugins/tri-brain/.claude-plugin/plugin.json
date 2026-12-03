@@ -1,6 +1,6 @@
 {
   "name": "tri-brain",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "Claude leads every real task and picks its own assistants from free AI models (Google Gemini and OpenRouter free models) to fit each task. Free with your own free API keys.",
   "author": {
     "name": "marwan19-saber"

@@ -24,7 +24,7 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 ## Requirements
 - Claude Code (the helper does not run in the Claude browser chat).
 - Node.js 18 or later (runs the bundled MCP server; no packages to install).
-- Free API keys (one is enough, both is best):
+- Free API keys. At least one is required: without a key, Claude works alone. Both give the most models and the most free questions a day:
   - **Gemini API key**: https://aistudio.google.com/apikey
   - **OpenRouter API key**: https://openrouter.ai/keys
 

@@ -1,8 +1,0 @@
-{
-  "name": "ai-team",
-  "version": "0.1.1",
-  "description": "Claude leads every real task and uses Gemini and ChatGPT in Chrome as assistants. No API keys needed.",
-  "author": { "name": "marwan19-saber" },
-  "keywords": ["gemini", "chatgpt", "assistants", "chrome", "multi-ai"],
-  "license": "MIT"
-}

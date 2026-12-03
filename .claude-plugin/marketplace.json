@@ -10,8 +10,8 @@
     {
       "name": "tri-brain",
       "source": "./plugins/tri-brain",
-      "description": "Claude leads every real task and consults Gemini and ChatGPT through their official APIs, using your own API keys.",
-      "version": "0.3.0"
+      "description": "Claude leads every real task and consults Gemini and DeepSeek as assistants through their official APIs. Free with your own free API keys.",
+      "version": "0.4.0"
     }
   ]
 }

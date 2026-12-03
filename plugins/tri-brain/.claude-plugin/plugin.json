@@ -1,17 +1,18 @@
 {
   "name": "tri-brain",
-  "version": "0.3.0",
-  "description": "Claude leads every real task and consults Gemini and ChatGPT through their official APIs, using your own API keys.",
+  "version": "0.4.0",
+  "description": "Claude leads every real task and consults Gemini and DeepSeek as assistants through their official APIs. Free with your own free API keys.",
   "author": {
     "name": "marwan19-saber"
   },
   "keywords": [
     "gemini",
-    "chatgpt",
-    "openai",
+    "deepseek",
+    "openrouter",
     "assistants",
     "multi-ai",
-    "second-opinion"
+    "second-opinion",
+    "free"
   ],
   "license": "MIT",
   "displayName": "Tri-Brain",
@@ -28,30 +29,30 @@
         "${CLAUDE_PLUGIN_ROOT}/server/index.mjs"
       ],
       "env": {
-        "OPENAI_API_KEY": "${user_config.openai_api_key}",
         "GEMINI_API_KEY": "${user_config.gemini_api_key}",
-        "OPENAI_MODEL": "${user_config.openai_model}",
-        "GEMINI_MODEL": "${user_config.gemini_model}"
+        "OPENROUTER_API_KEY": "${user_config.openrouter_api_key}",
+        "GEMINI_MODEL": "${user_config.gemini_model}",
+        "OPENROUTER_MODEL": "${user_config.openrouter_model}"
       }
     }
   },
   "network": {
     "hosts": [
-      "api.openai.com",
-      "generativelanguage.googleapis.com"
+      "generativelanguage.googleapis.com",
+      "openrouter.ai"
     ]
   },
   "userConfig": {
     "gemini_api_key": {
       "type": "string",
       "title": "Gemini API key",
-      "description": "From https://aistudio.google.com/apikey (has a free tier). Leave empty to skip Gemini.",
+      "description": "Free from https://aistudio.google.com/apikey. Leave empty to skip Gemini.",
       "sensitive": true
     },
-    "openai_api_key": {
+    "openrouter_api_key": {
       "type": "string",
-      "title": "OpenAI API key",
-      "description": "From https://platform.openai.com/api-keys (paid, billed separately from ChatGPT). Leave empty to skip ChatGPT.",
+      "title": "OpenRouter API key",
+      "description": "Free from https://openrouter.ai/keys (no credit card). Used for DeepSeek. Leave empty to skip it.",
       "sensitive": true
     },
     "gemini_model": {
@@ -60,11 +61,11 @@
       "description": "Gemini model ID.",
       "default": "gemini-flash-latest"
     },
-    "openai_model": {
+    "openrouter_model": {
       "type": "string",
-      "title": "OpenAI model",
-      "description": "OpenAI model ID.",
-      "default": "chat-latest"
+      "title": "OpenRouter model",
+      "description": "OpenRouter model ID. Models ending in :free cost nothing.",
+      "default": "deepseek/deepseek-v4-flash:free"
     }
   }
 }

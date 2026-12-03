@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Tri-Brain MCP server: lets Claude consult Gemini and ChatGPT through their
-// official APIs (Google Gemini API, OpenAI Responses API) with the user's keys.
+// Tri-Brain MCP server: lets Claude consult Gemini (official Gemini API) and
+// DeepSeek (via OpenRouter's official API, free models by default) with the user's keys.
 // No dependencies: Node 18+ built-in fetch, MCP over stdio (newline-delimited JSON-RPC).
 
 import { createInterface } from "node:readline";
@@ -10,11 +10,11 @@ const TIMEOUT_MS = Number(process.env.TRI_BRAIN_TIMEOUT_MS || 120000);
 const MAX_PROMPT_CHARS = 100000;
 
 const cfg = {
-  openaiKey: clean(process.env.OPENAI_API_KEY),
+  openrouterKey: clean(process.env.OPENROUTER_API_KEY),
   geminiKey: clean(process.env.GEMINI_API_KEY),
-  openaiModel: clean(process.env.OPENAI_MODEL) || "chat-latest",
+  openrouterModel: clean(process.env.OPENROUTER_MODEL) || "deepseek/deepseek-v4-flash:free",
   geminiModel: clean(process.env.GEMINI_MODEL) || "gemini-flash-latest",
-  openaiBase: (clean(process.env.OPENAI_BASE_URL) || "https://api.openai.com/v1").replace(/\/+$/, ""),
+  openrouterBase: (clean(process.env.OPENROUTER_BASE_URL) || "https://openrouter.ai/api/v1").replace(/\/+$/, ""),
   geminiBase: (clean(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
 };
 
@@ -48,13 +48,13 @@ const TOOLS = [
     inputSchema: promptSchema,
   },
   {
-    name: "ask_chatgpt",
-    description: "Ask OpenAI's ChatGPT model (official OpenAI API) a self-contained question and get its answer as text.",
+    name: "ask_deepseek",
+    description: "Ask DeepSeek (through OpenRouter; free model by default) a self-contained question and get its answer as text.",
     inputSchema: promptSchema,
   },
   {
     name: "ask_both",
-    description: "Ask Gemini and ChatGPT the same question in parallel and get both answers to compare.",
+    description: "Ask Gemini and DeepSeek the same question in parallel and get both answers to compare.",
     inputSchema: promptSchema,
   },
 ];
@@ -99,21 +99,21 @@ async function askGemini(prompt) {
   return text;
 }
 
-async function askChatGPT(prompt) {
-  if (!cfg.openaiKey) throw new Error("No OpenAI API key set. Add it in the Tri-Brain plugin settings (get one at https://platform.openai.com/api-keys).");
-  const data = await postJson(`${cfg.openaiBase}/responses`, { authorization: `Bearer ${cfg.openaiKey}` }, {
-    model: cfg.openaiModel,
-    instructions: SYSTEM,
-    input: prompt,
+async function askDeepSeek(prompt) {
+  if (!cfg.openrouterKey) throw new Error("No OpenRouter API key set. Add it in the Tri-Brain plugin settings (free at https://openrouter.ai/keys).");
+  const data = await postJson(`${cfg.openrouterBase}/chat/completions`, {
+    authorization: `Bearer ${cfg.openrouterKey}`,
+    "HTTP-Referer": "https://github.com/marwan19-saber/tri-brain",
+    "X-Title": "Tri-Brain",
+  }, {
+    model: cfg.openrouterModel,
+    messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }],
   });
-  let text = typeof data.output_text === "string" ? data.output_text : "";
-  if (!text) {
-    for (const item of data.output || []) {
-      for (const c of item.content || []) if (c.type === "output_text" && c.text) text += c.text;
-    }
-  }
-  text = text.trim();
-  if (!text) throw new Error(`ChatGPT returned no text (status: ${data.status || "unknown"}).`);
+  const choice = data.choices?.[0];
+  let text = choice?.message?.content;
+  if (Array.isArray(text)) text = text.map((p) => p.text || "").join("");
+  text = (text || "").trim();
+  if (!text) throw new Error(`DeepSeek returned no text (finish_reason: ${choice?.finish_reason || "unknown"}).`);
   return text;
 }
 
@@ -123,12 +123,12 @@ async function callTool(name, args) {
   if (prompt.length > MAX_PROMPT_CHARS) return toolError(`The prompt is longer than ${MAX_PROMPT_CHARS} characters.`);
   try {
     if (name === "ask_gemini") return toolText(`Gemini (${cfg.geminiModel}):\n${await askGemini(prompt)}`);
-    if (name === "ask_chatgpt") return toolText(`ChatGPT (${cfg.openaiModel}):\n${await askChatGPT(prompt)}`);
+    if (name === "ask_deepseek") return toolText(`DeepSeek (${cfg.openrouterModel}):\n${await askDeepSeek(prompt)}`);
     if (name === "ask_both") {
-      const [g, c] = await Promise.allSettled([askGemini(prompt), askChatGPT(prompt)]);
+      const [g, c] = await Promise.allSettled([askGemini(prompt), askDeepSeek(prompt)]);
       const part = (label, model, r) =>
         `${label} (${model}):\n${r.status === "fulfilled" ? r.value : "[error] " + r.reason.message}`;
-      const text = `${part("Gemini", cfg.geminiModel, g)}\n\n---\n\n${part("ChatGPT", cfg.openaiModel, c)}`;
+      const text = `${part("Gemini", cfg.geminiModel, g)}\n\n---\n\n${part("DeepSeek", cfg.openrouterModel, c)}`;
       return g.status === "rejected" && c.status === "rejected" ? toolError(text) : toolText(text);
     }
     return null;
@@ -153,7 +153,7 @@ async function handle(msg) {
         return send({ jsonrpc: "2.0", id, result: {
           protocolVersion: params?.protocolVersion || PROTOCOL_VERSION,
           capabilities: { tools: {} },
-          serverInfo: { name: "tri-brain", version: "0.3.0" },
+          serverInfo: { name: "tri-brain", version: "0.4.0" },
         } });
       case "ping":
         return send({ jsonrpc: "2.0", id, result: {} });

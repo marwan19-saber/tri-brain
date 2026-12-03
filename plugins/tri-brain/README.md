@@ -1,8 +1,10 @@
 # Tri-Brain
 
-Claude is the main brain. Gemini and ChatGPT are its assistants.
+Claude is the main brain. Gemini and DeepSeek are its assistants.
 
-On every real task (research, writing, code, planning, analysis), Claude plans the work, asks Gemini and ChatGPT for second opinions, reviews and ideas through their official APIs, checks their answers, and builds the final result. Quick questions skip the assistants. Say "no helpers" to skip them for a task.
+On every real task (research, writing, code, planning, analysis), Claude plans the work, asks Gemini and DeepSeek for second opinions, reviews and ideas through their official APIs, checks their answers, and builds the final result. Quick questions skip the assistants. Say "no helpers" to skip them for a task.
+
+**Free:** both assistants run on free API keys. No credit card needed.
 
 ## Install
 
@@ -21,20 +23,25 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 
 ## Requirements
 - Node.js 18 or later (runs the bundled MCP server; no packages to install).
-- At least one API key:
-  - **Gemini API key** from https://aistudio.google.com/apikey (has a free tier).
-  - **OpenAI API key** from https://platform.openai.com/api-keys (paid, billed separately from a ChatGPT subscription).
-- Optional: change the models in the plugin settings. Defaults: `gemini-flash-latest` and `chat-latest`.
+- Free API keys (at least one):
+  - **Gemini API key**: https://aistudio.google.com/apikey
+  - **OpenRouter API key** (for DeepSeek): https://openrouter.ai/keys
+- Optional: change the models in the plugin settings. Defaults: `gemini-flash-latest` and `deepseek/deepseek-v4-flash:free`. On OpenRouter, models ending in `:free` cost nothing; other models are paid.
+
+## Free limits
+- OpenRouter free models: about 20 requests a minute and 50 a day (1,000 a day if you ever add $10 of credit).
+- Gemini free tier: daily limits set by Google in AI Studio.
+- Tri-Brain asks only 1–3 questions per task. When a limit is reached, Claude keeps working without that assistant.
 
 ## Tools
 - `ask_gemini` — ask Gemini one self-contained question.
-- `ask_chatgpt` — ask ChatGPT one self-contained question.
+- `ask_deepseek` — ask DeepSeek (through OpenRouter) one self-contained question.
 - `ask_both` — ask both in parallel and compare.
 
 ## Data handling
-- When the assistants are used, Tri-Brain sends short, self-contained sub-questions about your task to the **OpenAI API** (api.openai.com) and the **Google Gemini API** (generativelanguage.googleapis.com), using your own API keys. Their answers are returned to Claude.
+- When the assistants are used, Tri-Brain sends short, self-contained sub-questions about your task to the **Google Gemini API** (generativelanguage.googleapis.com) and the **OpenRouter API** (openrouter.ai), using your own API keys. OpenRouter passes them to the model's provider. Their answers are returned to Claude.
 - It never sends passwords, API keys, tokens, or private data you have not cleared for sharing.
-- Tri-Brain has no server of its own and stores nothing. OpenAI and Google handle the requests under their own API data policies.
+- Tri-Brain has no server of its own and stores nothing. Google and OpenRouter (and the model provider) handle requests under their own policies. Free tiers may use your prompts to improve their services, so don't use the assistants for confidential work.
 - Say "no helpers" or "just you" to keep a task inside Claude only.
 
 ## Author

@@ -1,4 +1,4 @@
-// Self-check: runs the MCP server against local mock Gemini/OpenAI APIs.
+// Self-check: runs the MCP server against local mock Gemini/OpenRouter APIs.
 // Usage: node server/test.mjs
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -14,9 +14,9 @@ const mock = createServer((req, res) => {
     res.setHeader("content-type", "application/json");
     if (req.url.includes(":generateContent")) {
       res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Canberra (gemini)" }] } }] }));
-    } else if (req.url.endsWith("/responses")) {
-      if (JSON.parse(body).input === "fail") { res.statusCode = 401; return res.end(JSON.stringify({ error: { message: "bad key" } })); }
-      res.end(JSON.stringify({ output: [{ type: "message", content: [{ type: "output_text", text: "Canberra (gpt)" }] }] }));
+    } else if (req.url.endsWith("/chat/completions")) {
+      if (JSON.parse(body).messages.at(-1).content === "fail") { res.statusCode = 401; return res.end(JSON.stringify({ error: { message: "bad key" } })); }
+      res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Canberra (deepseek)" }, finish_reason: "stop" }] }));
     } else { res.statusCode = 404; res.end("{}"); }
   });
 });
@@ -24,8 +24,8 @@ await new Promise((r) => mock.listen(0, r));
 const base = `http://127.0.0.1:${mock.address().port}`;
 
 const proc = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-  env: { ...process.env, OPENAI_API_KEY: "sk-test", GEMINI_API_KEY: "g-test", OPENAI_MODEL: "chat-latest",
-    GEMINI_MODEL: "${user_config.gemini_model}", OPENAI_BASE_URL: base, GEMINI_BASE_URL: base },
+  env: { ...process.env, OPENROUTER_API_KEY: "or-test", GEMINI_API_KEY: "g-test", OPENROUTER_MODEL: "${user_config.openrouter_model}",
+    GEMINI_MODEL: "${user_config.gemini_model}", OPENROUTER_BASE_URL: base, GEMINI_BASE_URL: base },
 });
 const pending = new Map();
 let buf = "";
@@ -45,7 +45,7 @@ assert.equal(init.result.serverInfo.name, "tri-brain");
 proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
 
 const list = await rpc("tools/list", {});
-assert.deepEqual(list.result.tools.map((t) => t.name), ["ask_gemini", "ask_chatgpt", "ask_both"]);
+assert.deepEqual(list.result.tools.map((t) => t.name), ["ask_gemini", "ask_deepseek", "ask_both"]);
 
 const g = await rpc("tools/call", { name: "ask_gemini", arguments: { prompt: "capital?" } });
 assert.match(g.result.content[0].text, /gemini-flash-latest[\s\S]*Canberra \(gemini\)/); // unset placeholder falls back to default
@@ -53,10 +53,11 @@ const gReq = seen.at(-1);
 assert.equal(gReq.headers["x-goog-api-key"], "g-test");
 assert.equal(gReq.url, "/models/gemini-flash-latest:generateContent");
 
-const c = await rpc("tools/call", { name: "ask_chatgpt", arguments: { prompt: "capital?" } });
-assert.match(c.result.content[0].text, /Canberra \(gpt\)/);
-assert.equal(seen.at(-1).headers.authorization, "Bearer sk-test");
-assert.equal(seen.at(-1).body.model, "chat-latest");
+const c = await rpc("tools/call", { name: "ask_deepseek", arguments: { prompt: "capital?" } });
+assert.match(c.result.content[0].text, /deepseek-v4-flash:free[\s\S]*Canberra \(deepseek\)/);
+assert.equal(seen.at(-1).headers.authorization, "Bearer or-test");
+assert.equal(seen.at(-1).body.model, "deepseek/deepseek-v4-flash:free"); // unset placeholder falls back to default
+assert.equal(seen.at(-1).body.messages.at(-1).content, "capital?");
 
 const both = await rpc("tools/call", { name: "ask_both", arguments: { prompt: "fail" } });
 assert.equal(both.result.isError, undefined); // one side failed, one worked

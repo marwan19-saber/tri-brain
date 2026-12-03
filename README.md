@@ -31,7 +31,7 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 ## Free limits
 - OpenRouter free models: about 20 requests a minute and 50 a day (1,000 a day if you ever add $10 of credit).
 - Gemini free tier: daily limits set by Google in AI Studio.
-- Tri-Brain asks only 1–3 questions per task. When a limit is reached, Claude keeps working without that assistant.
+- Tri-Brain asks only 1–3 questions per task. When a service is busy it retries twice, then tries a lighter model (`gemini-flash-lite-latest`, or any free OpenRouter model). If that fails too, Claude keeps working without that assistant.
 
 ## Tools
 - `ask_gemini` — ask Gemini one self-contained question.

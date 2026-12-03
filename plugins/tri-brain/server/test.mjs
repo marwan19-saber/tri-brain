@@ -12,7 +12,9 @@ const mock = createServer((req, res) => {
   req.on("end", () => {
     seen.push({ url: req.url, headers: req.headers, body: JSON.parse(body) });
     res.setHeader("content-type", "application/json");
-    if (req.url.includes(":generateContent")) {
+    if (req.url.includes("busy-model:generateContent")) {
+      res.statusCode = 503; return res.end(JSON.stringify({ error: { message: "high demand" } }));
+    } else if (req.url.includes(":generateContent")) {
       res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Canberra (gemini)" }] } }] }));
     } else if (req.url.endsWith("/chat/completions")) {
       if (JSON.parse(body).messages.at(-1).content === "fail") { res.statusCode = 401; return res.end(JSON.stringify({ error: { message: "bad key" } })); }
@@ -24,7 +26,7 @@ await new Promise((r) => mock.listen(0, r));
 const base = `http://127.0.0.1:${mock.address().port}`;
 
 const proc = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-  env: { ...process.env, OPENROUTER_API_KEY: "or-test", GEMINI_API_KEY: "g-test", OPENROUTER_MODEL: "${user_config.openrouter_model}",
+  env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", OPENROUTER_API_KEY: "or-test", GEMINI_API_KEY: "g-test", OPENROUTER_MODEL: "${user_config.openrouter_model}",
     GEMINI_MODEL: "${user_config.gemini_model}", OPENROUTER_BASE_URL: base, GEMINI_BASE_URL: base },
 });
 const pending = new Map();
@@ -73,5 +75,17 @@ assert.equal(unknown.error.code, -32602);
 const missing = await rpc("bogus/method", {});
 assert.equal(missing.error.code, -32601);
 
-proc.kill(); mock.close();
+// Busy Gemini model: retried, then falls back to the lite model.
+const proc2 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
+  env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", GEMINI_API_KEY: "g-test", GEMINI_MODEL: "busy-model", GEMINI_BASE_URL: base },
+});
+const out2 = await new Promise((resolve) => {
+  let b = ""; proc2.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
+  proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
+  proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
+});
+assert.match(out2.result.content[0].text, /gemini-flash-lite-latest[\s\S]*Canberra \(gemini\)/);
+assert.equal(seen.filter((s) => s.url.includes("busy-model")).length, 3); // 1 try + 2 retries
+
+proc.kill(); proc2.kill(); mock.close();
 console.log("all tri-brain server checks passed");

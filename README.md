@@ -1,5 +1,7 @@
 # Tri-Brain plugin for Claude
 
+**New here? Follow the [step-by-step guide](GUIDE.md).**
+
 Claude is the main brain, and it picks its own assistants for each task.
 
 Tri-Brain gives Claude a live list of free AI models: Google Gemini, plus every free model on OpenRouter (NVIDIA, Qwen, Gemma and others; the list changes over time). For each real task, Claude chooses which models to ask, and how many, based on what the task needs: a coder model for code, a reasoning model for hard problems, a large-context model for long documents, a light model for quick checks. It then checks their answers and builds the final result. Quick questions skip the assistants. Say "no helpers" to skip them for a task.

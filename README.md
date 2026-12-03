@@ -7,7 +7,7 @@ On every real task (research, writing, code, planning, analysis), Claude plans t
 ## Install (Claude Code)
 
 ```
-claude plugin marketplace add marwan19-saber/ai-team
+claude plugin marketplace add marwan19-saber/tri-brain
 claude plugin install tri-brain@marwan-plugins
 ```
 

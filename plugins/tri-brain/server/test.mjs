@@ -16,7 +16,7 @@ const mock = createServer((req, res) => {
       res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Canberra (gemini)" }] } }] }));
     } else if (req.url.endsWith("/chat/completions")) {
       if (JSON.parse(body).messages.at(-1).content === "fail") { res.statusCode = 401; return res.end(JSON.stringify({ error: { message: "bad key" } })); }
-      res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Canberra (deepseek)" }, finish_reason: "stop" }] }));
+      res.end(JSON.stringify({ model: "nvidia/nemotron-3-ultra-550b-a55b:free", choices: [{ message: { role: "assistant", content: "Canberra (openrouter)" }, finish_reason: "stop" }] }));
     } else { res.statusCode = 404; res.end("{}"); }
   });
 });
@@ -45,7 +45,7 @@ assert.equal(init.result.serverInfo.name, "tri-brain");
 proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
 
 const list = await rpc("tools/list", {});
-assert.deepEqual(list.result.tools.map((t) => t.name), ["ask_gemini", "ask_deepseek", "ask_both"]);
+assert.deepEqual(list.result.tools.map((t) => t.name), ["ask_gemini", "ask_openrouter", "ask_both"]);
 
 const g = await rpc("tools/call", { name: "ask_gemini", arguments: { prompt: "capital?" } });
 assert.match(g.result.content[0].text, /gemini-flash-latest[\s\S]*Canberra \(gemini\)/); // unset placeholder falls back to default
@@ -53,10 +53,11 @@ const gReq = seen.at(-1);
 assert.equal(gReq.headers["x-goog-api-key"], "g-test");
 assert.equal(gReq.url, "/models/gemini-flash-latest:generateContent");
 
-const c = await rpc("tools/call", { name: "ask_deepseek", arguments: { prompt: "capital?" } });
-assert.match(c.result.content[0].text, /deepseek-v4-flash:free[\s\S]*Canberra \(deepseek\)/);
+const c = await rpc("tools/call", { name: "ask_openrouter", arguments: { prompt: "capital?" } });
+assert.match(c.result.content[0].text, /nemotron-3-ultra-550b-a55b:free[\s\S]*Canberra \(openrouter\)/);
 assert.equal(seen.at(-1).headers.authorization, "Bearer or-test");
-assert.equal(seen.at(-1).body.model, "deepseek/deepseek-v4-flash:free"); // unset placeholder falls back to default
+assert.equal(seen.at(-1).body.model, "nvidia/nemotron-3-ultra-550b-a55b:free"); // unset placeholder falls back to default
+assert.deepEqual(seen.at(-1).body.models, ["nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"]);
 assert.equal(seen.at(-1).body.messages.at(-1).content, "capital?");
 
 const both = await rpc("tools/call", { name: "ask_both", arguments: { prompt: "fail" } });

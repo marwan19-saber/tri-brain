@@ -1,14 +1,14 @@
 {
   "name": "tri-brain",
-  "version": "0.4.0",
-  "description": "Claude leads every real task and consults Gemini and DeepSeek as assistants through their official APIs. Free with your own free API keys.",
+  "version": "0.5.0",
+  "description": "Claude leads every real task and consults Gemini and a free OpenRouter model (NVIDIA Nemotron by default) as assistants through their official APIs. Free with your own free API keys.",
   "author": {
     "name": "marwan19-saber"
   },
   "keywords": [
     "gemini",
-    "deepseek",
     "openrouter",
+    "nemotron",
     "assistants",
     "multi-ai",
     "second-opinion",
@@ -52,7 +52,7 @@
     "openrouter_api_key": {
       "type": "string",
       "title": "OpenRouter API key",
-      "description": "Free from https://openrouter.ai/keys (no credit card). Used for DeepSeek. Leave empty to skip it.",
+      "description": "Free from https://openrouter.ai/keys (no credit card). Leave empty to skip it.",
       "sensitive": true
     },
     "gemini_model": {
@@ -64,8 +64,8 @@
     "openrouter_model": {
       "type": "string",
       "title": "OpenRouter model",
-      "description": "OpenRouter model ID. Models ending in :free cost nothing.",
-      "default": "deepseek/deepseek-v4-flash:free"
+      "description": "OpenRouter model ID. Models ending in :free cost nothing. If it fails, Tri-Brain falls back to openrouter/free.",
+      "default": "nvidia/nemotron-3-ultra-550b-a55b:free"
     }
   }
 }

@@ -1,8 +1,8 @@
 # Tri-Brain
 
-Claude is the main brain. Gemini and DeepSeek are its assistants.
+Claude is the main brain. Gemini and a free OpenRouter model (NVIDIA Nemotron 3 Ultra by default) are its assistants.
 
-On every real task (research, writing, code, planning, analysis), Claude plans the work, asks Gemini and DeepSeek for second opinions, reviews and ideas through their official APIs, checks their answers, and builds the final result. Quick questions skip the assistants. Say "no helpers" to skip them for a task.
+On every real task (research, writing, code, planning, analysis), Claude plans the work, asks them for second opinions, reviews and ideas through their official APIs, checks their answers, and builds the final result. Quick questions skip the assistants. Say "no helpers" to skip them for a task.
 
 **Free:** both assistants run on free API keys. No credit card needed.
 
@@ -25,8 +25,8 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 - Node.js 18 or later (runs the bundled MCP server; no packages to install).
 - Free API keys (at least one):
   - **Gemini API key**: https://aistudio.google.com/apikey
-  - **OpenRouter API key** (for DeepSeek): https://openrouter.ai/keys
-- Optional: change the models in the plugin settings. Defaults: `gemini-flash-latest` and `deepseek/deepseek-v4-flash:free`. On OpenRouter, models ending in `:free` cost nothing; other models are paid.
+  - **OpenRouter API key**: https://openrouter.ai/keys
+- Optional: change the models in the plugin settings. Defaults: `gemini-flash-latest` and `nvidia/nemotron-3-ultra-550b-a55b:free`. On OpenRouter, models ending in `:free` cost nothing; other models (such as DeepSeek) are paid. If the chosen OpenRouter model is unavailable, Tri-Brain falls back to `openrouter/free`, which picks any free model.
 
 ## Free limits
 - OpenRouter free models: about 20 requests a minute and 50 a day (1,000 a day if you ever add $10 of credit).
@@ -35,7 +35,7 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 
 ## Tools
 - `ask_gemini` — ask Gemini one self-contained question.
-- `ask_deepseek` — ask DeepSeek (through OpenRouter) one self-contained question.
+- `ask_openrouter` — ask the OpenRouter model one self-contained question.
 - `ask_both` — ask both in parallel and compare.
 
 ## Data handling

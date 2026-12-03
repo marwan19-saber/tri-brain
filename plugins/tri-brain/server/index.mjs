@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Tri-Brain MCP server: lets Claude consult Gemini (official Gemini API) and
-// DeepSeek (via OpenRouter's official API, free models by default) with the user's keys.
+// Tri-Brain MCP server: lets Claude consult Gemini (official Gemini API) and a second
+// model through OpenRouter's official API (free models by default) with the user's keys.
 // No dependencies: Node 18+ built-in fetch, MCP over stdio (newline-delimited JSON-RPC).
 
 import { createInterface } from "node:readline";
@@ -12,7 +12,7 @@ const MAX_PROMPT_CHARS = 100000;
 const cfg = {
   openrouterKey: clean(process.env.OPENROUTER_API_KEY),
   geminiKey: clean(process.env.GEMINI_API_KEY),
-  openrouterModel: clean(process.env.OPENROUTER_MODEL) || "deepseek/deepseek-v4-flash:free",
+  openrouterModel: clean(process.env.OPENROUTER_MODEL) || "nvidia/nemotron-3-ultra-550b-a55b:free",
   geminiModel: clean(process.env.GEMINI_MODEL) || "gemini-flash-latest",
   openrouterBase: (clean(process.env.OPENROUTER_BASE_URL) || "https://openrouter.ai/api/v1").replace(/\/+$/, ""),
   geminiBase: (clean(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
@@ -48,13 +48,13 @@ const TOOLS = [
     inputSchema: promptSchema,
   },
   {
-    name: "ask_deepseek",
-    description: "Ask DeepSeek (through OpenRouter; free model by default) a self-contained question and get its answer as text.",
+    name: "ask_openrouter",
+    description: "Ask a second AI model through OpenRouter (free model by default; falls back to any free model) a self-contained question and get its answer as text.",
     inputSchema: promptSchema,
   },
   {
     name: "ask_both",
-    description: "Ask Gemini and DeepSeek the same question in parallel and get both answers to compare.",
+    description: "Ask Gemini and the OpenRouter model the same question in parallel and get both answers to compare.",
     inputSchema: promptSchema,
   },
 ];
@@ -99,22 +99,26 @@ async function askGemini(prompt) {
   return text;
 }
 
-async function askDeepSeek(prompt) {
+// Returns { text, model } so the caller can show which model actually answered.
+async function askOpenRouter(prompt) {
   if (!cfg.openrouterKey) throw new Error("No OpenRouter API key set. Add it in the Tri-Brain plugin settings (free at https://openrouter.ai/keys).");
+  // Fallback keeps working when a free model is retired or busy: OpenRouter tries the list in order.
+  const models = [...new Set([cfg.openrouterModel, "openrouter/free"])];
   const data = await postJson(`${cfg.openrouterBase}/chat/completions`, {
     authorization: `Bearer ${cfg.openrouterKey}`,
     "HTTP-Referer": "https://github.com/marwan19-saber/tri-brain",
     "X-Title": "Tri-Brain",
   }, {
-    model: cfg.openrouterModel,
+    model: models[0],
+    models,
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }],
   });
   const choice = data.choices?.[0];
   let text = choice?.message?.content;
   if (Array.isArray(text)) text = text.map((p) => p.text || "").join("");
   text = (text || "").trim();
-  if (!text) throw new Error(`DeepSeek returned no text (finish_reason: ${choice?.finish_reason || "unknown"}).`);
-  return text;
+  if (!text) throw new Error(`The OpenRouter model returned no text (finish_reason: ${choice?.finish_reason || "unknown"}).`);
+  return { text, model: data.model || models[0] };
 }
 
 async function callTool(name, args) {
@@ -123,12 +127,14 @@ async function callTool(name, args) {
   if (prompt.length > MAX_PROMPT_CHARS) return toolError(`The prompt is longer than ${MAX_PROMPT_CHARS} characters.`);
   try {
     if (name === "ask_gemini") return toolText(`Gemini (${cfg.geminiModel}):\n${await askGemini(prompt)}`);
-    if (name === "ask_deepseek") return toolText(`DeepSeek (${cfg.openrouterModel}):\n${await askDeepSeek(prompt)}`);
+    if (name === "ask_openrouter") { const r = await askOpenRouter(prompt); return toolText(`OpenRouter (${r.model}):\n${r.text}`); }
     if (name === "ask_both") {
-      const [g, c] = await Promise.allSettled([askGemini(prompt), askDeepSeek(prompt)]);
-      const part = (label, model, r) =>
-        `${label} (${model}):\n${r.status === "fulfilled" ? r.value : "[error] " + r.reason.message}`;
-      const text = `${part("Gemini", cfg.geminiModel, g)}\n\n---\n\n${part("DeepSeek", cfg.openrouterModel, c)}`;
+      const [g, c] = await Promise.allSettled([askGemini(prompt), askOpenRouter(prompt)]);
+      const gText = `Gemini (${cfg.geminiModel}):\n${g.status === "fulfilled" ? g.value : "[error] " + g.reason.message}`;
+      const cText = c.status === "fulfilled"
+        ? `OpenRouter (${c.value.model}):\n${c.value.text}`
+        : `OpenRouter (${cfg.openrouterModel}):\n[error] ${c.reason.message}`;
+      const text = `${gText}\n\n---\n\n${cText}`;
       return g.status === "rejected" && c.status === "rejected" ? toolError(text) : toolText(text);
     }
     return null;
@@ -153,7 +159,7 @@ async function handle(msg) {
         return send({ jsonrpc: "2.0", id, result: {
           protocolVersion: params?.protocolVersion || PROTOCOL_VERSION,
           capabilities: { tools: {} },
-          serverInfo: { name: "tri-brain", version: "0.4.0" },
+          serverInfo: { name: "tri-brain", version: "0.5.0" },
         } });
       case "ping":
         return send({ jsonrpc: "2.0", id, result: {} });

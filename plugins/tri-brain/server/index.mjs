@@ -6,7 +6,10 @@
 import { createInterface } from "node:readline";
 
 const PROTOCOL_VERSION = "2025-06-18";
-const TIMEOUT_MS = Number(process.env.TRI_BRAIN_TIMEOUT_MS || 120000);
+// Each request may take up to REQUEST_TIMEOUT_MS; one tool call (all retries and fallbacks together)
+// stops after BUDGET_MS so Claude is never left waiting on a stuck free model.
+const REQUEST_TIMEOUT_MS = Number(process.env.TRI_BRAIN_REQUEST_TIMEOUT_MS || 30000);
+const BUDGET_MS = Number(process.env.TRI_BRAIN_BUDGET_MS || 75000);
 const MAX_PROMPT_CHARS = 100000;
 
 const cfg = {
@@ -59,26 +62,31 @@ const TOOLS = [
   },
 ];
 
-const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504, 408]); // 408: our own timeout
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const RETRY_DELAY_MS = Number(process.env.TRI_BRAIN_RETRY_DELAY_MS || 2000);
 
 // Busy or rate-limited servers usually recover within seconds: retry twice with backoff.
-async function postJsonRetry(url, headers, body, retries = 2) {
+async function postJsonRetry(url, headers, body, deadline, retries = 2) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await postJson(url, headers, body);
+      return await postJson(url, headers, body, deadline);
     } catch (e) {
       // 429 on a free tier is usually a used-up quota: retrying the same model does not help.
       if (attempt >= retries || !RETRY_STATUS.has(e.status) || e.status === 429) throw e;
-      await sleep(RETRY_DELAY_MS * (attempt + 1));
+      const wait = RETRY_DELAY_MS * (attempt + 1);
+      if (Date.now() + wait >= deadline) throw e;
+      await sleep(wait);
     }
   }
 }
 
-async function postJson(url, headers, body) {
+async function postJson(url, headers, body, deadline) {
+  const left = deadline - Date.now();
+  if (left <= 0) throw Object.assign(new Error(`Gave up after ${BUDGET_MS / 1000} seconds.`), { status: 408 });
+  const limit = Math.min(REQUEST_TIMEOUT_MS, left);
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const t = setTimeout(() => ctrl.abort(), limit);
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -96,7 +104,7 @@ async function postJson(url, headers, body) {
     if (!data) throw new Error("The API returned a response that is not JSON.");
     return data;
   } catch (e) {
-    if (e.name === "AbortError") throw new Error(`No answer within ${TIMEOUT_MS / 1000} seconds.`);
+    if (e.name === "AbortError") throw Object.assign(new Error(`No answer within ${Math.round(limit / 1000)} seconds.`), { status: 408 });
     throw e;
   } finally {
     clearTimeout(t);
@@ -108,17 +116,18 @@ async function postJson(url, headers, body) {
 const GEMINI_FALLBACKS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
 // Returns { text, model }. Falls back through GEMINI_FALLBACKS when a model is busy, out of quota or missing.
-async function askGemini(prompt) {
+async function askGemini(prompt, deadline) {
   if (!cfg.geminiKey) throw new Error("No Gemini API key set. Add it in the Tri-Brain plugin settings (get one at https://aistudio.google.com/apikey).");
   const models = [...new Set([cfg.geminiModel, ...GEMINI_FALLBACKS])];
   let lastErr;
   for (const model of models) {
+    if (Date.now() >= deadline) break;
     try {
       const url = `${cfg.geminiBase}/models/${encodeURIComponent(model)}:generateContent`;
       const data = await postJsonRetry(url, { "x-goog-api-key": cfg.geminiKey }, {
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-      }, 1); // one retry per model, then the next model
+      }, deadline, 1); // one retry per model, then the next model
       const cand = data.candidates?.[0];
       const text = (cand?.content?.parts || []).map((p) => p.text || "").join("").trim();
       if (!text) throw new Error(`Gemini returned no text (finishReason: ${cand?.finishReason || data.promptFeedback?.blockReason || "unknown"}).`);
@@ -128,11 +137,11 @@ async function askGemini(prompt) {
       if (!RETRY_STATUS.has(e.status) && e.status !== 404) throw e; // only fall back when busy or model missing
     }
   }
-  throw lastErr;
+  throw lastErr || Object.assign(new Error(`Gave up after ${BUDGET_MS / 1000} seconds.`), { status: 408 });
 }
 
 // Returns { text, model } so the caller can show which model actually answered.
-async function askOpenRouter(prompt) {
+async function askOpenRouter(prompt, deadline) {
   if (!cfg.openrouterKey) throw new Error("No OpenRouter API key set. Add it in the Tri-Brain plugin settings (free at https://openrouter.ai/keys).");
   // Fallback keeps working when a free model is retired or busy: OpenRouter tries the list in order.
   const models = [...new Set([cfg.openrouterModel, "openrouter/free"])];
@@ -144,7 +153,7 @@ async function askOpenRouter(prompt) {
     model: models[0],
     models,
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }],
-  });
+  }, deadline);
   const choice = data.choices?.[0];
   let text = choice?.message?.content;
   if (Array.isArray(text)) text = text.map((p) => p.text || "").join("");
@@ -157,11 +166,12 @@ async function callTool(name, args) {
   const prompt = typeof args?.prompt === "string" ? args.prompt.trim() : "";
   if (!prompt) return toolError("The 'prompt' argument is required.");
   if (prompt.length > MAX_PROMPT_CHARS) return toolError(`The prompt is longer than ${MAX_PROMPT_CHARS} characters.`);
+  const deadline = Date.now() + BUDGET_MS;
   try {
-    if (name === "ask_gemini") { const r = await askGemini(prompt); return toolText(`Gemini (${r.model}):\n${r.text}`); }
-    if (name === "ask_openrouter") { const r = await askOpenRouter(prompt); return toolText(`OpenRouter (${r.model}):\n${r.text}`); }
+    if (name === "ask_gemini") { const r = await askGemini(prompt, deadline); return toolText(`Gemini (${r.model}):\n${r.text}`); }
+    if (name === "ask_openrouter") { const r = await askOpenRouter(prompt, deadline); return toolText(`OpenRouter (${r.model}):\n${r.text}`); }
     if (name === "ask_both") {
-      const [g, c] = await Promise.allSettled([askGemini(prompt), askOpenRouter(prompt)]);
+      const [g, c] = await Promise.allSettled([askGemini(prompt, deadline), askOpenRouter(prompt, deadline)]);
       const gText = g.status === "fulfilled"
         ? `Gemini (${g.value.model}):\n${g.value.text}`
         : `Gemini (${cfg.geminiModel}):\n[error] ${g.reason.message}`;
@@ -193,7 +203,7 @@ async function handle(msg) {
         return send({ jsonrpc: "2.0", id, result: {
           protocolVersion: params?.protocolVersion || PROTOCOL_VERSION,
           capabilities: { tools: {} },
-          serverInfo: { name: "tri-brain", version: "0.6.0" },
+          serverInfo: { name: "tri-brain", version: "0.6.1" },
         } });
       case "ping":
         return send({ jsonrpc: "2.0", id, result: {} });

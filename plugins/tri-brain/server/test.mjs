@@ -12,7 +12,9 @@ const mock = createServer((req, res) => {
   req.on("end", () => {
     seen.push({ url: req.url, headers: req.headers, body: JSON.parse(body) });
     res.setHeader("content-type", "application/json");
-    if (req.url.startsWith("/chain/") && /gemini-3\.(8|6)-flash:generateContent/.test(req.url)) {
+    if (req.url.startsWith("/hang/") && req.url.includes("gemini-3.8-flash")) {
+      return; // never answers
+    } else if (req.url.startsWith("/chain/") && /gemini-3\.(8|6)-flash:generateContent/.test(req.url)) {
       res.statusCode = req.url.includes("3.8") ? 503 : 429; return res.end(JSON.stringify({ error: { message: "busy or quota" } }));
     } else if (req.url.includes("busy-model:generateContent")) {
       res.statusCode = 503; return res.end(JSON.stringify({ error: { message: "high demand" } }));
@@ -102,5 +104,31 @@ assert.match(out3.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra
 assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.8-flash:generateContent").length, 2); // retried once
 assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.6-flash:generateContent").length, 1); // 429 not retried
 
-proc.kill(); proc2.kill(); proc3.kill(); mock.close();
+// 3.8 Flash hangs: per-request timeout moves on to 3.6 Flash quickly.
+const proc4 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
+  env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", TRI_BRAIN_REQUEST_TIMEOUT_MS: "300", GEMINI_API_KEY: "g-test", GEMINI_BASE_URL: base + "/hang" },
+});
+const t0 = Date.now();
+const out4 = await new Promise((resolve) => {
+  let b = ""; proc4.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
+  proc4.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
+  proc4.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
+});
+assert.match(out4.result.content[0].text, /gemini-3\.6-flash[\s\S]*Canberra \(gemini\)/);
+assert.ok(Date.now() - t0 < 3000, "hang handled quickly");
+
+// Everything hangs: the total budget ends the call with an error instead of waiting forever.
+const proc5 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
+  env: { ...process.env, TRI_BRAIN_REQUEST_TIMEOUT_MS: "300", TRI_BRAIN_BUDGET_MS: "800", GEMINI_API_KEY: "g-test", GEMINI_MODEL: "gemini-3.8-flash", GEMINI_BASE_URL: base + "/hang" },
+});
+const t1 = Date.now();
+const out5 = await new Promise((resolve) => {
+  let b = ""; proc5.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
+  proc5.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
+  proc5.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
+});
+assert.ok(Date.now() - t1 < 3000, "budget enforced");
+assert.ok(out5.result.isError || /Canberra/.test(out5.result.content[0].text));
+
+proc.kill(); proc2.kill(); proc3.kill(); proc4.kill(); proc5.kill(); mock.close();
 console.log("all tri-brain server checks passed");

@@ -1,0 +1,17 @@
+{
+  "name": "tri-brain",
+  "version": "0.2.0",
+  "description": "Claude leads every real task and uses Gemini and ChatGPT in Chrome as assistants. No API keys needed.",
+  "author": {
+    "name": "marwan19-saber"
+  },
+  "keywords": [
+    "gemini",
+    "chatgpt",
+    "assistants",
+    "chrome",
+    "multi-ai"
+  ],
+  "license": "MIT",
+  "displayName": "Tri-Brain"
+}

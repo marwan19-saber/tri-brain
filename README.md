@@ -44,5 +44,26 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 - Tri-Brain has no server of its own and stores nothing. Google, OpenRouter and the model providers handle requests under their own policies. Free tiers may use your prompts to improve their services, so don't use the assistants for confidential work.
 - Say "no helpers" or "just you" to keep a task inside Claude only.
 
+## Use it in the Claude browser chat too (optional)
+
+The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser chat as well, deploy **your own private copy** of the online server. It's free, and it uses your own keys: nobody else's keys or questions pass through it.
+
+1. Click the button and sign in to Vercel (free) with GitHub:
+
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain&root-directory=cloud%2Fvercel&project-name=tri-brain-private&repository-name=tri-brain-private&env=ACCESS_TOKEN,GEMINI_API_KEY,OPENROUTER_API_KEY&envDescription=ACCESS_TOKEN%3A%20a%20long%20random%20password%20(32%2B%20letters%20and%20digits)%20that%20only%20you%20know.%20The%20other%20two%20are%20your%20free%20API%20keys.&envLink=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain%23use-it-in-the-claude-browser-chat-too-optional)
+2. When Vercel asks for the three values, enter:
+   - `ACCESS_TOKEN`: a long random password, at least 32 letters and digits (use a password generator). This becomes part of your private link.
+   - `GEMINI_API_KEY` and `OPENROUTER_API_KEY`: your free keys.
+3. After it deploys, open the project in Vercel: **Settings → Deployment Protection → Vercel Authentication**, set it to **Standard Protection** (previews only) and save. Otherwise Vercel's login page blocks Claude.
+4. Your private link is:
+   `https://<your-project>.vercel.app/api/mcp/<your ACCESS_TOKEN>`
+   (find `<your-project>.vercel.app` on the project's page in Vercel).
+5. In Claude: **Settings → Connectors → Add custom connector**. Name it `Tri-Brain`, paste your link, and add it.
+6. Test in a new chat: `Use ask_models with 2 free models you choose: what is the capital of Australia?`
+
+**Keep the link private.** Anyone with it can use your free daily quota (it can't cost money). If it leaks, change `ACCESS_TOKEN` in Vercel (Settings → Environment Variables), redeploy, and update the connector.
+
+**Updates:** your copy doesn't update by itself. To get a newer version, delete the project and deploy again with the button.
+
 ## License
 MIT

@@ -1,6 +1,6 @@
 {
   "name": "tri-brain",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Claude leads every real task and consults Gemini and a free OpenRouter model (NVIDIA Nemotron by default) as assistants through their official APIs. Free with your own free API keys.",
   "author": {
     "name": "marwan19-saber"
@@ -58,7 +58,7 @@
     "gemini_model": {
       "type": "string",
       "title": "Gemini model",
-      "description": "First Gemini model to try. If it is busy or its free daily quota is used up, Tri-Brain tries gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite, then gemini-3.1-flash-lite.",
+      "description": "First Gemini model to try. If it is busy or its free daily quota is used up, Tri-Brain tries gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.6-flash, then gemini-3.8-flash.",
       "default": "gemini-3.8-flash"
     },
     "openrouter_model": {

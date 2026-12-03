@@ -112,13 +112,16 @@ async function postJson(url, headers, body, deadline) {
 }
 
 // Free-tier Gemini models, tried in order when the chosen one is busy or its daily quota is used up.
-// Flash models allow ~20 requests a day on the free tier; Flash Lite models allow ~500.
-const GEMINI_FALLBACKS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+// Flash Lite comes right after the chosen model: ~500 free requests a day and far less often busy
+// than Flash (~20 a day). Aliases of the same model are tried only once.
+const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
+const GEMINI_ALIASES = { "gemini-flash-latest": "gemini-3.8-flash", "gemini-flash-lite-latest": "gemini-3.5-flash-lite" };
 
 // Returns { text, model }. Falls back through GEMINI_FALLBACKS when a model is busy, out of quota or missing.
 async function askGemini(prompt, deadline) {
   if (!cfg.geminiKey) throw new Error("No Gemini API key set. Add it in the Tri-Brain plugin settings (get one at https://aistudio.google.com/apikey).");
-  const models = [...new Set([cfg.geminiModel, ...GEMINI_FALLBACKS])];
+  const first = GEMINI_ALIASES[cfg.geminiModel] || cfg.geminiModel;
+  const models = [...new Set([first, ...GEMINI_FALLBACKS])];
   let lastErr;
   for (const model of models) {
     if (Date.now() >= deadline) break;
@@ -127,7 +130,7 @@ async function askGemini(prompt, deadline) {
       const data = await postJsonRetry(url, { "x-goog-api-key": cfg.geminiKey }, {
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-      }, deadline, 1); // one retry per model, then the next model
+      }, deadline, 0); // a busy free model rarely recovers in seconds: go straight to the next one
       const cand = data.candidates?.[0];
       const text = (cand?.content?.parts || []).map((p) => p.text || "").join("").trim();
       if (!text) throw new Error(`Gemini returned no text (finishReason: ${cand?.finishReason || data.promptFeedback?.blockReason || "unknown"}).`);
@@ -203,7 +206,7 @@ async function handle(msg) {
         return send({ jsonrpc: "2.0", id, result: {
           protocolVersion: params?.protocolVersion || PROTOCOL_VERSION,
           capabilities: { tools: {} },
-          serverInfo: { name: "tri-brain", version: "0.6.1" },
+          serverInfo: { name: "tri-brain", version: "0.6.2" },
         } });
       case "ping":
         return send({ jsonrpc: "2.0", id, result: {} });

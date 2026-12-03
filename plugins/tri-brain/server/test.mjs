@@ -14,7 +14,7 @@ const mock = createServer((req, res) => {
     res.setHeader("content-type", "application/json");
     if (req.url.startsWith("/hang/") && req.url.includes("gemini-3.8-flash")) {
       return; // never answers
-    } else if (req.url.startsWith("/chain/") && /gemini-3\.(8|6)-flash:generateContent/.test(req.url)) {
+    } else if (req.url.startsWith("/chain") && /gemini-3\.(8|6)-flash:generateContent/.test(req.url)) {
       res.statusCode = req.url.includes("3.8") ? 503 : 429; return res.end(JSON.stringify({ error: { message: "busy or quota" } }));
     } else if (req.url.includes("busy-model:generateContent")) {
       res.statusCode = 503; return res.end(JSON.stringify({ error: { message: "high demand" } }));
@@ -88,8 +88,8 @@ const out2 = await new Promise((resolve) => {
   proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
   proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
 });
-assert.match(out2.result.content[0].text, /gemini-3\.8-flash[\s\S]*Canberra \(gemini\)/);
-assert.equal(seen.filter((s) => s.url.includes("busy-model")).length, 2); // 1 try + 1 retry, then next model
+assert.match(out2.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra \(gemini\)/);
+assert.equal(seen.filter((s) => s.url.includes("busy-model")).length, 1); // no retry, straight to next model
 
 // 3.8 Flash busy (503) and 3.6 Flash out of quota (429): 3.5 Flash Lite answers; 429 is not retried.
 const proc3 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
@@ -101,8 +101,8 @@ const out3 = await new Promise((resolve) => {
   proc3.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
 });
 assert.match(out3.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra \(gemini\)/);
-assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.8-flash:generateContent").length, 2); // retried once
-assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.6-flash:generateContent").length, 1); // 429 not retried
+assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.8-flash:generateContent").length, 1); // busy: not retried
+assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.6-flash:generateContent").length, 0); // Lite answered first
 
 // 3.8 Flash hangs: per-request timeout moves on to 3.6 Flash quickly.
 const proc4 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
@@ -114,7 +114,7 @@ const out4 = await new Promise((resolve) => {
   proc4.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
   proc4.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
 });
-assert.match(out4.result.content[0].text, /gemini-3\.6-flash[\s\S]*Canberra \(gemini\)/);
+assert.match(out4.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra \(gemini\)/);
 assert.ok(Date.now() - t0 < 3000, "hang handled quickly");
 
 // Everything hangs: the total budget ends the call with an error instead of waiting forever.
@@ -130,5 +130,18 @@ const out5 = await new Promise((resolve) => {
 assert.ok(Date.now() - t1 < 3000, "budget enforced");
 assert.ok(out5.result.isError || /Canberra/.test(out5.result.content[0].text));
 
-proc.kill(); proc2.kill(); proc3.kill(); proc4.kill(); proc5.kill(); mock.close();
+// Saved setting "gemini-flash-latest" (old default) maps to 3.8 Flash, so the busy model is tried once.
+const proc6 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
+  env: { ...process.env, GEMINI_API_KEY: "g-test", GEMINI_MODEL: "gemini-flash-latest", GEMINI_BASE_URL: base + "/chain6" },
+});
+const before = seen.length;
+const out6 = await new Promise((resolve) => {
+  let b = ""; proc6.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
+  proc6.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
+  proc6.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
+});
+assert.match(out6.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra/);
+assert.deepEqual(seen.slice(before).map((s) => s.url), ["/chain6/models/gemini-3.8-flash:generateContent", "/chain6/models/gemini-3.5-flash-lite:generateContent"]);
+
+proc.kill(); proc2.kill(); proc3.kill(); proc4.kill(); proc5.kill(); proc6.kill(); mock.close();
 console.log("all tri-brain server checks passed");

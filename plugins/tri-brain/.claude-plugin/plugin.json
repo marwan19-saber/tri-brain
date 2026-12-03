@@ -1,16 +1,16 @@
 {
   "name": "tri-brain",
-  "version": "0.6.2",
-  "description": "Claude leads every real task and consults Gemini and a free OpenRouter model (NVIDIA Nemotron by default) as assistants through their official APIs. Free with your own free API keys.",
+  "version": "0.7.0",
+  "description": "Claude leads every real task and picks its own assistants from free AI models (Google Gemini and OpenRouter free models) to fit each task. Free with your own free API keys.",
   "author": {
     "name": "marwan19-saber"
   },
   "keywords": [
     "gemini",
     "openrouter",
-    "nemotron",
     "assistants",
     "multi-ai",
+    "model-router",
     "second-opinion",
     "free"
   ],
@@ -30,9 +30,7 @@
       ],
       "env": {
         "GEMINI_API_KEY": "${user_config.gemini_api_key}",
-        "OPENROUTER_API_KEY": "${user_config.openrouter_api_key}",
-        "GEMINI_MODEL": "${user_config.gemini_model}",
-        "OPENROUTER_MODEL": "${user_config.openrouter_model}"
+        "OPENROUTER_API_KEY": "${user_config.openrouter_api_key}"
       }
     }
   },
@@ -54,18 +52,6 @@
       "title": "OpenRouter API key",
       "description": "Free from https://openrouter.ai/keys (no credit card). Leave empty to skip it.",
       "sensitive": true
-    },
-    "gemini_model": {
-      "type": "string",
-      "title": "Gemini model",
-      "description": "First Gemini model to try. If it is busy or its free daily quota is used up, Tri-Brain tries gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.6-flash, then gemini-3.8-flash.",
-      "default": "gemini-3.8-flash"
-    },
-    "openrouter_model": {
-      "type": "string",
-      "title": "OpenRouter model",
-      "description": "OpenRouter model ID. Models ending in :free cost nothing. If it fails, Tri-Brain falls back to openrouter/free.",
-      "default": "nvidia/nemotron-3-ultra-550b-a55b:free"
     }
   }
 }

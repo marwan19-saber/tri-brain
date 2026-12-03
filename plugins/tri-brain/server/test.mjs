@@ -1,4 +1,4 @@
-// Self-check: runs the MCP server against local mock Gemini/OpenRouter APIs.
+// Self-check: runs the MCP server against local mock Gemini and OpenRouter APIs.
 // Usage: node server/test.mjs
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -10,138 +10,124 @@ const mock = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
   req.on("end", () => {
-    seen.push({ url: req.url, headers: req.headers, body: JSON.parse(body) });
+    const json = body ? JSON.parse(body) : null;
+    seen.push({ method: req.method, url: req.url, headers: req.headers, body: json });
     res.setHeader("content-type", "application/json");
-    if (req.url.startsWith("/hang/") && req.url.includes("gemini-3.8-flash")) {
-      return; // never answers
-    } else if (req.url.startsWith("/chain") && /gemini-3\.(8|6)-flash:generateContent/.test(req.url)) {
-      res.statusCode = req.url.includes("3.8") ? 503 : 429; return res.end(JSON.stringify({ error: { message: "busy or quota" } }));
-    } else if (req.url.includes("busy-model:generateContent")) {
-      res.statusCode = 503; return res.end(JSON.stringify({ error: { message: "high demand" } }));
-    } else if (req.url.includes(":generateContent")) {
-      res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Canberra (gemini)" }] } }] }));
-    } else if (req.url.endsWith("/chat/completions")) {
-      if (JSON.parse(body).messages.at(-1).content === "fail") { res.statusCode = 401; return res.end(JSON.stringify({ error: { message: "bad key" } })); }
-      res.end(JSON.stringify({ model: "nvidia/nemotron-3-ultra-550b-a55b:free", choices: [{ message: { role: "assistant", content: "Canberra (openrouter)" }, finish_reason: "stop" }] }));
-    } else { res.statusCode = 404; res.end("{}"); }
+    const u = req.url;
+    if (u.endsWith("/models") && req.method === "GET") {
+      return res.end(JSON.stringify({ data: [
+        { id: "qwen/qwen-coder:free", name: "Qwen Coder", context_length: 262144, description: "Coding model.", pricing: { prompt: "0", completion: "0" }, architecture: { input_modalities: ["text"], output_modalities: ["text"] } },
+        { id: "nvidia/nemotron-ultra:free", name: "Nemotron Ultra", context_length: 1000000, description: "Reasoning model.", pricing: { prompt: "0", completion: "0" }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] } },
+        { id: "google/lyria:free", name: "Lyria", description: "Music.", pricing: { prompt: "0", completion: "0" }, architecture: { output_modalities: ["audio"] } },
+        { id: "openai/gpt-paid", name: "Paid", description: "Paid.", pricing: { prompt: "0.000001", completion: "0.000002" } },
+        { id: "openrouter/free", name: "Free router", pricing: { prompt: "0", completion: "0" } },
+      ] }));
+    }
+    if (u.includes("/hang/")) return; // never answers
+    if (u.includes(":generateContent")) {
+      if (/gemini-3\.8-flash/.test(u) && u.startsWith("/busy")) { res.statusCode = 503; return res.end(JSON.stringify({ error: { message: "high demand" } })); }
+      const model = u.match(/models\/([^:]+):/)[1];
+      return res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: `Canberra from ${model}` }] } }] }));
+    }
+    if (u.endsWith("/chat/completions")) {
+      if (json.messages.at(-1).content === "fail") { res.statusCode = 401; return res.end(JSON.stringify({ error: { message: "bad key" } })); }
+      const used = json.models[0] === "retired/model:free" ? "openrouter/free" : json.models[0];
+      return res.end(JSON.stringify({ model: used, choices: [{ message: { role: "assistant", content: `Canberra from ${used}` }, finish_reason: "stop" }] }));
+    }
+    res.statusCode = 404; res.end("{}");
   });
 });
 await new Promise((r) => mock.listen(0, r));
 const base = `http://127.0.0.1:${mock.address().port}`;
 
-const proc = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-  env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", OPENROUTER_API_KEY: "or-test", GEMINI_API_KEY: "g-test", OPENROUTER_MODEL: "${user_config.openrouter_model}",
-    GEMINI_MODEL: "${user_config.gemini_model}", OPENROUTER_BASE_URL: base, GEMINI_BASE_URL: base },
-});
-const pending = new Map();
-let buf = "";
-proc.stdout.on("data", (d) => {
-  buf += d;
-  let i;
-  while ((i = buf.indexOf("\n")) >= 0) {
-    const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
-    pending.get(m.id)?.(m); pending.delete(m.id);
-  }
-});
-let nextId = 1;
-const rpc = (method, params) => new Promise((r) => { const id = nextId++; pending.set(id, r); proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n"); });
+function server(env) {
+  const proc = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
+    env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", OPENROUTER_BASE_URL: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "g-test", OPENROUTER_API_KEY: "or-test", ...env },
+  });
+  const pending = new Map();
+  let buf = "", nextId = 1;
+  proc.stdout.on("data", (d) => {
+    buf += d;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
+      pending.get(m.id)?.(m); pending.delete(m.id);
+    }
+  });
+  const rpc = (method, params) => new Promise((r) => { const id = nextId++; pending.set(id, r); proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n"); });
+  const call = (name, args) => rpc("tools/call", { name, arguments: args });
+  return { proc, rpc, call };
+}
 
-const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
+const s = server({});
+const init = await s.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
 assert.equal(init.result.serverInfo.name, "tri-brain");
-proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
+const list = await s.rpc("tools/list", {});
+assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models"]);
 
-const list = await rpc("tools/list", {});
-assert.deepEqual(list.result.tools.map((t) => t.name), ["ask_gemini", "ask_openrouter", "ask_both"]);
+// list_models: Gemini list + only free text models from OpenRouter
+const lm = (await s.call("list_models", {})).result.content[0].text;
+assert.match(lm, /gemini-3\.5-flash-lite/);
+assert.match(lm, /qwen\/qwen-coder:free \(Qwen Coder; 262K context\)/);
+assert.match(lm, /nvidia\/nemotron-ultra:free \(Nemotron Ultra; 1000K context, reads images\)/);
+assert.doesNotMatch(lm, /lyria|gpt-paid/);
+assert.match(lm, /openrouter\/free/);
+const listCalls = seen.filter((x) => x.method === "GET").length;
+await s.call("list_models", {});
+assert.equal(seen.filter((x) => x.method === "GET").length, listCalls, "model list is cached");
 
-const g = await rpc("tools/call", { name: "ask_gemini", arguments: { prompt: "capital?" } });
-assert.match(g.result.content[0].text, /gemini-3\.8-flash[\s\S]*Canberra \(gemini\)/); // unset placeholder falls back to default
-const gReq = seen.at(-1);
-assert.equal(gReq.headers["x-goog-api-key"], "g-test");
-assert.equal(gReq.url, "/models/gemini-3.8-flash:generateContent");
-
-const c = await rpc("tools/call", { name: "ask_openrouter", arguments: { prompt: "capital?" } });
-assert.match(c.result.content[0].text, /nemotron-3-ultra-550b-a55b:free[\s\S]*Canberra \(openrouter\)/);
+// ask_model routes by ID
+const g = (await s.call("ask_model", { model: "gemini-3.5-flash-lite", prompt: "capital?" })).result.content[0].text;
+assert.equal(g, "gemini-3.5-flash-lite:\nCanberra from gemini-3.5-flash-lite");
+assert.equal(seen.at(-1).headers["x-goog-api-key"], "g-test");
+const o = (await s.call("ask_model", { model: "qwen/qwen-coder:free", prompt: "capital?" })).result.content[0].text;
+assert.equal(o, "qwen/qwen-coder:free:\nCanberra from qwen/qwen-coder:free");
 assert.equal(seen.at(-1).headers.authorization, "Bearer or-test");
-assert.equal(seen.at(-1).body.model, "nvidia/nemotron-3-ultra-550b-a55b:free"); // unset placeholder falls back to default
-assert.deepEqual(seen.at(-1).body.models, ["nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"]);
-assert.equal(seen.at(-1).body.messages.at(-1).content, "capital?");
+assert.deepEqual(seen.at(-1).body.models, ["qwen/qwen-coder:free", "openrouter/free"]);
 
-const both = await rpc("tools/call", { name: "ask_both", arguments: { prompt: "fail" } });
-assert.equal(both.result.isError, undefined); // one side failed, one worked
-assert.match(both.result.content[0].text, /Canberra \(gemini\)[\s\S]*\[error\] HTTP 401: bad key/);
+// retired OpenRouter model: the reply says which model answered instead
+const r = (await s.call("ask_model", { model: "retired/model:free", prompt: "q" })).result.content[0].text;
+assert.match(r, /^openrouter\/free \(asked retired\/model:free; it was unavailable\)/);
 
-const empty = await rpc("tools/call", { name: "ask_gemini", arguments: {} });
-assert.equal(empty.result.isError, true);
+// ask_models in parallel; one failure does not sink the others
+const both = (await s.call("ask_models", { models: ["gemini-3.6-flash", "nvidia/nemotron-ultra:free"], prompt: "capital?" })).result;
+assert.equal(both.isError, undefined);
+assert.match(both.content[0].text, /gemini-3\.6-flash:\nCanberra[\s\S]*---[\s\S]*nvidia\/nemotron-ultra:free:\nCanberra/);
+const mixed = (await s.call("ask_models", { models: ["gemini-3.6-flash", "qwen/qwen-coder:free"], prompt: "fail" })).result;
+assert.equal(mixed.isError, undefined);
+assert.match(mixed.content[0].text, /qwen\/qwen-coder:free:\n\[error\] HTTP 401: bad key/);
 
-const unknown = await rpc("tools/call", { name: "nope", arguments: { prompt: "x" } });
-assert.equal(unknown.error.code, -32602);
+// argument checks
+assert.equal((await s.call("ask_model", { model: "x" })).result.isError, true);
+assert.equal((await s.call("ask_model", { prompt: "x" })).result.isError, true);
+assert.equal((await s.call("ask_models", { models: ["a"], prompt: "x" })).result.isError, true);
+assert.equal((await s.call("ask_models", { models: ["a", "b", "c", "d"], prompt: "x" })).result.isError, true);
+assert.equal((await s.rpc("tools/call", { name: "nope", arguments: {} })).error.code, -32602);
+assert.equal((await s.rpc("bogus/method", {})).error.code, -32601);
 
-const missing = await rpc("bogus/method", {});
-assert.equal(missing.error.code, -32601);
-
-// Busy Gemini model: retried, then falls back to the lite model.
-const proc2 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-  env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", GEMINI_API_KEY: "g-test", GEMINI_MODEL: "busy-model", GEMINI_BASE_URL: base },
-});
-const out2 = await new Promise((resolve) => {
-  let b = ""; proc2.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
-  proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
-  proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
-});
-assert.match(out2.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra \(gemini\)/);
-assert.equal(seen.filter((s) => s.url.includes("busy-model")).length, 1); // no retry, straight to next model
-
-// 3.8 Flash busy (503) and 3.6 Flash out of quota (429): 3.5 Flash Lite answers; 429 is not retried.
-const proc3 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-  env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", GEMINI_API_KEY: "g-test", GEMINI_BASE_URL: base + "/chain" },
-});
-const out3 = await new Promise((resolve) => {
-  let b = ""; proc3.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
-  proc3.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
-  proc3.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
-});
-assert.match(out3.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra \(gemini\)/);
-assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.8-flash:generateContent").length, 1); // busy: not retried
-assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.6-flash:generateContent").length, 0); // Lite answered first
-
-// 3.8 Flash hangs: per-request timeout moves on to 3.6 Flash quickly.
-const proc4 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-  env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", TRI_BRAIN_REQUEST_TIMEOUT_MS: "300", GEMINI_API_KEY: "g-test", GEMINI_BASE_URL: base + "/hang" },
-});
-const t0 = Date.now();
-const out4 = await new Promise((resolve) => {
-  let b = ""; proc4.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
-  proc4.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
-  proc4.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
-});
-assert.match(out4.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra \(gemini\)/);
-assert.ok(Date.now() - t0 < 3000, "hang handled quickly");
-
-// Everything hangs: the total budget ends the call with an error instead of waiting forever.
-const proc5 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-  env: { ...process.env, TRI_BRAIN_REQUEST_TIMEOUT_MS: "300", TRI_BRAIN_BUDGET_MS: "800", GEMINI_API_KEY: "g-test", GEMINI_MODEL: "gemini-3.8-flash", GEMINI_BASE_URL: base + "/hang" },
-});
-const t1 = Date.now();
-const out5 = await new Promise((resolve) => {
-  let b = ""; proc5.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
-  proc5.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
-  proc5.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
-});
-assert.ok(Date.now() - t1 < 3000, "budget enforced");
-assert.ok(out5.result.isError || /Canberra/.test(out5.result.content[0].text));
-
-// Saved setting "gemini-flash-latest" (old default) maps to 3.8 Flash, so the busy model is tried once.
-const proc6 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-  env: { ...process.env, GEMINI_API_KEY: "g-test", GEMINI_MODEL: "gemini-flash-latest", GEMINI_BASE_URL: base + "/chain6" },
-});
+// busy Gemini: falls straight to Flash Lite, no retry of the busy model
+const b = server({ GEMINI_BASE_URL: base + "/busy" });
+await b.rpc("initialize", {});
 const before = seen.length;
-const out6 = await new Promise((resolve) => {
-  let b = ""; proc6.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
-  proc6.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
-  proc6.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
-});
-assert.match(out6.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra/);
-assert.deepEqual(seen.slice(before).map((s) => s.url), ["/chain6/models/gemini-3.8-flash:generateContent", "/chain6/models/gemini-3.5-flash-lite:generateContent"]);
+const bt = (await b.call("ask_model", { model: "gemini-flash-latest", prompt: "q" })).result.content[0].text;
+assert.match(bt, /^gemini-3\.5-flash-lite \(asked gemini-flash-latest; it was unavailable\)/);
+assert.deepEqual(seen.slice(before).map((x) => x.url), ["/busy/models/gemini-3.8-flash:generateContent", "/busy/models/gemini-3.5-flash-lite:generateContent"]);
 
-proc.kill(); proc2.kill(); proc3.kill(); proc4.kill(); proc5.kill(); proc6.kill(); mock.close();
+// stuck model: the time budget ends the call instead of waiting forever
+const h = server({ GEMINI_BASE_URL: base + "/hang", TRI_BRAIN_REQUEST_TIMEOUT_MS: "200", TRI_BRAIN_BUDGET_MS: "700" });
+await h.rpc("initialize", {});
+const t0 = Date.now();
+const ht = (await h.call("ask_model", { model: "gemini-3.8-flash", prompt: "q" })).result;
+assert.equal(ht.isError, true);
+assert.ok(Date.now() - t0 < 3000, "budget enforced");
+
+// missing keys are reported, not crashed on
+const nk = server({ GEMINI_API_KEY: "${user_config.gemini_api_key}", OPENROUTER_API_KEY: "" });
+await nk.rpc("initialize", {});
+assert.match((await nk.call("ask_model", { model: "gemini-3.5-flash-lite", prompt: "q" })).result.content[0].text, /No Gemini API key/);
+assert.match((await nk.call("ask_model", { model: "qwen/qwen-coder:free", prompt: "q" })).result.content[0].text, /No OpenRouter API key/);
+assert.match((await nk.call("list_models", {})).result.content[0].text, /NOT AVAILABLE: no Gemini key set[\s\S]*NOT AVAILABLE: no OpenRouter key set/);
+
+for (const p of [s, b, h, nk]) p.proc.kill();
+mock.close();
 console.log("all tri-brain server checks passed");

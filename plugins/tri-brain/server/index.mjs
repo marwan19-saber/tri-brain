@@ -1,22 +1,24 @@
 #!/usr/bin/env node
-// Tri-Brain MCP server: lets Claude consult Gemini (official Gemini API) and a second
-// model through OpenRouter's official API (free models by default) with the user's keys.
+// Tri-Brain MCP server: gives Claude a live list of free AI models (Google Gemini API free tier and
+// OpenRouter's free models) so Claude can pick its own assistants for each task, then ask them.
+// Uses only the official APIs with the user's own keys.
 // No dependencies: Node 18+ built-in fetch, MCP over stdio (newline-delimited JSON-RPC).
 
 import { createInterface } from "node:readline";
 
 const PROTOCOL_VERSION = "2025-06-18";
-// Each request may take up to REQUEST_TIMEOUT_MS; one tool call (all retries and fallbacks together)
+const VERSION = "0.7.0";
+// Each request may take up to REQUEST_TIMEOUT_MS; one model's answer (including its fallbacks)
 // stops after BUDGET_MS so Claude is never left waiting on a stuck free model.
 const REQUEST_TIMEOUT_MS = Number(process.env.TRI_BRAIN_REQUEST_TIMEOUT_MS || 30000);
 const BUDGET_MS = Number(process.env.TRI_BRAIN_BUDGET_MS || 75000);
+const LIST_CACHE_MS = 60 * 60 * 1000;
 const MAX_PROMPT_CHARS = 100000;
+const MAX_PARALLEL = 3;
 
 const cfg = {
   openrouterKey: clean(process.env.OPENROUTER_API_KEY),
   geminiKey: clean(process.env.GEMINI_API_KEY),
-  openrouterModel: clean(process.env.OPENROUTER_MODEL) || "nvidia/nemotron-3-ultra-550b-a55b:free",
-  geminiModel: clean(process.env.GEMINI_MODEL) || "gemini-3.8-flash",
   openrouterBase: (clean(process.env.OPENROUTER_BASE_URL) || "https://openrouter.ai/api/v1").replace(/\/+$/, ""),
   geminiBase: (clean(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
 };
@@ -32,66 +34,75 @@ const SYSTEM =
   "You are an assistant helping Claude, the lead AI, with one sub-task. " +
   "Answer directly and concisely. Say when you are unsure.";
 
-const promptSchema = {
-  type: "object",
-  properties: {
-    prompt: {
-      type: "string",
-      description:
-        "A self-contained question or sub-task. The assistant has none of the conversation's context. Never include passwords, API keys or private data the user has not cleared for sharing.",
-    },
-  },
-  required: ["prompt"],
+// Gemini API free-tier text models (from AI Studio's free-tier rate limits).
+// Flash: stronger, ~20 free requests a day, often busy. Flash Lite: ~500 a day, rarely busy.
+const GEMINI_MODELS = [
+  { id: "gemini-3.8-flash", note: "Google's strongest free Flash model. ~20 free requests/day; often busy." },
+  { id: "gemini-3.6-flash", note: "Strong Google Flash model. ~20 free requests/day." },
+  { id: "gemini-3.5-flash-lite", note: "Fast, light Google model. ~500 free requests/day; rarely busy." },
+  { id: "gemini-3.1-flash-lite", note: "Fast, light Google model. ~500 free requests/day." },
+];
+const GEMINI_IDS = new Set(GEMINI_MODELS.map((m) => m.id));
+// When a Gemini model is busy or out of free quota, try these next (lightest, most available first).
+const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
+const GEMINI_ALIASES = { "gemini-flash-latest": "gemini-3.8-flash", "gemini-flash-lite-latest": "gemini-3.5-flash-lite" };
+
+const PROMPT_PROP = {
+  type: "string",
+  description:
+    "A self-contained question or sub-task. The model has none of the conversation's context. Never include passwords, API keys or private data the user has not cleared for sharing.",
 };
 
 const TOOLS = [
   {
-    name: "ask_gemini",
-    description: "Ask Google Gemini (official Gemini API) a self-contained question and get its answer as text.",
-    inputSchema: promptSchema,
+    name: "list_models",
+    description:
+      "List the free AI models Claude can ask right now: Google Gemini (Gemini API free tier) and OpenRouter's free models, with what each is good at, context size and limits. Call this before choosing assistants for a task.",
+    inputSchema: { type: "object", properties: {} },
   },
   {
-    name: "ask_openrouter",
-    description: "Ask a second AI model through OpenRouter (free model by default; falls back to any free model) a self-contained question and get its answer as text.",
-    inputSchema: promptSchema,
+    name: "ask_model",
+    description:
+      "Ask one model from list_models a self-contained question and get its answer as text. If the model is busy or out of free quota, a similar free model answers instead, and the reply says which one.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        model: { type: "string", description: "A model ID exactly as list_models shows it, e.g. gemini-3.5-flash-lite or an OpenRouter ID ending in :free." },
+        prompt: PROMPT_PROP,
+      },
+      required: ["model", "prompt"],
+    },
   },
   {
-    name: "ask_both",
-    description: "Ask Gemini and the OpenRouter model the same question in parallel and get both answers to compare.",
-    inputSchema: promptSchema,
+    name: "ask_models",
+    description: `Ask 2 to ${MAX_PARALLEL} models the same question in parallel and get all answers to compare.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        models: { type: "array", items: { type: "string" }, minItems: 2, maxItems: MAX_PARALLEL, description: "Model IDs from list_models." },
+        prompt: PROMPT_PROP,
+      },
+      required: ["models", "prompt"],
+    },
   },
 ];
 
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504, 408]); // 408: our own timeout
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const RETRY_DELAY_MS = Number(process.env.TRI_BRAIN_RETRY_DELAY_MS || 2000);
+const timeoutError = (msg) => Object.assign(new Error(msg), { status: 408 });
 
-// Busy or rate-limited servers usually recover within seconds: retry twice with backoff.
-async function postJsonRetry(url, headers, body, deadline, retries = 2) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await postJson(url, headers, body, deadline);
-    } catch (e) {
-      // 429 on a free tier is usually a used-up quota: retrying the same model does not help.
-      if (attempt >= retries || !RETRY_STATUS.has(e.status) || e.status === 429) throw e;
-      const wait = RETRY_DELAY_MS * (attempt + 1);
-      if (Date.now() + wait >= deadline) throw e;
-      await sleep(wait);
-    }
-  }
-}
-
-async function postJson(url, headers, body, deadline) {
+async function requestJson(method, url, headers, body, deadline) {
   const left = deadline - Date.now();
-  if (left <= 0) throw Object.assign(new Error(`Gave up after ${BUDGET_MS / 1000} seconds.`), { status: 408 });
+  if (left <= 0) throw timeoutError(`Gave up after ${BUDGET_MS / 1000} seconds.`);
   const limit = Math.min(REQUEST_TIMEOUT_MS, left);
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), limit);
   try {
     const res = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json", ...headers },
-      body: JSON.stringify(body),
+      method,
+      headers: { ...(body ? { "content-type": "application/json" } : {}), ...headers },
+      body: body ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
     });
     const text = await res.text();
@@ -104,50 +115,108 @@ async function postJson(url, headers, body, deadline) {
     if (!data) throw new Error("The API returned a response that is not JSON.");
     return data;
   } catch (e) {
-    if (e.name === "AbortError") throw Object.assign(new Error(`No answer within ${Math.round(limit / 1000)} seconds.`), { status: 408 });
+    if (e.name === "AbortError") throw timeoutError(`No answer within ${Math.round(limit / 1000)} seconds.`);
     throw e;
   } finally {
     clearTimeout(t);
   }
 }
 
-// Free-tier Gemini models, tried in order when the chosen one is busy or its daily quota is used up.
-// Flash Lite comes right after the chosen model: ~500 free requests a day and far less often busy
-// than Flash (~20 a day). Aliases of the same model are tried only once.
-const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
-const GEMINI_ALIASES = { "gemini-flash-latest": "gemini-3.8-flash", "gemini-flash-lite-latest": "gemini-3.5-flash-lite" };
+// One retry for brief server errors; a busy (503) or out-of-quota (429) free model goes straight to its fallback.
+async function postJsonRetry(url, headers, body, deadline, retries = 1) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await requestJson("POST", url, headers, body, deadline);
+    } catch (e) {
+      if (attempt >= retries || ![500, 502, 504].includes(e.status)) throw e;
+      const wait = RETRY_DELAY_MS * (attempt + 1);
+      if (Date.now() + wait >= deadline) throw e;
+      await sleep(wait);
+    }
+  }
+}
 
-// Returns { text, model }. Falls back through GEMINI_FALLBACKS when a model is busy, out of quota or missing.
-async function askGemini(prompt, deadline) {
-  if (!cfg.geminiKey) throw new Error("No Gemini API key set. Add it in the Tri-Brain plugin settings (get one at https://aistudio.google.com/apikey).");
-  const first = GEMINI_ALIASES[cfg.geminiModel] || cfg.geminiModel;
+// ---------- model list ----------
+
+let orCache = { at: 0, models: null };
+
+// OpenRouter's model list is public: no key needed to read it.
+async function openRouterFreeModels() {
+  if (orCache.models && Date.now() - orCache.at < LIST_CACHE_MS) return orCache.models;
+  const data = await requestJson("GET", `${cfg.openrouterBase}/models`, {}, null, Date.now() + REQUEST_TIMEOUT_MS);
+  const models = (data.data || [])
+    .filter((m) => m.id.endsWith(":free") || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0 && !m.id.startsWith("openrouter/")))
+    .filter((m) => (m.architecture?.output_modalities || ["text"]).includes("text"))
+    .map((m) => ({
+      id: m.id,
+      name: m.name || m.id,
+      context: m.context_length || null,
+      inputs: m.architecture?.input_modalities || ["text"],
+      about: (m.description || "").replace(/\s+/g, " ").slice(0, 220),
+    }));
+  orCache = { at: Date.now(), models };
+  return models;
+}
+
+async function listModels() {
+  const parts = [];
+  parts.push(
+    `GEMINI (Google Gemini API, free tier)${cfg.geminiKey ? "" : " — NOT AVAILABLE: no Gemini key set"}:\n` +
+      GEMINI_MODELS.map((m) => `- ${m.id}: ${m.note}`).join("\n"),
+  );
+  try {
+    const or = await openRouterFreeModels();
+    const lines = or.map((m) => {
+      const ctx = m.context ? `${Math.round(m.context / 1000)}K context` : "";
+      const vis = m.inputs.includes("image") ? ", reads images" : "";
+      return `- ${m.id} (${m.name}; ${ctx}${vis}): ${m.about}`;
+    });
+    parts.push(
+      `OPENROUTER (free models, ~50 requests/day in total on a free account; the list changes over time)` +
+        `${cfg.openrouterKey ? "" : " — NOT AVAILABLE: no OpenRouter key set"}:\n` +
+        (lines.length ? lines.join("\n") : "- none listed right now") +
+        `\n- openrouter/free: lets OpenRouter pick any available free model.`,
+    );
+  } catch (e) {
+    parts.push(`OPENROUTER: could not load the model list (${e.message}). openrouter/free still works.`);
+  }
+  parts.push(
+    "Pick by task: coding → a coder model; hard reasoning or math → a reasoning model; long documents → large context; " +
+      "images → a model that reads images; quick checks → a light, fast model. Ask 1-3 models; prefer different companies for real second opinions.",
+  );
+  return parts.join("\n\n");
+}
+
+// ---------- asking ----------
+
+async function askGemini(model, prompt, deadline) {
+  if (!cfg.geminiKey) throw new Error("No Gemini API key set. Add it in the Tri-Brain plugin settings (free at https://aistudio.google.com/apikey).");
+  const first = GEMINI_ALIASES[model] || model;
   const models = [...new Set([first, ...GEMINI_FALLBACKS])];
   let lastErr;
-  for (const model of models) {
+  for (const m of models) {
     if (Date.now() >= deadline) break;
     try {
-      const url = `${cfg.geminiBase}/models/${encodeURIComponent(model)}:generateContent`;
-      const data = await postJsonRetry(url, { "x-goog-api-key": cfg.geminiKey }, {
+      const data = await postJsonRetry(`${cfg.geminiBase}/models/${encodeURIComponent(m)}:generateContent`, { "x-goog-api-key": cfg.geminiKey }, {
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-      }, deadline, 0); // a busy free model rarely recovers in seconds: go straight to the next one
+      }, deadline);
       const cand = data.candidates?.[0];
       const text = (cand?.content?.parts || []).map((p) => p.text || "").join("").trim();
       if (!text) throw new Error(`Gemini returned no text (finishReason: ${cand?.finishReason || data.promptFeedback?.blockReason || "unknown"}).`);
-      return { text, model };
+      return { text, model: m };
     } catch (e) {
       lastErr = e;
-      if (!RETRY_STATUS.has(e.status) && e.status !== 404) throw e; // only fall back when busy or model missing
+      if (!RETRY_STATUS.has(e.status) && e.status !== 404) throw e; // fall back only when busy, out of quota or missing
     }
   }
-  throw lastErr || Object.assign(new Error(`Gave up after ${BUDGET_MS / 1000} seconds.`), { status: 408 });
+  throw lastErr || timeoutError(`Gave up after ${BUDGET_MS / 1000} seconds.`);
 }
 
-// Returns { text, model } so the caller can show which model actually answered.
-async function askOpenRouter(prompt, deadline) {
+async function askOpenRouter(model, prompt, deadline) {
   if (!cfg.openrouterKey) throw new Error("No OpenRouter API key set. Add it in the Tri-Brain plugin settings (free at https://openrouter.ai/keys).");
-  // Fallback keeps working when a free model is retired or busy: OpenRouter tries the list in order.
-  const models = [...new Set([cfg.openrouterModel, "openrouter/free"])];
+  // OpenRouter tries the list in order, so a retired or busy free model still gets an answer.
+  const models = [...new Set([model, "openrouter/free"])];
   const data = await postJsonRetry(`${cfg.openrouterBase}/chat/completions`, {
     authorization: `Bearer ${cfg.openrouterKey}`,
     "HTTP-Referer": "https://github.com/marwan19-saber/tri-brain",
@@ -161,37 +230,56 @@ async function askOpenRouter(prompt, deadline) {
   let text = choice?.message?.content;
   if (Array.isArray(text)) text = text.map((p) => p.text || "").join("");
   text = (text || "").trim();
-  if (!text) throw new Error(`The OpenRouter model returned no text (finish_reason: ${choice?.finish_reason || "unknown"}).`);
+  if (!text) throw new Error(`The model returned no text (finish_reason: ${choice?.finish_reason || "unknown"}).`);
   return { text, model: data.model || models[0] };
 }
 
-async function callTool(name, args) {
-  const prompt = typeof args?.prompt === "string" ? args.prompt.trim() : "";
-  if (!prompt) return toolError("The 'prompt' argument is required.");
-  if (prompt.length > MAX_PROMPT_CHARS) return toolError(`The prompt is longer than ${MAX_PROMPT_CHARS} characters.`);
+const isGemini = (model) => GEMINI_IDS.has(model) || model in GEMINI_ALIASES || /^gemini-/.test(model);
+
+async function ask(model, prompt) {
   const deadline = Date.now() + BUDGET_MS;
+  const r = isGemini(model) ? await askGemini(model, prompt, deadline) : await askOpenRouter(model, prompt, deadline);
+  const note = r.model !== model ? ` (asked ${model}; it was unavailable)` : "";
+  return `${r.model}${note}:\n${r.text}`;
+}
+
+// ---------- MCP ----------
+
+const toolText = (text) => ({ content: [{ type: "text", text }] });
+const toolError = (text) => ({ content: [{ type: "text", text }], isError: true });
+
+function checkPrompt(p) {
+  const prompt = typeof p === "string" ? p.trim() : "";
+  if (!prompt) return [null, "The 'prompt' argument is required."];
+  if (prompt.length > MAX_PROMPT_CHARS) return [null, `The prompt is longer than ${MAX_PROMPT_CHARS} characters.`];
+  return [prompt, null];
+}
+
+async function callTool(name, args) {
   try {
-    if (name === "ask_gemini") { const r = await askGemini(prompt, deadline); return toolText(`Gemini (${r.model}):\n${r.text}`); }
-    if (name === "ask_openrouter") { const r = await askOpenRouter(prompt, deadline); return toolText(`OpenRouter (${r.model}):\n${r.text}`); }
-    if (name === "ask_both") {
-      const [g, c] = await Promise.allSettled([askGemini(prompt, deadline), askOpenRouter(prompt, deadline)]);
-      const gText = g.status === "fulfilled"
-        ? `Gemini (${g.value.model}):\n${g.value.text}`
-        : `Gemini (${cfg.geminiModel}):\n[error] ${g.reason.message}`;
-      const cText = c.status === "fulfilled"
-        ? `OpenRouter (${c.value.model}):\n${c.value.text}`
-        : `OpenRouter (${cfg.openrouterModel}):\n[error] ${c.reason.message}`;
-      const text = `${gText}\n\n---\n\n${cText}`;
-      return g.status === "rejected" && c.status === "rejected" ? toolError(text) : toolText(text);
+    if (name === "list_models") return toolText(await listModels());
+    if (name === "ask_model") {
+      const [prompt, err] = checkPrompt(args?.prompt);
+      if (err) return toolError(err);
+      if (typeof args?.model !== "string" || !args.model.trim()) return toolError("The 'model' argument is required. Call list_models to see the choices.");
+      return toolText(await ask(args.model.trim(), prompt));
+    }
+    if (name === "ask_models") {
+      const [prompt, err] = checkPrompt(args?.prompt);
+      if (err) return toolError(err);
+      const models = [...new Set((Array.isArray(args?.models) ? args.models : []).filter((m) => typeof m === "string" && m.trim()).map((m) => m.trim()))];
+      if (models.length < 2 || models.length > MAX_PARALLEL) return toolError(`Give 2 to ${MAX_PARALLEL} different model IDs.`);
+      const results = await Promise.allSettled(models.map((m) => ask(m, prompt)));
+      const text = results
+        .map((r, i) => (r.status === "fulfilled" ? r.value : `${models[i]}:\n[error] ${r.reason.message}`))
+        .join("\n\n---\n\n");
+      return results.every((r) => r.status === "rejected") ? toolError(text) : toolText(text);
     }
     return null;
   } catch (e) {
     return toolError(e.message);
   }
 }
-
-const toolText = (text) => ({ content: [{ type: "text", text }] });
-const toolError = (text) => ({ content: [{ type: "text", text }], isError: true });
 
 function send(msg) {
   process.stdout.write(JSON.stringify(msg) + "\n");
@@ -206,7 +294,7 @@ async function handle(msg) {
         return send({ jsonrpc: "2.0", id, result: {
           protocolVersion: params?.protocolVersion || PROTOCOL_VERSION,
           capabilities: { tools: {} },
-          serverInfo: { name: "tri-brain", version: "0.6.2" },
+          serverInfo: { name: "tri-brain", version: VERSION },
         } });
       case "ping":
         return send({ jsonrpc: "2.0", id, result: {} });

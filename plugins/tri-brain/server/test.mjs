@@ -31,7 +31,7 @@ const mock = createServer((req, res) => {
     }
     if (u.endsWith("/chat/completions")) {
       if (json.messages.at(-1).content === "fail") { res.statusCode = 401; return res.end(JSON.stringify({ error: { message: "bad key" } })); }
-      const used = json.models[0] === "retired/model:free" ? "openrouter/free" : json.models[0];
+      const used = json.models[0] === "retired/model:free" ? "openrouter/free" : json.models[0] === "openrouter/free" ? "some/free-model:free" : json.models[0];
       return res.end(JSON.stringify({ model: used, choices: [{ message: { role: "assistant", content: `Canberra from ${used}` }, finish_reason: "stop" }] }));
     }
     res.statusCode = 404; res.end("{}");
@@ -88,6 +88,11 @@ assert.deepEqual(seen.at(-1).body.models, ["qwen/qwen-coder:free", "openrouter/f
 // retired OpenRouter model: the reply says which model answered instead
 const r = (await s.call("ask_model", { model: "retired/model:free", prompt: "q" })).result.content[0].text;
 assert.match(r, /^openrouter\/free \(asked retired\/model:free; it was unavailable\)/);
+
+// openrouter/free picks a model by design: label says so, not "unavailable"
+const pick = (await s.call("ask_model", { model: "openrouter/free", prompt: "q" })).result.content[0].text;
+assert.match(pick, /^openrouter\/free:|\(picked by openrouter\/free\)/);
+assert.doesNotMatch(pick, /unavailable/);
 
 // ask_models in parallel; one failure does not sink the others
 const both = (await s.call("ask_models", { models: ["gemini-3.6-flash", "nvidia/nemotron-ultra:free"], prompt: "capital?" })).result;

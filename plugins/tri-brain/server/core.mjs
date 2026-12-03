@@ -236,7 +236,7 @@ export function createCore(env = {}) {
   async function ask(model, prompt) {
     const deadline = Date.now() + BUDGET_MS;
     const r = isGemini(model) ? await askGemini(model, prompt, deadline) : await askOpenRouter(model, prompt, deadline);
-    const note = r.model !== model ? ` (asked ${model}; it was unavailable)` : "";
+    const note = r.model === model ? "" : model === "openrouter/free" ? " (picked by openrouter/free)" : ` (asked ${model}; it was unavailable)`;
     return `${r.model}${note}:\n${r.text}`;
   }
 

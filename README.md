@@ -26,12 +26,12 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 - Free API keys (at least one):
   - **Gemini API key**: https://aistudio.google.com/apikey
   - **OpenRouter API key**: https://openrouter.ai/keys
-- Optional: change the models in the plugin settings. Defaults: `gemini-flash-latest` and `nvidia/nemotron-3-ultra-550b-a55b:free`. On OpenRouter, models ending in `:free` cost nothing; other models (such as DeepSeek) are paid. If the chosen OpenRouter model is unavailable, Tri-Brain falls back to `openrouter/free`, which picks any free model.
+- Optional: change the models in the plugin settings. Defaults: `gemini-3.8-flash` and `nvidia/nemotron-3-ultra-550b-a55b:free`. On OpenRouter, models ending in `:free` cost nothing; other models (such as DeepSeek) are paid. If the chosen OpenRouter model is unavailable, Tri-Brain falls back to `openrouter/free`, which picks any free model.
 
 ## Free limits
 - OpenRouter free models: about 20 requests a minute and 50 a day (1,000 a day if you ever add $10 of credit).
-- Gemini free tier: daily limits set by Google in AI Studio.
-- Tri-Brain asks only 1–3 questions per task. When a service is busy it retries twice, then tries a lighter model (`gemini-flash-lite-latest`, or any free OpenRouter model). If that fails too, Claude keeps working without that assistant.
+- Gemini free tier: about 20 requests a day for Flash models and about 500 for Flash Lite models (see AI Studio → Rate Limit).
+- Tri-Brain asks only 1–3 questions per task. When a model is busy or out of free quota, Tri-Brain moves to the next one: Gemini 3.8 Flash → 3.6 Flash → 3.5 Flash Lite → 3.1 Flash Lite, and on OpenRouter any free model. If that fails too, Claude keeps working without that assistant.
 
 ## Tools
 - `ask_gemini` — ask Gemini one self-contained question.

@@ -12,7 +12,9 @@ const mock = createServer((req, res) => {
   req.on("end", () => {
     seen.push({ url: req.url, headers: req.headers, body: JSON.parse(body) });
     res.setHeader("content-type", "application/json");
-    if (req.url.includes("busy-model:generateContent")) {
+    if (req.url.startsWith("/chain/") && /gemini-3\.(8|6)-flash:generateContent/.test(req.url)) {
+      res.statusCode = req.url.includes("3.8") ? 503 : 429; return res.end(JSON.stringify({ error: { message: "busy or quota" } }));
+    } else if (req.url.includes("busy-model:generateContent")) {
       res.statusCode = 503; return res.end(JSON.stringify({ error: { message: "high demand" } }));
     } else if (req.url.includes(":generateContent")) {
       res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Canberra (gemini)" }] } }] }));
@@ -50,10 +52,10 @@ const list = await rpc("tools/list", {});
 assert.deepEqual(list.result.tools.map((t) => t.name), ["ask_gemini", "ask_openrouter", "ask_both"]);
 
 const g = await rpc("tools/call", { name: "ask_gemini", arguments: { prompt: "capital?" } });
-assert.match(g.result.content[0].text, /gemini-flash-latest[\s\S]*Canberra \(gemini\)/); // unset placeholder falls back to default
+assert.match(g.result.content[0].text, /gemini-3\.8-flash[\s\S]*Canberra \(gemini\)/); // unset placeholder falls back to default
 const gReq = seen.at(-1);
 assert.equal(gReq.headers["x-goog-api-key"], "g-test");
-assert.equal(gReq.url, "/models/gemini-flash-latest:generateContent");
+assert.equal(gReq.url, "/models/gemini-3.8-flash:generateContent");
 
 const c = await rpc("tools/call", { name: "ask_openrouter", arguments: { prompt: "capital?" } });
 assert.match(c.result.content[0].text, /nemotron-3-ultra-550b-a55b:free[\s\S]*Canberra \(openrouter\)/);
@@ -84,8 +86,21 @@ const out2 = await new Promise((resolve) => {
   proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
   proc2.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
 });
-assert.match(out2.result.content[0].text, /gemini-flash-lite-latest[\s\S]*Canberra \(gemini\)/);
-assert.equal(seen.filter((s) => s.url.includes("busy-model")).length, 3); // 1 try + 2 retries
+assert.match(out2.result.content[0].text, /gemini-3\.8-flash[\s\S]*Canberra \(gemini\)/);
+assert.equal(seen.filter((s) => s.url.includes("busy-model")).length, 2); // 1 try + 1 retry, then next model
 
-proc.kill(); proc2.kill(); mock.close();
+// 3.8 Flash busy (503) and 3.6 Flash out of quota (429): 3.5 Flash Lite answers; 429 is not retried.
+const proc3 = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
+  env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", GEMINI_API_KEY: "g-test", GEMINI_BASE_URL: base + "/chain" },
+});
+const out3 = await new Promise((resolve) => {
+  let b = ""; proc3.stdout.on("data", (d) => { b += d; const lines = b.split("\n").filter(Boolean); if (lines.length >= 2) resolve(JSON.parse(lines[1])); });
+  proc3.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
+  proc3.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask_gemini", arguments: { prompt: "q" } } }) + "\n");
+});
+assert.match(out3.result.content[0].text, /gemini-3\.5-flash-lite[\s\S]*Canberra \(gemini\)/);
+assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.8-flash:generateContent").length, 2); // retried once
+assert.equal(seen.filter((s) => s.url === "/chain/models/gemini-3.6-flash:generateContent").length, 1); // 429 not retried
+
+proc.kill(); proc2.kill(); proc3.kill(); mock.close();
 console.log("all tri-brain server checks passed");

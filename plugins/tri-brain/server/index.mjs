@@ -13,7 +13,7 @@ const cfg = {
   openrouterKey: clean(process.env.OPENROUTER_API_KEY),
   geminiKey: clean(process.env.GEMINI_API_KEY),
   openrouterModel: clean(process.env.OPENROUTER_MODEL) || "nvidia/nemotron-3-ultra-550b-a55b:free",
-  geminiModel: clean(process.env.GEMINI_MODEL) || "gemini-flash-latest",
+  geminiModel: clean(process.env.GEMINI_MODEL) || "gemini-3.8-flash",
   openrouterBase: (clean(process.env.OPENROUTER_BASE_URL) || "https://openrouter.ai/api/v1").replace(/\/+$/, ""),
   geminiBase: (clean(process.env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
 };
@@ -64,12 +64,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const RETRY_DELAY_MS = Number(process.env.TRI_BRAIN_RETRY_DELAY_MS || 2000);
 
 // Busy or rate-limited servers usually recover within seconds: retry twice with backoff.
-async function postJsonRetry(url, headers, body) {
+async function postJsonRetry(url, headers, body, retries = 2) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await postJson(url, headers, body);
     } catch (e) {
-      if (attempt >= 2 || !RETRY_STATUS.has(e.status)) throw e;
+      // 429 on a free tier is usually a used-up quota: retrying the same model does not help.
+      if (attempt >= retries || !RETRY_STATUS.has(e.status) || e.status === 429) throw e;
       await sleep(RETRY_DELAY_MS * (attempt + 1));
     }
   }
@@ -102,10 +103,14 @@ async function postJson(url, headers, body) {
   }
 }
 
-// Returns { text, model }. Falls back to Google's lighter model when the main one stays busy.
+// Free-tier Gemini models, tried in order when the chosen one is busy or its daily quota is used up.
+// Flash models allow ~20 requests a day on the free tier; Flash Lite models allow ~500.
+const GEMINI_FALLBACKS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+
+// Returns { text, model }. Falls back through GEMINI_FALLBACKS when a model is busy, out of quota or missing.
 async function askGemini(prompt) {
   if (!cfg.geminiKey) throw new Error("No Gemini API key set. Add it in the Tri-Brain plugin settings (get one at https://aistudio.google.com/apikey).");
-  const models = [...new Set([cfg.geminiModel, "gemini-flash-lite-latest"])];
+  const models = [...new Set([cfg.geminiModel, ...GEMINI_FALLBACKS])];
   let lastErr;
   for (const model of models) {
     try {
@@ -113,7 +118,7 @@ async function askGemini(prompt) {
       const data = await postJsonRetry(url, { "x-goog-api-key": cfg.geminiKey }, {
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-      });
+      }, 1); // one retry per model, then the next model
       const cand = data.candidates?.[0];
       const text = (cand?.content?.parts || []).map((p) => p.text || "").join("").trim();
       if (!text) throw new Error(`Gemini returned no text (finishReason: ${cand?.finishReason || data.promptFeedback?.blockReason || "unknown"}).`);
@@ -188,7 +193,7 @@ async function handle(msg) {
         return send({ jsonrpc: "2.0", id, result: {
           protocolVersion: params?.protocolVersion || PROTOCOL_VERSION,
           capabilities: { tools: {} },
-          serverInfo: { name: "tri-brain", version: "0.5.1" },
+          serverInfo: { name: "tri-brain", version: "0.6.0" },
         } });
       case "ping":
         return send({ jsonrpc: "2.0", id, result: {} });

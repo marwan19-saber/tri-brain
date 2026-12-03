@@ -1,6 +1,6 @@
 # Tri-Brain private online server
 
-A Cloudflare Worker that serves the same tools as the plugin's local helper (`list_models`, `ask_model`, `ask_models`) over MCP Streamable HTTP, so the Claude browser chat can use them as a **custom connector**.
+A small server (Cloudflare Worker or Vercel function) that serves the same tools as the plugin's local helper (`list_models`, `ask_model`, `ask_models`) over MCP Streamable HTTP, so the Claude browser chat can use them as a **custom connector**.
 
 It is meant for **one person**: it uses that person's own API keys, stored as Cloudflare secrets. Do not share its link.
 
@@ -18,8 +18,12 @@ It is meant for **one person**: it uses that person's own API keys, stored as Cl
 
 ## Build and test
 ```
-python3 cloud/build.py          # bundles worker.mjs + the shared core into cloud/dist/worker.mjs
-node cloud/test-worker.mjs      # self-check against mock APIs
+python3 cloud/build.py          # bundles worker.mjs + the shared core: cloud/dist/worker.mjs (Cloudflare) and cloud/dist/vercel/ (Vercel)
+node cloud/test-worker.mjs      # self-check of both builds against mock APIs
 ```
 
-Then add `https://<worker>.<subdomain>.workers.dev/mcp/<ACCESS_TOKEN>` in Claude as a custom connector.
+## Deploy
+- **Cloudflare:** upload `cloud/dist/worker.mjs`; the link is `https://<worker>.<subdomain>.workers.dev/mcp/<ACCESS_TOKEN>`.
+- **Vercel:** deploy `cloud/dist/vercel/` (add `vercel.json` with `maxDuration: 90` for `api/mcp/[token].mjs`), set Vercel Authentication to previews only, and set the secrets as Sensitive environment variables. The link is `https://<project>.vercel.app/api/mcp/<ACCESS_TOKEN>`. Redeploy after changing a secret.
+
+Add the link in Claude as a custom connector.

@@ -19,7 +19,9 @@ const json = (data, status = 200) =>
 
 export default {
   async fetch(request, env) {
-    const [prefix, token, ...rest] = new URL(request.url).pathname.split("/").filter(Boolean);
+    const parts = new URL(request.url).pathname.split("/").filter(Boolean);
+    if (parts[0] === "api") parts.shift(); // Vercel serves functions under /api
+    const [prefix, token, ...rest] = parts;
     if (prefix !== "mcp" || rest.length || !env.ACCESS_TOKEN || env.ACCESS_TOKEN.length < 32 || !sameSecret(token || "", env.ACCESS_TOKEN)) {
       return new Response("Not found", { status: 404 });
     }

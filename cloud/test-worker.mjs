@@ -32,5 +32,11 @@ assert.match(both.result.content[0].text, /gemini-3\.5-flash-lite:\nCanberra[\s\
 const bad = await post(`/mcp/${TOKEN}`, null);
 assert.equal(bad.status, 400);
 assert.equal((await bad.json()).error.code, -32600);
+// Vercel build: same handler, secrets from process.env, path under /api.
+Object.assign(process.env, env);
+const { default: vercel } = await import("./dist/vercel/api/mcp/[token].mjs");
+const vr = await vercel.fetch(new Request(`https://v.example/api/mcp/${TOKEN}`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/list" }) }));
+assert.equal((await vr.json()).result.tools.length, 3);
+assert.equal((await vercel.fetch(new Request("https://v.example/api/mcp/wrong", { method: "POST", body: "{}" }))).status, 404);
 mock.close();
 console.log("all worker checks passed");

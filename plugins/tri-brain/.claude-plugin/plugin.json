@@ -1,16 +1,17 @@
 {
   "name": "tri-brain",
-  "version": "0.2.1",
-  "description": "Claude leads every real task and uses Gemini and ChatGPT in Chrome as assistants. No API keys needed.",
+  "version": "0.3.0",
+  "description": "Claude leads every real task and consults Gemini and ChatGPT through their official APIs, using your own API keys.",
   "author": {
     "name": "marwan19-saber"
   },
   "keywords": [
     "gemini",
     "chatgpt",
+    "openai",
     "assistants",
-    "chrome",
-    "multi-ai"
+    "multi-ai",
+    "second-opinion"
   ],
   "license": "MIT",
   "displayName": "Tri-Brain",
@@ -19,5 +20,51 @@
   "repository": "https://github.com/marwan19-saber/tri-brain",
   "supportUrl": "https://github.com/marwan19-saber/tri-brain/issues",
   "documentationUrl": "https://github.com/marwan19-saber/tri-brain#readme",
-  "privacyPolicyUrl": "https://github.com/marwan19-saber/tri-brain#data-handling"
+  "privacyPolicyUrl": "https://github.com/marwan19-saber/tri-brain#data-handling",
+  "mcpServers": {
+    "tri-brain": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/server/index.mjs"
+      ],
+      "env": {
+        "OPENAI_API_KEY": "${user_config.openai_api_key}",
+        "GEMINI_API_KEY": "${user_config.gemini_api_key}",
+        "OPENAI_MODEL": "${user_config.openai_model}",
+        "GEMINI_MODEL": "${user_config.gemini_model}"
+      }
+    }
+  },
+  "network": {
+    "hosts": [
+      "api.openai.com",
+      "generativelanguage.googleapis.com"
+    ]
+  },
+  "userConfig": {
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Gemini API key",
+      "description": "From https://aistudio.google.com/apikey (has a free tier). Leave empty to skip Gemini.",
+      "sensitive": true
+    },
+    "openai_api_key": {
+      "type": "string",
+      "title": "OpenAI API key",
+      "description": "From https://platform.openai.com/api-keys (paid, billed separately from ChatGPT). Leave empty to skip ChatGPT.",
+      "sensitive": true
+    },
+    "gemini_model": {
+      "type": "string",
+      "title": "Gemini model",
+      "description": "Gemini model ID.",
+      "default": "gemini-flash-latest"
+    },
+    "openai_model": {
+      "type": "string",
+      "title": "OpenAI model",
+      "description": "OpenAI model ID.",
+      "default": "chat-latest"
+    }
+  }
 }

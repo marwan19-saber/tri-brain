@@ -1,0 +1,44 @@
+name: Bump plugin version
+
+# When plugin files change on main without a version bump, raise the patch
+# version in plugin.json and marketplace.json so the directory sees a new release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/tri-brain/**"
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump patch version if unchanged
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          PJ=plugins/tri-brain/.claude-plugin/plugin.json
+          MJ=.claude-plugin/marketplace.json
+          now=$(jq -r .version "$PJ")
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
+            echo "No previous commit to compare; skipping."; exit 0
+          fi
+          was=$(git show "$BEFORE:$PJ" | jq -r .version)
+          if [ "$now" != "$was" ]; then
+            echo "Version already changed ($was -> $now); nothing to do."; exit 0
+          fi
+          IFS=. read -r major minor patch <<< "$now"
+          new="$major.$minor.$((patch + 1))"
+          jq --arg v "$new" '.version = $v' "$PJ" > tmp && mv tmp "$PJ"
+          jq --arg v "$new" '(.plugins[] | select(.name == "tri-brain") | .version) = $v' "$MJ" > tmp && mv tmp "$MJ"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Bump tri-brain to $new"
+          git push

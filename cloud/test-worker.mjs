@@ -27,7 +27,7 @@ const init = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 1, method:
 assert.equal(init.result.serverInfo.name, "tri-brain");
 assert.equal((await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
 const tools = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
-assert.deepEqual(tools.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "generate_image"]);
+assert.deepEqual(tools.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "generate_image", "check_setup"]);
 const img = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "generate_image", arguments: { prompt: "a poster" } } })).json();
 assert.equal(img.result.content[0].type, "image");
 assert.doesNotMatch(img.result.content[1].text, /Saved to/); // online server returns the image only
@@ -40,7 +40,7 @@ assert.equal((await bad.json()).error.code, -32600);
 Object.assign(process.env, env);
 const { default: vercel } = await import("./vercel/api/mcp/[token].mjs");
 const vr = await vercel.fetch(new Request(`https://v.example/api/mcp/${TOKEN}`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/list" }) }));
-assert.equal((await vr.json()).result.tools.length, 4);
+assert.equal((await vr.json()).result.tools.length, 5);
 assert.equal((await vercel.fetch(new Request("https://v.example/api/mcp/wrong", { method: "POST", body: "{}" }))).status, 404);
 mock.close();
 console.log("all worker checks passed");

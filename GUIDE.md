@@ -72,6 +72,10 @@ From zero to working, in order. Everything is free. You use your **own** account
   - Claude Code: `claude plugin update tri-brain@marwan-plugins`
   - Browser chat: delete your Vercel project and redo Part C.
 
+## If something does not work
+
+Ask Claude: **"check my Tri-Brain setup"**. It tests each key and tells you which one is missing or wrong, and how much free quota you have used. It uses none of your AI quota.
+
 ## Safety
 
 - Never share your keys or your private link with anyone.

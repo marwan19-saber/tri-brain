@@ -99,9 +99,20 @@ export function createCore(env = {}, { saveImage } = {}) {
         required: ["prompt"],
       },
     },
+    {
+      name: "check_setup",
+      description:
+        "Check which Tri-Brain services work with the keys that are set (Gemini, OpenRouter, Cloudflare images) and how much free OpenRouter quota is used. Uses no AI quota. Call it when the user asks whether Tri-Brain is set up, or when tools keep failing.",
+      inputSchema: { type: "object", properties: {} },
+    },
   ];
 
   const RETRY_STATUS = new Set([429, 500, 502, 503, 504, 408]); // 408: our own timeout
+  // Models that were busy, out of quota or stuck recently are skipped for a while instead of waited on again.
+  const COOLDOWN_MS = Number(env.TRI_BRAIN_COOLDOWN_MS || 10 * 60 * 1000);
+  const busyUntil = new Map();
+  const markBusy = (model) => busyUntil.set(model, Date.now() + COOLDOWN_MS);
+  const isBusy = (model) => (busyUntil.get(model) || 0) > Date.now();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const RETRY_DELAY_MS = Number(env.TRI_BRAIN_RETRY_DELAY_MS || 2000);
   const timeoutError = (msg) => Object.assign(new Error(msg), { status: 408 });
@@ -207,7 +218,9 @@ export function createCore(env = {}, { saveImage } = {}) {
   async function askGemini(model, prompt, deadline) {
     if (!cfg.geminiKey) throw new Error("No Gemini API key set. Add it in the Tri-Brain plugin settings (free at https://aistudio.google.com/apikey).");
     const first = GEMINI_ALIASES[model] || model;
-    const models = [...new Set([first, ...GEMINI_FALLBACKS])];
+    const all = [...new Set([first, ...GEMINI_FALLBACKS])];
+    const ready = all.filter((m) => !isBusy(m));
+    const models = ready.length ? ready : all; // if every model is cooling down, try them anyway
     let lastErr;
     for (const m of models) {
       if (Date.now() >= deadline) break;
@@ -223,6 +236,7 @@ export function createCore(env = {}, { saveImage } = {}) {
       } catch (e) {
         lastErr = e;
         if (!RETRY_STATUS.has(e.status) && e.status !== 404) throw e; // fall back only when busy, out of quota or missing
+        markBusy(m);
       }
     }
     throw lastErr || timeoutError(`Gave up after ${BUDGET_MS / 1000} seconds.`);
@@ -231,7 +245,7 @@ export function createCore(env = {}, { saveImage } = {}) {
   async function askOpenRouter(model, prompt, deadline) {
     if (!cfg.openrouterKey) throw new Error("No OpenRouter API key set. Add it in the Tri-Brain plugin settings (free at https://openrouter.ai/keys).");
     // OpenRouter tries the list in order, so a retired or busy free model still gets an answer.
-    const models = [...new Set([model, "openrouter/free"])];
+    const models = isBusy(model) && model !== "openrouter/free" ? ["openrouter/free"] : [...new Set([model, "openrouter/free"])];
     const data = await postJsonRetry(`${cfg.openrouterBase}/chat/completions`, {
       authorization: `Bearer ${cfg.openrouterKey}`,
       "HTTP-Referer": "https://github.com/marwan19-saber/tri-brain",
@@ -246,7 +260,9 @@ export function createCore(env = {}, { saveImage } = {}) {
     if (Array.isArray(text)) text = text.map((p) => p.text || "").join("");
     text = (text || "").trim();
     if (!text) throw new Error(`The model returned no text (finish_reason: ${choice?.finish_reason || "unknown"}).`);
-    return { text, model: data.model || models[0] };
+    const used = data.model || models[0];
+    if (models[0] === model && used !== model && model !== "openrouter/free") markBusy(model); // OpenRouter had to fall back
+    return { text, model: used };
   }
 
   const isGemini = (model) => GEMINI_IDS.has(model) || model in GEMINI_ALIASES || /^gemini-/.test(model);
@@ -277,6 +293,39 @@ export function createCore(env = {}, { saveImage } = {}) {
     return { b64, mimeType };
   }
 
+  // ---------- setup check ----------
+
+  async function checkSetup() {
+    const quick = () => Date.now() + Math.min(REQUEST_TIMEOUT_MS, 15000);
+    const lines = [];
+    const run = async (label, ready, missing, fn) => {
+      if (!ready) return `${label}: not set up. ${missing}`;
+      try { return `${label}: OK. ${await fn()}`; } catch (e) { return `${label}: NOT working (${e.message}). Check the key in the Tri-Brain settings.`; }
+    };
+    const results = await Promise.all([
+      run("Gemini (text assistants)", cfg.geminiKey, "Add a free key from https://aistudio.google.com/apikey.", async () => {
+        await requestJson("GET", `${cfg.geminiBase}/models?pageSize=1`, { "x-goog-api-key": cfg.geminiKey }, null, quick());
+        return "Key accepted. Free limits: about 20 requests a day for Flash, 500 for Flash Lite.";
+      }),
+      run("OpenRouter (text assistants)", cfg.openrouterKey, "Add a free key from https://openrouter.ai/keys.", async () => {
+        const d = (await requestJson("GET", `${cfg.openrouterBase}/key`, { authorization: `Bearer ${cfg.openrouterKey}` }, null, quick())).data || {};
+        const parts = [`Key accepted${d.label ? ` ("${d.label}")` : ""}.`];
+        if (typeof d.usage === "number") parts.push(`Spent so far: $${d.usage.toFixed(2)}${d.limit != null ? ` of a $${d.limit} limit` : " (no spending limit set)"}.`);
+        if (d.is_free_tier) parts.push("Free account: about 50 free-model requests a day.");
+        return parts.join(" ");
+      }),
+      run("Cloudflare (images)", cfg.cfAccount && cfg.cfToken, "Optional: add your Cloudflare account ID and a \"Workers AI\" API token for free images.", async () => {
+        const d = (await requestJson("GET", `${cfg.cfBase}/user/tokens/verify`, { authorization: `Bearer ${cfg.cfToken}` }, null, quick())).result || {};
+        if (d.status && d.status !== "active") throw new Error(`token is ${d.status}`);
+        return "Token active. Free allowance: about 200 images a day.";
+      }),
+    ]);
+    lines.push(...results);
+    const cooling = [...busyUntil].filter(([, until]) => until > Date.now()).map(([m]) => m);
+    if (cooling.length) lines.push(`Recently busy, skipped for a few minutes: ${cooling.join(", ")}.`);
+    return lines.join("\n");
+  }
+
   // ---------- MCP ----------
 
   const toolText = (text) => ({ content: [{ type: "text", text }] });
@@ -292,6 +341,7 @@ export function createCore(env = {}, { saveImage } = {}) {
   async function callTool(name, args) {
     try {
       if (name === "list_models") return toolText(await listModels());
+      if (name === "check_setup") return toolText(await checkSetup());
       if (name === "generate_image") {
         const prompt = typeof args?.prompt === "string" ? args.prompt.trim() : "";
         if (!prompt) return toolError("The 'prompt' argument is required.");

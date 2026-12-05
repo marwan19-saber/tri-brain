@@ -1,0 +1,30 @@
+name: Tests
+
+# Runs the helper's self-checks on every push and pull request, so a broken change
+# is caught before friends update the plugin.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Plugin helper tests
+        run: node plugins/tri-brain/server/test.mjs
+      - name: Online server is in sync with the shared code
+        run: |
+          python3 cloud/build.py
+          git diff --exit-code -- cloud/vercel || (echo "cloud/vercel is out of date: run python3 cloud/build.py and commit" && exit 1)
+      - name: Online server tests
+        run: node cloud/test-worker.mjs
+      - name: Manifests are valid JSON
+        run: |
+          python3 -c "import json; json.load(open('.claude-plugin/marketplace.json')); json.load(open('plugins/tri-brain/.claude-plugin/plugin.json'))"

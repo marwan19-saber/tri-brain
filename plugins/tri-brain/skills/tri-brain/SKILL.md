@@ -14,7 +14,9 @@ The plugin's MCP server provides three tools. They call the official Gemini API 
 - `ask_models` — ask 2-3 chosen models the same question in parallel.
 - `generate_image` — make one image from a text description (FLUX.1 [schnell] on Cloudflare Workers AI, free daily allowance of roughly 200 images). Where the helper runs locally, it is also saved as a file under `./tri-brain-images/`.
 
-If a model is busy or retired, a similar free model answers instead, and the reply names it. If a tool says a key is missing, use models from the other provider, or work alone, and tell the user in one line to add the key in the Tri-Brain plugin settings.
+- `check_setup` — test which services work with the keys that are set, and show free quota used. Uses no AI quota.
+
+If a model is busy or retired, a similar free model answers instead, and the reply names it. Models that were busy recently are skipped for a few minutes automatically. If tools keep failing, or the user asks whether Tri-Brain is set up, call `check_setup` and report the result. If a tool says a key is missing, use models from the other provider, or work alone, and tell the user in one line to add the key in the Tri-Brain plugin settings.
 
 ## When
 - Use on any real task: research, writing, code, planning, analysis, design, decisions.

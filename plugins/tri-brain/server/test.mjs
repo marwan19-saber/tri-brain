@@ -16,6 +16,9 @@ const mock = createServer((req, res) => {
     seen.push({ method: req.method, url: req.url, headers: req.headers, body: json });
     res.setHeader("content-type", "application/json");
     const u = req.url;
+    if (u.includes("/models?pageSize=1")) return res.end(JSON.stringify({ models: [] }));
+    if (u.endsWith("/key")) return res.end(JSON.stringify({ data: { label: "tri-brain", usage: 0, limit: 1, is_free_tier: true } }));
+    if (u.endsWith("/user/tokens/verify")) return res.end(JSON.stringify({ result: { status: "active" } }));
     if (u.endsWith("/models") && req.method === "GET") {
       return res.end(JSON.stringify({ data: [
         { id: "qwen/qwen-coder:free", name: "Qwen Coder", context_length: 262144, description: "Coding model.", pricing: { prompt: "0", completion: "0" }, architecture: { input_modalities: ["text"], output_modalities: ["text"] } },
@@ -69,7 +72,7 @@ const s = server({});
 const init = await s.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
 assert.equal(init.result.serverInfo.name, "tri-brain");
 const list = await s.rpc("tools/list", {});
-assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "generate_image"]);
+assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "generate_image", "check_setup"]);
 
 // list_models: Gemini list + only free text models from OpenRouter
 const lm = (await s.call("list_models", {})).result.content[0].text;
@@ -108,6 +111,16 @@ const mixed = (await s.call("ask_models", { models: ["gemini-3.6-flash", "qwen/q
 assert.equal(mixed.isError, undefined);
 assert.match(mixed.content[0].text, /qwen\/qwen-coder:free:\n\[error\] HTTP 401: bad key/);
 
+// check_setup: all three services OK, no AI quota used
+const cs = (await s.call("check_setup", {})).result.content[0].text;
+assert.match(cs, /Gemini \(text assistants\): OK/);
+assert.match(cs, /OpenRouter \(text assistants\): OK\. Key accepted \("tri-brain"\)\. Spent so far: \$0\.00 of a \$1 limit\. Free account/);
+assert.match(cs, /Cloudflare \(images\): OK\. Token active/);
+
+// retired OpenRouter model is remembered: the next call skips it and asks openrouter/free directly
+await s.call("ask_model", { model: "retired/model:free", prompt: "q" });
+assert.deepEqual(seen.at(-1).body.models, ["openrouter/free"]);
+
 // generate_image: returns the image inline and saves it as a file locally
 const img = (await s.call("generate_image", { prompt: "a retro football poster", filename: "my poster!" })).result;
 assert.equal(img.content[0].type, "image");
@@ -135,6 +148,11 @@ const before = seen.length;
 const bt = (await b.call("ask_model", { model: "gemini-flash-latest", prompt: "q" })).result.content[0].text;
 assert.match(bt, /^gemini-3\.5-flash-lite \(asked gemini-flash-latest; it was unavailable\)/);
 assert.deepEqual(seen.slice(before).map((x) => x.url), ["/busy/models/gemini-3.8-flash:generateContent", "/busy/models/gemini-3.5-flash-lite:generateContent"]);
+// 3.8 Flash is now remembered as busy: asking it again goes straight to Flash Lite, without waiting on 3.8
+const before2 = seen.length;
+await b.call("ask_model", { model: "gemini-3.8-flash", prompt: "q" });
+assert.deepEqual(seen.slice(before2).map((x) => x.url), ["/busy/models/gemini-3.5-flash-lite:generateContent"]);
+assert.match((await b.call("check_setup", {})).result.content[0].text, /Recently busy, skipped for a few minutes: gemini-3\.8-flash/);
 
 // stuck model: the time budget ends the call instead of waiting forever
 const h = server({ GEMINI_BASE_URL: base + "/hang", TRI_BRAIN_REQUEST_TIMEOUT_MS: "200", TRI_BRAIN_BUDGET_MS: "700" });
@@ -153,6 +171,7 @@ const nkImg = server({ CLOUDFLARE_API_TOKEN: "" });
 await nkImg.rpc("initialize", {});
 assert.match((await nkImg.call("generate_image", { prompt: "x" })).result.content[0].text, /Image generation is not set up/);
 nkImg.proc.kill();
+assert.match((await nk.call("check_setup", {})).result.content[0].text, /Gemini \(text assistants\): not set up[\s\S]*OpenRouter \(text assistants\): not set up/);
 assert.match((await nk.call("list_models", {})).result.content[0].text, /NOT AVAILABLE: no Gemini key set[\s\S]*NOT AVAILABLE: no OpenRouter key set/);
 
 for (const p of [s, b, h, nk]) p.proc.kill();

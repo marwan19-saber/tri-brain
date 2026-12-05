@@ -24,6 +24,6 @@ node cloud/test-worker.mjs      # self-check of both builds against mock APIs
 
 ## Deploy
 - **Cloudflare:** upload `cloud/dist/worker.mjs`; the link is `https://<worker>.<subdomain>.workers.dev/mcp/<ACCESS_TOKEN>`.
-- **Vercel:** deploy `cloud/dist/vercel/` (add `vercel.json` with `maxDuration: 90` for `api/mcp/[token].mjs`), set Vercel Authentication to previews only, and set the secrets as Sensitive environment variables. The link is `https://<project>.vercel.app/api/mcp/<ACCESS_TOKEN>`. Redeploy after changing a secret.
+- **Vercel:** deploy `cloud/dist/vercel/` (add `vercel.json` with `maxDuration: 120` for `api/mcp/[token].mjs`), set Vercel Authentication to previews only, and set the secrets as Sensitive environment variables. The link is `https://<project>.vercel.app/api/mcp/<ACCESS_TOKEN>`. Redeploy after changing a secret.
 
 Add the link in Claude as a custom connector.

@@ -8,8 +8,8 @@ function createCore(env = {}) {
   const VERSION = "0.7.0";
   // Each request may take up to REQUEST_TIMEOUT_MS; one model's answer (including its fallbacks)
   // stops after BUDGET_MS so Claude is never left waiting on a stuck free model.
-  const REQUEST_TIMEOUT_MS = Number(env.TRI_BRAIN_REQUEST_TIMEOUT_MS || 30000);
-  const BUDGET_MS = Number(env.TRI_BRAIN_BUDGET_MS || 75000);
+  const REQUEST_TIMEOUT_MS = Number(env.TRI_BRAIN_REQUEST_TIMEOUT_MS || 60000); // slow free reasoning models need up to ~60 s
+  const BUDGET_MS = Number(env.TRI_BRAIN_BUDGET_MS || 100000);
   const LIST_CACHE_MS = 60 * 60 * 1000;
   const MAX_PROMPT_CHARS = 100000;
   const MAX_PARALLEL = 3;
@@ -235,10 +235,11 @@ function createCore(env = {}) {
   const isGemini = (model) => GEMINI_IDS.has(model) || model in GEMINI_ALIASES || /^gemini-/.test(model);
 
   async function ask(model, prompt) {
-    const deadline = Date.now() + BUDGET_MS;
+    const started = Date.now();
+    const deadline = started + BUDGET_MS;
     const r = isGemini(model) ? await askGemini(model, prompt, deadline) : await askOpenRouter(model, prompt, deadline);
     const note = r.model === model ? "" : model === "openrouter/free" ? " (picked by openrouter/free)" : ` (asked ${model}; it was unavailable)`;
-    return `${r.model}${note}:\n${r.text}`;
+    return `${r.model}${note} [${Math.round((Date.now() - started) / 1000)}s]:\n${r.text}`;
   }
 
   // ---------- MCP ----------

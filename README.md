@@ -38,7 +38,7 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 ## Free limits
 - OpenRouter free models: about 20 requests a minute and 50 a day in total (1,000 a day if you ever add $10 of credit).
 - Gemini free tier: about 20 requests a day for Flash models and about 500 for Flash Lite models (see AI Studio → Rate Limit).
-- If a chosen model is busy, out of quota or retired, a similar free model answers instead and the reply says which. Each request waits at most 30 seconds and each question at most 75 seconds in total. If nothing answers, Claude keeps working without it.
+- If a chosen model is busy, out of quota or retired, a similar free model answers instead and the reply says which. Each model gets up to 60 seconds to answer (slow free reasoning models need it) and each question stops after 100 seconds in total. Every answer shows how long it took. If nothing answers, Claude keeps working without it.
 
 ## Data handling
 - When assistants are used, Tri-Brain sends short, self-contained sub-questions about your task to the **Google Gemini API** (generativelanguage.googleapis.com) and the **OpenRouter API** (openrouter.ai), using your own API keys. OpenRouter passes them to the chosen model's provider. Their answers are returned to Claude.

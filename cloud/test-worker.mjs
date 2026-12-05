@@ -28,7 +28,7 @@ assert.equal((await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", method: "notificatio
 const tools = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
 assert.deepEqual(tools.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models"]);
 const both = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "ask_models", arguments: { models: ["gemini-3.5-flash-lite", "x/coder:free"], prompt: "capital?" } } })).json();
-assert.match(both.result.content[0].text, /gemini-3\.5-flash-lite:\nCanberra[\s\S]*x\/coder:free:\nCanberra/);
+assert.match(both.result.content[0].text, /gemini-3\.5-flash-lite \[\d+s\]:\nCanberra[\s\S]*x\/coder:free \[\d+s\]:\nCanberra/);
 const bad = await post(`/mcp/${TOKEN}`, null);
 assert.equal(bad.status, 400);
 assert.equal((await bad.json()).error.code, -32600);

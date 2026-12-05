@@ -78,10 +78,10 @@ assert.equal(seen.filter((x) => x.method === "GET").length, listCalls, "model li
 
 // ask_model routes by ID
 const g = (await s.call("ask_model", { model: "gemini-3.5-flash-lite", prompt: "capital?" })).result.content[0].text;
-assert.equal(g, "gemini-3.5-flash-lite:\nCanberra from gemini-3.5-flash-lite");
+assert.match(g, /^gemini-3\.5-flash-lite \[\d+s\]:\nCanberra from gemini-3\.5-flash-lite$/);
 assert.equal(seen.at(-1).headers["x-goog-api-key"], "g-test");
 const o = (await s.call("ask_model", { model: "qwen/qwen-coder:free", prompt: "capital?" })).result.content[0].text;
-assert.equal(o, "qwen/qwen-coder:free:\nCanberra from qwen/qwen-coder:free");
+assert.match(o, /^qwen\/qwen-coder:free \[\d+s\]:\nCanberra from qwen\/qwen-coder:free$/);
 assert.equal(seen.at(-1).headers.authorization, "Bearer or-test");
 assert.deepEqual(seen.at(-1).body.models, ["qwen/qwen-coder:free", "openrouter/free"]);
 
@@ -91,13 +91,13 @@ assert.match(r, /^openrouter\/free \(asked retired\/model:free; it was unavailab
 
 // openrouter/free picks a model by design: label says so, not "unavailable"
 const pick = (await s.call("ask_model", { model: "openrouter/free", prompt: "q" })).result.content[0].text;
-assert.match(pick, /^openrouter\/free:|\(picked by openrouter\/free\)/);
+assert.match(pick, /\(picked by openrouter\/free\) \[\d+s\]:/);
 assert.doesNotMatch(pick, /unavailable/);
 
 // ask_models in parallel; one failure does not sink the others
 const both = (await s.call("ask_models", { models: ["gemini-3.6-flash", "nvidia/nemotron-ultra:free"], prompt: "capital?" })).result;
 assert.equal(both.isError, undefined);
-assert.match(both.content[0].text, /gemini-3\.6-flash:\nCanberra[\s\S]*---[\s\S]*nvidia\/nemotron-ultra:free:\nCanberra/);
+assert.match(both.content[0].text, /gemini-3\.6-flash \[\d+s\]:\nCanberra[\s\S]*---[\s\S]*nvidia\/nemotron-ultra:free \[\d+s\]:\nCanberra/);
 const mixed = (await s.call("ask_models", { models: ["gemini-3.6-flash", "qwen/qwen-coder:free"], prompt: "fail" })).result;
 assert.equal(mixed.isError, undefined);
 assert.match(mixed.content[0].text, /qwen\/qwen-coder:free:\n\[error\] HTTP 401: bad key/);

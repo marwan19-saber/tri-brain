@@ -4,6 +4,8 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+import { readFileSync, rmSync } from "node:fs";
+import { dirname } from "node:path";
 
 const seen = [];
 const mock = createServer((req, res) => {
@@ -22,6 +24,10 @@ const mock = createServer((req, res) => {
         { id: "openai/gpt-paid", name: "Paid", description: "Paid.", pricing: { prompt: "0.000001", completion: "0.000002" } },
         { id: "openrouter/free", name: "Free router", pricing: { prompt: "0", completion: "0" } },
       ] }));
+    }
+    if (u.includes("/ai/run/@cf/black-forest-labs/flux-1-schnell")) {
+      if (req.headers.authorization !== "Bearer cf-test") { res.statusCode = 401; return res.end(JSON.stringify({ errors: [{ message: "bad token" }] })); }
+      return res.end(JSON.stringify({ success: true, result: { image: "/9j/" + Buffer.from("fake-jpeg").toString("base64") } }));
     }
     if (u.includes("/hang/")) return; // never answers
     if (u.includes(":generateContent")) {
@@ -42,7 +48,7 @@ const base = `http://127.0.0.1:${mock.address().port}`;
 
 function server(env) {
   const proc = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-    env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", OPENROUTER_BASE_URL: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "g-test", OPENROUTER_API_KEY: "or-test", ...env },
+    env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", OPENROUTER_BASE_URL: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "g-test", OPENROUTER_API_KEY: "or-test", CLOUDFLARE_ACCOUNT_ID: "acc1", CLOUDFLARE_API_TOKEN: "cf-test", CLOUDFLARE_API_BASE: base, ...env },
   });
   const pending = new Map();
   let buf = "", nextId = 1;
@@ -63,7 +69,7 @@ const s = server({});
 const init = await s.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
 assert.equal(init.result.serverInfo.name, "tri-brain");
 const list = await s.rpc("tools/list", {});
-assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models"]);
+assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "generate_image"]);
 
 // list_models: Gemini list + only free text models from OpenRouter
 const lm = (await s.call("list_models", {})).result.content[0].text;
@@ -102,6 +108,18 @@ const mixed = (await s.call("ask_models", { models: ["gemini-3.6-flash", "qwen/q
 assert.equal(mixed.isError, undefined);
 assert.match(mixed.content[0].text, /qwen\/qwen-coder:free:\n\[error\] HTTP 401: bad key/);
 
+// generate_image: returns the image inline and saves it as a file locally
+const img = (await s.call("generate_image", { prompt: "a retro football poster", filename: "my poster!" })).result;
+assert.equal(img.content[0].type, "image");
+assert.equal(img.content[0].mimeType, "image/jpeg");
+assert.equal(seen.at(-1).url, "/accounts/acc1/ai/run/@cf/black-forest-labs/flux-1-schnell");
+assert.equal(seen.at(-1).body.prompt, "a retro football poster");
+const saved = img.content[1].text.match(/Saved to (.+\.jpg)$/)[1];
+assert.match(saved, /tri-brain-images\/my-poster-\d+\.jpg$/);
+assert.ok(readFileSync(saved).length > 0);
+rmSync(dirname(saved), { recursive: true, force: true });
+assert.equal((await s.call("generate_image", { prompt: "" })).result.isError, true);
+
 // argument checks
 assert.equal((await s.call("ask_model", { model: "x" })).result.isError, true);
 assert.equal((await s.call("ask_model", { prompt: "x" })).result.isError, true);
@@ -131,6 +149,10 @@ const nk = server({ GEMINI_API_KEY: "${user_config.gemini_api_key}", OPENROUTER_
 await nk.rpc("initialize", {});
 assert.match((await nk.call("ask_model", { model: "gemini-3.5-flash-lite", prompt: "q" })).result.content[0].text, /No Gemini API key/);
 assert.match((await nk.call("ask_model", { model: "qwen/qwen-coder:free", prompt: "q" })).result.content[0].text, /No OpenRouter API key/);
+const nkImg = server({ CLOUDFLARE_API_TOKEN: "" });
+await nkImg.rpc("initialize", {});
+assert.match((await nkImg.call("generate_image", { prompt: "x" })).result.content[0].text, /Image generation is not set up/);
+nkImg.proc.kill();
 assert.match((await nk.call("list_models", {})).result.content[0].text, /NOT AVAILABLE: no Gemini key set[\s\S]*NOT AVAILABLE: no OpenRouter key set/);
 
 for (const p of [s, b, h, nk]) p.proc.kill();

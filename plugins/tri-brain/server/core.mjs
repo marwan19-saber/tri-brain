@@ -2,7 +2,7 @@
 // stdio server (index.mjs) and the private online server (cloud/worker.mjs).
 // Uses only fetch, so it runs in Node 18+ and in Cloudflare Workers.
 
-export function createCore(env = {}) {
+export function createCore(env = {}, { saveImage } = {}) {
   const PROTOCOL_VERSION = "2025-06-18";
   const VERSION = "0.7.0";
   // Each request may take up to REQUEST_TIMEOUT_MS; one model's answer (including its fallbacks)
@@ -18,13 +18,16 @@ export function createCore(env = {}) {
     geminiKey: clean(env.GEMINI_API_KEY),
     openrouterBase: (clean(env.OPENROUTER_BASE_URL) || "https://openrouter.ai/api/v1").replace(/\/+$/, ""),
     geminiBase: (clean(env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
+    cfAccount: clean(env.CLOUDFLARE_ACCOUNT_ID),
+    cfToken: clean(env.CLOUDFLARE_API_TOKEN),
+    cfBase: (clean(env.CLOUDFLARE_API_BASE) || "https://api.cloudflare.com/client/v4").replace(/\/+$/, ""),
   };
 
   // An unset ${user_config.X} may arrive literally; treat it as empty.
   function clean(v) {
     if (!v) return "";
     v = String(v).trim();
-    return v.startsWith("${") ? "" : v;
+    return v.startsWith("${") || v.toLowerCase() === "none" ? "" : v;
   }
 
   const SYSTEM =
@@ -80,6 +83,20 @@ export function createCore(env = {}) {
           prompt: PROMPT_PROP,
         },
         required: ["models", "prompt"],
+      },
+    },
+    {
+      name: "generate_image",
+      description:
+        "Generate one image from a text description with FLUX.1 [schnell] on Cloudflare Workers AI (free daily allowance). " +
+        "For original scenes, characters, objects and designs only: never realistic images of real, identifiable people, and never copyrighted characters, logos or brands.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          prompt: { type: "string", description: "A detailed visual description in English (style, subject, setting, colours, composition). Max 2048 characters." },
+          filename: { type: "string", description: "Optional short file name (letters, digits, dashes). Where the helper runs locally, the image is also saved under ./tri-brain-images/." },
+        },
+        required: ["prompt"],
       },
     },
   ];
@@ -142,7 +159,8 @@ export function createCore(env = {}) {
     if (orCache.models && Date.now() - orCache.at < LIST_CACHE_MS) return orCache.models;
     const data = await requestJson("GET", `${cfg.openrouterBase}/models`, {}, null, Date.now() + REQUEST_TIMEOUT_MS);
     const models = (data.data || [])
-      .filter((m) => m.id.endsWith(":free") || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0 && !m.id.startsWith("openrouter/")))
+      // Only ":free" IDs: some zero-token-price models still bill per request (e.g. music models priced per song).
+      .filter((m) => m.id.endsWith(":free"))
       .filter((m) => (m.architecture?.output_modalities || ["text"]).includes("text"))
       .map((m) => ({
         id: m.id,
@@ -241,6 +259,24 @@ export function createCore(env = {}) {
     return `${r.model}${note} [${Math.round((Date.now() - started) / 1000)}s]:\n${r.text}`;
   }
 
+  // ---------- images ----------
+
+  async function generateImage(prompt) {
+    if (!cfg.cfAccount || !cfg.cfToken) {
+      throw new Error("Image generation is not set up: add your Cloudflare account ID and a Workers AI API token in the Tri-Brain settings (free at https://dash.cloudflare.com/profile/api-tokens, template \"Workers AI\").");
+    }
+    const data = await postJsonRetry(
+      `${cfg.cfBase}/accounts/${encodeURIComponent(cfg.cfAccount)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+      { authorization: `Bearer ${cfg.cfToken}` },
+      { prompt, steps: 8 }, // 8 is the model's maximum: best quality, still a few seconds
+      Date.now() + BUDGET_MS,
+    );
+    const b64 = data.result?.image || data.image;
+    if (!b64) throw new Error("Cloudflare returned no image.");
+    const mimeType = b64.startsWith("iVBOR") ? "image/png" : b64.startsWith("UklGR") ? "image/webp" : "image/jpeg";
+    return { b64, mimeType };
+  }
+
   // ---------- MCP ----------
 
   const toolText = (text) => ({ content: [{ type: "text", text }] });
@@ -256,6 +292,19 @@ export function createCore(env = {}) {
   async function callTool(name, args) {
     try {
       if (name === "list_models") return toolText(await listModels());
+      if (name === "generate_image") {
+        const prompt = typeof args?.prompt === "string" ? args.prompt.trim() : "";
+        if (!prompt) return toolError("The 'prompt' argument is required.");
+        if (prompt.length > 2048) return toolError("The prompt is longer than 2048 characters.");
+        const started = Date.now();
+        const { b64, mimeType } = await generateImage(prompt);
+        let note = `Image generated with FLUX.1 [schnell] on Cloudflare Workers AI [${Math.round((Date.now() - started) / 1000)}s].`;
+        if (saveImage) {
+          const name = String(args?.filename || "image").replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "image";
+          note += ` Saved to ${await saveImage(name, b64, mimeType)}`;
+        }
+        return { content: [{ type: "image", data: b64, mimeType }, { type: "text", text: note }] };
+      }
       if (name === "ask_model") {
         const [prompt, err] = checkPrompt(args?.prompt);
         if (err) return toolError(err);

@@ -29,11 +29,13 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 - Free API keys. At least one is required: without a key, Claude works alone. Both give the most models and the most free questions a day:
   - **Gemini API key**: https://aistudio.google.com/apikey
   - **OpenRouter API key**: https://openrouter.ai/keys
+  - Optional, for images: your **Cloudflare account ID** and a **Cloudflare API token** made with the "Workers AI" template at https://dash.cloudflare.com/profile/api-tokens
 
 ## Tools
 - `list_models` — the free models available right now, with what each is good at.
 - `ask_model` — ask one chosen model.
 - `ask_models` — ask 2-3 chosen models in parallel and compare.
+- `generate_image` — make an image from a description (FLUX on Cloudflare Workers AI, free: about 200 images a day). In Claude Code it is also saved under `./tri-brain-images/`.
 
 ## Free limits
 - OpenRouter free models: about 20 requests a minute and 50 a day in total (1,000 a day if you ever add $10 of credit).
@@ -52,10 +54,11 @@ The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser cha
 
 1. Click the button and sign in to Vercel (free) with GitHub:
 
-   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain&root-directory=cloud%2Fvercel&project-name=tri-brain-private&repository-name=tri-brain-private&env=ACCESS_TOKEN,GEMINI_API_KEY,OPENROUTER_API_KEY&envDescription=ACCESS_TOKEN%3A%20a%20long%20random%20password%20(32%2B%20letters%20and%20digits)%20that%20only%20you%20know.%20The%20other%20two%20are%20your%20free%20API%20keys.&envLink=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain%23use-it-in-the-claude-browser-chat-too-optional)
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain&root-directory=cloud%2Fvercel&project-name=tri-brain-private&repository-name=tri-brain-private&env=ACCESS_TOKEN,GEMINI_API_KEY,OPENROUTER_API_KEY,CLOUDFLARE_ACCOUNT_ID,CLOUDFLARE_API_TOKEN&envDescription=ACCESS_TOKEN%3A%20a%20long%20random%20password%20(32%2B%20letters%20and%20digits)%20that%20only%20you%20know.%20The%20other%20two%20are%20your%20free%20API%20keys.&envLink=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain%23use-it-in-the-claude-browser-chat-too-optional)
 2. When Vercel asks for the three values, enter:
    - `ACCESS_TOKEN`: a long random password, at least 32 letters and digits (use a password generator). This becomes part of your private link.
    - `GEMINI_API_KEY` and `OPENROUTER_API_KEY`: your free keys.
+   - `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`: for free images (see the guide). Type `none` in both if you don't want images.
 3. After it deploys, open the project in Vercel: **Settings → Deployment Protection → Vercel Authentication**, set it to **Standard Protection** (previews only) and save. Otherwise Vercel's login page blocks Claude.
 4. Your private link is:
    `https://<your-project>.vercel.app/api/mcp/<your ACCESS_TOKEN>`

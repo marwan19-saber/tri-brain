@@ -27,11 +27,13 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 - Free API keys. At least one is required: without a key, Claude works alone. Both give the most models and the most free questions a day:
   - **Gemini API key**: https://aistudio.google.com/apikey
   - **OpenRouter API key**: https://openrouter.ai/keys
+  - Optional, for images: your **Cloudflare account ID** and a **Cloudflare API token** made with the "Workers AI" template at https://dash.cloudflare.com/profile/api-tokens
 
 ## Tools
 - `list_models` — the free models available right now, with what each is good at.
 - `ask_model` — ask one chosen model.
 - `ask_models` — ask 2-3 chosen models in parallel and compare.
+- `generate_image` — make an image from a description (FLUX on Cloudflare Workers AI, free: about 200 images a day). In Claude Code it is also saved under `./tri-brain-images/`.
 
 ## Free limits
 - OpenRouter free models: about 20 requests a minute and 50 a day in total (1,000 a day if you ever add $10 of credit).

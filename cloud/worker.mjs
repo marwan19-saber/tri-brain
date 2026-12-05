@@ -1,11 +1,19 @@
 // Tri-Brain private online server (Cloudflare Worker): the same tools as the plugin's local
 // helper, over MCP Streamable HTTP, for the Claude browser chat (as a custom connector).
 // Only requests to /mcp/<ACCESS_TOKEN> are answered; everything else gets 404.
-// Secrets (set in Cloudflare, never in code): ACCESS_TOKEN, GEMINI_API_KEY, OPENROUTER_API_KEY.
+// Secrets (set in the host, never in code): ACCESS_TOKEN, GEMINI_API_KEY, OPENROUTER_API_KEY.
+// Optional: TRI_BRAIN_PRIVATE=true (private mode), RATE_LIMIT_PER_MINUTE (default 60).
 
 import { createCore } from "../plugins/tri-brain/server/core.mjs";
 
 let core; // one per Worker instance, so the model list cache survives between requests
+// shortcut: counts per running instance, not globally; enough to stop a leaked link from draining quotas fast.
+let windowStart = 0, used = 0;
+function overLimit(limit) {
+  const now = Date.now();
+  if (now - windowStart >= 60000) { windowStart = now; used = 0; }
+  return ++used > limit;
+}
 
 function sameSecret(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
@@ -25,6 +33,9 @@ export default {
     if (prefix !== "mcp" || rest.length || !env.ACCESS_TOKEN || env.ACCESS_TOKEN.length < 32 || !sameSecret(token || "", env.ACCESS_TOKEN)) {
       return new Response("Not found", { status: 404 });
     }
+    if (overLimit(Number(env.RATE_LIMIT_PER_MINUTE) || 60)) {
+      return new Response("Too many requests", { status: 429, headers: { "retry-after": "60" } });
+    }
     if (request.method === "DELETE") return new Response(null, { status: 204 });
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { allow: "POST, DELETE" } });
 
@@ -35,7 +46,7 @@ export default {
     if (!body || typeof body !== "object") {
       return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request" } }, 400);
     }
-    core ??= createCore(env);
+    core ??= createCore(env, { version: "cloud" });
     if (Array.isArray(body)) {
       const out = (await Promise.all(body.map((m) => core.handleMessage(m)))).filter(Boolean);
       return out.length ? json(out) : new Response(null, { status: 202 });

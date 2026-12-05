@@ -27,19 +27,24 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 - Free API keys. At least one is required: without a key, Claude works alone. Both give the most models and the most free questions a day:
   - **Gemini API key**: https://aistudio.google.com/apikey
   - **OpenRouter API key**: https://openrouter.ai/keys
-  - Optional, for images: your **Cloudflare account ID** and a **Cloudflare API token** made with the "Workers AI" template at https://dash.cloudflare.com/profile/api-tokens
 
 ## Tools
 - `list_models` — the free models available right now, with what each is good at.
 - `ask_model` — ask one chosen model.
 - `ask_models` — ask 2-3 chosen models in parallel and compare.
-- `generate_image` — make an image from a description (FLUX on Cloudflare Workers AI, free: about 200 images a day). In Claude Code it is also saved under `./tri-brain-images/`.
 - `check_setup` — test your keys and see how much free quota you have used. Ask Claude "check my Tri-Brain setup".
 
 ## Free limits
 - OpenRouter free models: about 20 requests a minute and 50 a day in total (1,000 a day if you ever add $10 of credit).
 - Gemini free tier: about 20 requests a day for Flash models and about 500 for Flash Lite models (see AI Studio → Rate Limit).
 - If a chosen model is busy, out of quota or retired, a similar free model answers instead and the reply says which. Busy models are then skipped for 10 minutes, so Claude does not wait on them again. Each model gets up to 60 seconds to answer (slow free reasoning models need it) and each question stops after 100 seconds in total. Every answer shows how long it took. If nothing answers, Claude keeps working without it.
+
+## Private mode
+Turn on **Private mode** in the plugin settings (`/config` in Claude Code, or `TRI_BRAIN_PRIVATE=true` on your own server) when prompts must not be kept or trained on:
+- Gemini is skipped, because Google may use free-tier prompts to improve its products and human reviewers may read them.
+- OpenRouter is asked only for providers that do not store or train on prompts (`data_collection: deny`). Fewer free models answer.
+
+Also, in OpenRouter **Settings → Privacy**, turn off the options that let free endpoints train on or publish your prompts. Even in private mode, never send passwords, keys or customer data.
 
 ## Data handling
 - When assistants are used, Tri-Brain sends short, self-contained sub-questions about your task to the **Google Gemini API** (generativelanguage.googleapis.com) and the **OpenRouter API** (openrouter.ai), using your own API keys. OpenRouter passes them to the chosen model's provider. Their answers are returned to Claude.

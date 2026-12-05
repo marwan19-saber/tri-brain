@@ -1,7 +1,7 @@
 name: Bump plugin version
 
 # When plugin files change on main without a version bump, raise the patch
-# version in plugin.json and marketplace.json so the directory sees a new release.
+# version in plugin.json and marketplace.json, then tag the release (v<version>).
 on:
   push:
     branches: [main]
@@ -31,14 +31,19 @@ jobs:
             echo "No previous commit to compare; skipping."; exit 0
           fi
           was=$(git show "$BEFORE:$PJ" | jq -r .version)
-          if [ "$now" != "$was" ]; then
-            echo "Version already changed ($was -> $now); nothing to do."; exit 0
-          fi
-          IFS=. read -r major minor patch <<< "$now"
-          new="$major.$minor.$((patch + 1))"
-          jq --arg v "$new" '.version = $v' "$PJ" > tmp && mv tmp "$PJ"
-          jq --arg v "$new" '(.plugins[] | select(.name == "tri-brain") | .version) = $v' "$MJ" > tmp && mv tmp "$MJ"
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Bump tri-brain to $new"
-          git push
+          new="$now"
+          if [ "$now" = "$was" ]; then
+            IFS=. read -r major minor patch <<< "$now"
+            new="$major.$minor.$((patch + 1))"
+            jq --arg v "$new" '.version = $v' "$PJ" > tmp && mv tmp "$PJ"
+            jq --arg v "$new" '(.plugins[] | select(.name == "tri-brain") | .version) = $v' "$MJ" > tmp && mv tmp "$MJ"
+            git commit -am "Bump tri-brain to $new"
+            git push
+          fi
+          # Every released version gets a tag, so users can see and pin exactly what they run.
+          if ! git rev-parse -q --verify "refs/tags/v$new" >/dev/null; then
+            git tag -a "v$new" -m "tri-brain $new"
+            git push origin "v$new"
+          fi

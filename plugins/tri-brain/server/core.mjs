@@ -2,9 +2,9 @@
 // stdio server (index.mjs) and the private online server (cloud/worker.mjs).
 // Uses only fetch, so it runs in Node 18+ and in Cloudflare Workers.
 
-export function createCore(env = {}, { saveImage } = {}) {
+export function createCore(env = {}, { version = "dev" } = {}) {
   const PROTOCOL_VERSION = "2025-06-18";
-  const VERSION = "0.7.0";
+  const VERSION = version; // the caller passes the plugin version, so it never drifts from plugin.json
   // Each request may take up to REQUEST_TIMEOUT_MS; one model's answer (including its fallbacks)
   // stops after BUDGET_MS so Claude is never left waiting on a stuck free model.
   const REQUEST_TIMEOUT_MS = Number(env.TRI_BRAIN_REQUEST_TIMEOUT_MS || 60000); // slow free reasoning models need up to ~60 s
@@ -18,9 +18,9 @@ export function createCore(env = {}, { saveImage } = {}) {
     geminiKey: clean(env.GEMINI_API_KEY),
     openrouterBase: (clean(env.OPENROUTER_BASE_URL) || "https://openrouter.ai/api/v1").replace(/\/+$/, ""),
     geminiBase: (clean(env.GEMINI_BASE_URL) || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
-    cfAccount: clean(env.CLOUDFLARE_ACCOUNT_ID),
-    cfToken: clean(env.CLOUDFLARE_API_TOKEN),
-    cfBase: (clean(env.CLOUDFLARE_API_BASE) || "https://api.cloudflare.com/client/v4").replace(/\/+$/, ""),
+    // Private mode: skip the Gemini free tier (Google may use it to improve products and humans may read it)
+    // and ask OpenRouter only for providers that do not store or train on prompts.
+    private: ["true", "1", "yes", "on"].includes(clean(env.TRI_BRAIN_PRIVATE).toLowerCase()),
   };
 
   // An unset ${user_config.X} may arrive literally; treat it as empty.
@@ -86,23 +86,9 @@ export function createCore(env = {}, { saveImage } = {}) {
       },
     },
     {
-      name: "generate_image",
-      description:
-        "Generate one image from a text description with FLUX.1 [schnell] on Cloudflare Workers AI (free daily allowance). " +
-        "For original scenes, characters, objects and designs only: never realistic images of real, identifiable people, and never copyrighted characters, logos or brands.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          prompt: { type: "string", description: "A detailed visual description in English (style, subject, setting, colours, composition). Max 2048 characters." },
-          filename: { type: "string", description: "Optional short file name (letters, digits, dashes). Where the helper runs locally, the image is also saved under ./tri-brain-images/." },
-        },
-        required: ["prompt"],
-      },
-    },
-    {
       name: "check_setup",
       description:
-        "Check which Tri-Brain services work with the keys that are set (Gemini, OpenRouter, Cloudflare images) and how much free OpenRouter quota is used. Uses no AI quota. Call it when the user asks whether Tri-Brain is set up, or when tools keep failing.",
+        "Check which Tri-Brain services work with the keys that are set (Gemini, OpenRouter) and whether private mode is on and how much free OpenRouter quota is used. Uses no AI quota. Call it when the user asks whether Tri-Brain is set up, or when tools keep failing.",
       inputSchema: { type: "object", properties: {} },
     },
   ];
@@ -187,7 +173,7 @@ export function createCore(env = {}, { saveImage } = {}) {
   async function listModels() {
     const parts = [];
     parts.push(
-      `GEMINI (Google Gemini API, free tier)${cfg.geminiKey ? "" : " — NOT AVAILABLE: no Gemini key set"}:\n` +
+      `GEMINI (Google Gemini API, free tier)${cfg.private ? " — NOT AVAILABLE: private mode is on" : cfg.geminiKey ? "" : " — NOT AVAILABLE: no Gemini key set"}:\n` +
         GEMINI_MODELS.map((m) => `- ${m.id}: ${m.note}`).join("\n"),
     );
     try {
@@ -216,6 +202,7 @@ export function createCore(env = {}, { saveImage } = {}) {
   // ---------- asking ----------
 
   async function askGemini(model, prompt, deadline) {
+    if (cfg.private) throw new Error("Private mode is on, so Gemini's free tier is not used (Google may use free-tier prompts to improve its products). Use an OpenRouter model instead.");
     if (!cfg.geminiKey) throw new Error("No Gemini API key set. Add it in the Tri-Brain plugin settings (free at https://aistudio.google.com/apikey).");
     const first = GEMINI_ALIASES[model] || model;
     const all = [...new Set([first, ...GEMINI_FALLBACKS])];
@@ -254,6 +241,7 @@ export function createCore(env = {}, { saveImage } = {}) {
       model: models[0],
       models,
       messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }],
+      ...(cfg.private ? { provider: { data_collection: "deny" } } : {}),
     }, deadline);
     const choice = data.choices?.[0];
     let text = choice?.message?.content;
@@ -273,24 +261,6 @@ export function createCore(env = {}, { saveImage } = {}) {
     const r = isGemini(model) ? await askGemini(model, prompt, deadline) : await askOpenRouter(model, prompt, deadline);
     const note = r.model === model ? "" : model === "openrouter/free" ? " (picked by openrouter/free)" : ` (asked ${model}; it was unavailable)`;
     return `${r.model}${note} [${Math.round((Date.now() - started) / 1000)}s]:\n${r.text}`;
-  }
-
-  // ---------- images ----------
-
-  async function generateImage(prompt) {
-    if (!cfg.cfAccount || !cfg.cfToken) {
-      throw new Error("Image generation is not set up: add your Cloudflare account ID and a Workers AI API token in the Tri-Brain settings (free at https://dash.cloudflare.com/profile/api-tokens, template \"Workers AI\").");
-    }
-    const data = await postJsonRetry(
-      `${cfg.cfBase}/accounts/${encodeURIComponent(cfg.cfAccount)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
-      { authorization: `Bearer ${cfg.cfToken}` },
-      { prompt, steps: 8 }, // 8 is the model's maximum: best quality, still a few seconds
-      Date.now() + BUDGET_MS,
-    );
-    const b64 = data.result?.image || data.image;
-    if (!b64) throw new Error("Cloudflare returned no image.");
-    const mimeType = b64.startsWith("iVBOR") ? "image/png" : b64.startsWith("UklGR") ? "image/webp" : "image/jpeg";
-    return { b64, mimeType };
   }
 
   // ---------- setup check ----------
@@ -314,13 +284,11 @@ export function createCore(env = {}, { saveImage } = {}) {
         if (d.is_free_tier) parts.push("Free account: about 50 free-model requests a day.");
         return parts.join(" ");
       }),
-      run("Cloudflare (images)", cfg.cfAccount && cfg.cfToken, "Optional: add your Cloudflare account ID and a \"Workers AI\" API token for free images.", async () => {
-        const d = (await requestJson("GET", `${cfg.cfBase}/user/tokens/verify`, { authorization: `Bearer ${cfg.cfToken}` }, null, quick())).result || {};
-        if (d.status && d.status !== "active") throw new Error(`token is ${d.status}`);
-        return "Token active. Free allowance: about 200 images a day.";
-      }),
     ]);
     lines.push(...results);
+    lines.push(cfg.private
+      ? "Private mode: ON. Gemini is skipped; OpenRouter only uses providers that do not store or train on prompts."
+      : "Private mode: off. Free-tier providers may keep prompts or train on them: never send private data.");
     const cooling = [...busyUntil].filter(([, until]) => until > Date.now()).map(([m]) => m);
     if (cooling.length) lines.push(`Recently busy, skipped for a few minutes: ${cooling.join(", ")}.`);
     return lines.join("\n");
@@ -342,19 +310,6 @@ export function createCore(env = {}, { saveImage } = {}) {
     try {
       if (name === "list_models") return toolText(await listModels());
       if (name === "check_setup") return toolText(await checkSetup());
-      if (name === "generate_image") {
-        const prompt = typeof args?.prompt === "string" ? args.prompt.trim() : "";
-        if (!prompt) return toolError("The 'prompt' argument is required.");
-        if (prompt.length > 2048) return toolError("The prompt is longer than 2048 characters.");
-        const started = Date.now();
-        const { b64, mimeType } = await generateImage(prompt);
-        let note = `Image generated with FLUX.1 [schnell] on Cloudflare Workers AI [${Math.round((Date.now() - started) / 1000)}s].`;
-        if (saveImage) {
-          const name = String(args?.filename || "image").replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "image";
-          note += ` Saved to ${await saveImage(name, b64, mimeType)}`;
-        }
-        return { content: [{ type: "image", data: b64, mimeType }, { type: "text", text: note }] };
-      }
       if (name === "ask_model") {
         const [prompt, err] = checkPrompt(args?.prompt);
         if (err) return toolError(err);

@@ -4,8 +4,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { readFileSync, rmSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync } from "node:fs";
 
 const seen = [];
 const mock = createServer((req, res) => {
@@ -18,7 +17,6 @@ const mock = createServer((req, res) => {
     const u = req.url;
     if (u.includes("/models?pageSize=1")) return res.end(JSON.stringify({ models: [] }));
     if (u.endsWith("/key")) return res.end(JSON.stringify({ data: { label: "tri-brain", usage: 0, limit: 1, is_free_tier: true } }));
-    if (u.endsWith("/user/tokens/verify")) return res.end(JSON.stringify({ result: { status: "active" } }));
     if (u.endsWith("/models") && req.method === "GET") {
       return res.end(JSON.stringify({ data: [
         { id: "qwen/qwen-coder:free", name: "Qwen Coder", context_length: 262144, description: "Coding model.", pricing: { prompt: "0", completion: "0" }, architecture: { input_modalities: ["text"], output_modalities: ["text"] } },
@@ -27,10 +25,6 @@ const mock = createServer((req, res) => {
         { id: "openai/gpt-paid", name: "Paid", description: "Paid.", pricing: { prompt: "0.000001", completion: "0.000002" } },
         { id: "openrouter/free", name: "Free router", pricing: { prompt: "0", completion: "0" } },
       ] }));
-    }
-    if (u.includes("/ai/run/@cf/black-forest-labs/flux-1-schnell")) {
-      if (req.headers.authorization !== "Bearer cf-test") { res.statusCode = 401; return res.end(JSON.stringify({ errors: [{ message: "bad token" }] })); }
-      return res.end(JSON.stringify({ success: true, result: { image: "/9j/" + Buffer.from("fake-jpeg").toString("base64") } }));
     }
     if (u.includes("/hang/")) return; // never answers
     if (u.includes(":generateContent")) {
@@ -51,7 +45,7 @@ const base = `http://127.0.0.1:${mock.address().port}`;
 
 function server(env) {
   const proc = spawn(process.execPath, [fileURLToPath(new URL("./index.mjs", import.meta.url))], {
-    env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", OPENROUTER_BASE_URL: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "g-test", OPENROUTER_API_KEY: "or-test", CLOUDFLARE_ACCOUNT_ID: "acc1", CLOUDFLARE_API_TOKEN: "cf-test", CLOUDFLARE_API_BASE: base, ...env },
+    env: { ...process.env, TRI_BRAIN_RETRY_DELAY_MS: "10", OPENROUTER_BASE_URL: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "g-test", OPENROUTER_API_KEY: "or-test", ...env },
   });
   const pending = new Map();
   let buf = "", nextId = 1;
@@ -71,8 +65,10 @@ function server(env) {
 const s = server({});
 const init = await s.rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
 assert.equal(init.result.serverInfo.name, "tri-brain");
+const pluginVersion = JSON.parse(readFileSync(new URL("../.claude-plugin/plugin.json", import.meta.url), "utf8")).version;
+assert.equal(init.result.serverInfo.version, pluginVersion, "server reports the plugin version");
 const list = await s.rpc("tools/list", {});
-assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "generate_image", "check_setup"]);
+assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "check_setup"]);
 
 // list_models: Gemini list + only free text models from OpenRouter
 const lm = (await s.call("list_models", {})).result.content[0].text;
@@ -111,27 +107,16 @@ const mixed = (await s.call("ask_models", { models: ["gemini-3.6-flash", "qwen/q
 assert.equal(mixed.isError, undefined);
 assert.match(mixed.content[0].text, /qwen\/qwen-coder:free:\n\[error\] HTTP 401: bad key/);
 
-// check_setup: all three services OK, no AI quota used
+// check_setup: both services OK, no AI quota used
 const cs = (await s.call("check_setup", {})).result.content[0].text;
 assert.match(cs, /Gemini \(text assistants\): OK/);
 assert.match(cs, /OpenRouter \(text assistants\): OK\. Key accepted \("tri-brain"\)\. Spent so far: \$0\.00 of a \$1 limit\. Free account/);
-assert.match(cs, /Cloudflare \(images\): OK\. Token active/);
+assert.match(cs, /Private mode: off/);
+assert.equal(seen.at(-1).body?.provider, undefined, "no provider filter outside private mode");
 
 // retired OpenRouter model is remembered: the next call skips it and asks openrouter/free directly
 await s.call("ask_model", { model: "retired/model:free", prompt: "q" });
 assert.deepEqual(seen.at(-1).body.models, ["openrouter/free"]);
-
-// generate_image: returns the image inline and saves it as a file locally
-const img = (await s.call("generate_image", { prompt: "a retro football poster", filename: "my poster!" })).result;
-assert.equal(img.content[0].type, "image");
-assert.equal(img.content[0].mimeType, "image/jpeg");
-assert.equal(seen.at(-1).url, "/accounts/acc1/ai/run/@cf/black-forest-labs/flux-1-schnell");
-assert.equal(seen.at(-1).body.prompt, "a retro football poster");
-const saved = img.content[1].text.match(/Saved to (.+\.jpg)$/)[1];
-assert.match(saved, /tri-brain-images\/my-poster-\d+\.jpg$/);
-assert.ok(readFileSync(saved).length > 0);
-rmSync(dirname(saved), { recursive: true, force: true });
-assert.equal((await s.call("generate_image", { prompt: "" })).result.isError, true);
 
 // argument checks
 assert.equal((await s.call("ask_model", { model: "x" })).result.isError, true);
@@ -167,13 +152,18 @@ const nk = server({ GEMINI_API_KEY: "${user_config.gemini_api_key}", OPENROUTER_
 await nk.rpc("initialize", {});
 assert.match((await nk.call("ask_model", { model: "gemini-3.5-flash-lite", prompt: "q" })).result.content[0].text, /No Gemini API key/);
 assert.match((await nk.call("ask_model", { model: "qwen/qwen-coder:free", prompt: "q" })).result.content[0].text, /No OpenRouter API key/);
-const nkImg = server({ CLOUDFLARE_API_TOKEN: "" });
-await nkImg.rpc("initialize", {});
-assert.match((await nkImg.call("generate_image", { prompt: "x" })).result.content[0].text, /Image generation is not set up/);
-nkImg.proc.kill();
 assert.match((await nk.call("check_setup", {})).result.content[0].text, /Gemini \(text assistants\): not set up[\s\S]*OpenRouter \(text assistants\): not set up/);
 assert.match((await nk.call("list_models", {})).result.content[0].text, /NOT AVAILABLE: no Gemini key set[\s\S]*NOT AVAILABLE: no OpenRouter key set/);
 
-for (const p of [s, b, h, nk]) p.proc.kill();
+// private mode: Gemini free tier is skipped, OpenRouter only routes to providers that do not collect data
+const pv = server({ TRI_BRAIN_PRIVATE: "true" });
+await pv.rpc("initialize", {});
+assert.match((await pv.call("ask_model", { model: "gemini-3.5-flash-lite", prompt: "q" })).result.content[0].text, /Private mode is on/);
+await pv.call("ask_model", { model: "qwen/qwen-coder:free", prompt: "q" });
+assert.deepEqual(seen.at(-1).body.provider, { data_collection: "deny" });
+assert.match((await pv.call("list_models", {})).result.content[0].text, /NOT AVAILABLE: private mode is on/);
+assert.match((await pv.call("check_setup", {})).result.content[0].text, /Private mode: ON/);
+
+for (const p of [s, b, h, nk, pv]) p.proc.kill();
 mock.close();
 console.log("all tri-brain server checks passed");

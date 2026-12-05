@@ -1,0 +1,20 @@
+# Changelog
+
+Plugin code runs on your computer: read what changed before you update.
+
+## 0.8.0 (2026-12-05)
+
+Changes from the [technical audit](https://claude.ai/artifact/3XGbBHg2JDdK6hDhu4New5) of 0.7.7.
+
+- **Removed image generation.** The `generate_image` tool, the Cloudflare settings and the `api.cloudflare.com` network access are gone. Tri-Brain now only reaches `generativelanguage.googleapis.com` and `openrouter.ai`, and writes no files.
+- **Added private mode** (`private_mode` setting, or `TRI_BRAIN_PRIVATE=true` on your own server). It skips the Gemini free tier and asks OpenRouter only for providers that do not store or train on prompts (`data_collection: deny`).
+- **`check_setup`** now says whether private mode is on.
+- **Online server:** at most 60 requests a minute per running instance (`RATE_LIMIT_PER_MINUTE`), so a leaked link cannot drain your quotas quickly.
+- **Fixed:** the server reported version 0.7.0; the local server now reports the plugin's real version.
+- **Releases:** each version is tagged on GitHub and listed here.
+
+If you run your own Vercel copy: redeploy it, then delete the now unused `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` variables. You can also delete the Cloudflare Workers AI token in your Cloudflare account.
+
+## 0.7.7 and earlier (2026-12-03 to 2026-12-05)
+
+First versions: Gemini and OpenRouter assistants, busy-model memory, time limits, `check_setup`, FLUX image generation, private online server for the Claude browser chat.

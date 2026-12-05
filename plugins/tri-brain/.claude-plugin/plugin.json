@@ -1,21 +1,19 @@
 {
   "name": "tri-brain",
-  "version": "0.7.7",
-  "description": "Claude leads every real task, picks its own assistants from free AI models (Gemini and OpenRouter), and can generate images for free (FLUX on Cloudflare Workers AI). Free with your own free keys.",
+  "version": "0.8.0",
+  "description": "Claude leads every real task and picks its own assistants from free AI models (Gemini and OpenRouter free models) for second opinions. Optional private mode. Free with your own free keys.",
   "author": {
     "name": "marwan19-saber"
   },
   "keywords": [
     "assistants",
-    "cloudflare",
-    "flux",
     "free",
     "gemini",
-    "image-generation",
     "model-router",
     "multi-ai",
     "openrouter",
-    "second-opinion"
+    "second-opinion",
+    "privacy"
   ],
   "license": "MIT",
   "displayName": "Tri-Brain",
@@ -34,14 +32,12 @@
       "env": {
         "GEMINI_API_KEY": "${user_config.gemini_api_key}",
         "OPENROUTER_API_KEY": "${user_config.openrouter_api_key}",
-        "CLOUDFLARE_ACCOUNT_ID": "${user_config.cloudflare_account_id}",
-        "CLOUDFLARE_API_TOKEN": "${user_config.cloudflare_api_token}"
+        "TRI_BRAIN_PRIVATE": "${user_config.private_mode}"
       }
     }
   },
   "network": {
     "hosts": [
-      "api.cloudflare.com",
       "generativelanguage.googleapis.com",
       "openrouter.ai"
     ]
@@ -59,16 +55,11 @@
       "description": "Free from https://openrouter.ai/keys (no credit card). Leave empty to skip it.",
       "sensitive": true
     },
-    "cloudflare_account_id": {
-      "type": "string",
-      "title": "Cloudflare account ID (for images)",
-      "description": "Optional, for free image generation. Found on the right side of your Cloudflare dashboard home page (https://dash.cloudflare.com). Leave empty to skip images."
-    },
-    "cloudflare_api_token": {
-      "type": "string",
-      "title": "Cloudflare API token (for images)",
-      "description": "Optional, for free image generation. Create it at https://dash.cloudflare.com/profile/api-tokens with the \"Workers AI\" template. Leave empty to skip images.",
-      "sensitive": true
+    "private_mode": {
+      "type": "boolean",
+      "title": "Private mode",
+      "description": "On: skip Gemini's free tier (Google may use free-tier prompts to improve its products) and use only OpenRouter providers that do not store or train on prompts. Fewer models answer.",
+      "default": false
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "tri-brain",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "description": "Claude leads every real task, picks its own assistants from free AI models (Gemini and OpenRouter), and can generate images for free (FLUX on Cloudflare Workers AI). Free with your own free keys.",
   "author": {
     "name": "marwan19-saber"

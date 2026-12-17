@@ -7,7 +7,8 @@ import { createInterface } from "node:readline";
 import { readFileSync } from "node:fs";
 import { createCore } from "./core.mjs";
 
-const { version } = JSON.parse(readFileSync(new URL("../.claude-plugin/plugin.json", import.meta.url), "utf8"));
+let version = "dev"; // copies outside Claude Code (e.g. Antigravity) may not ship the Claude manifest
+try { ({ version } = JSON.parse(readFileSync(new URL("../.claude-plugin/plugin.json", import.meta.url), "utf8"))); } catch {}
 const { handleMessage } = createCore(process.env, { version });
 const send = (msg) => process.stdout.write(JSON.stringify(msg) + "\n");
 

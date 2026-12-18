@@ -1,30 +1,39 @@
-# Tri-Brain plugin for Claude
+<p align="center"><img src="docs/images/social-preview.png" alt="Tri-Brain: Claude leads a team of free AI models and Google's Antigravity agent" width="820"></p>
+
+# Tri-Brain
+
+**Give Claude a team.** Claude stays the lead. For each real task it asks free AI models for second opinions, can hand bigger parts to Google's Antigravity agent, and reviews everything before you see it. Free with your own free API keys.
+
+[![Tests](https://github.com/marwan19-saber/tri-brain/actions/workflows/test.yml/badge.svg)](https://github.com/marwan19-saber/tri-brain/actions/workflows/test.yml)
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarwan19-saber%2Ftri-brain%2Fmain%2Fplugins%2Ftri-brain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **New here? Follow the [step-by-step guide](GUIDE.md).**
 
-Claude is the main brain, and it picks its own assistants for each task.
+## What it does
+- **Second opinions from free models.** Claude picks 1 to 3 models per task from a live list (Google Gemini plus every free model on OpenRouter): a coder model for code, a reasoning model for hard problems, a light model for quick checks. It judges their answers and builds the result itself.
+- **A second team: Google's Antigravity agent.** Claude can hand a self-contained part of a task to Antigravity, which researches and runs code in Google's sandbox, then Claude reviews what comes back.
+- **Claude and your Antigravity app as a team.** A shared board lets Claude post a brief, your Antigravity app do its part in your project and post back, and Claude review it. Watch it live on a board viewer.
+- **Works where you work:** Claude Code, the Claude web, desktop and mobile chat (through your own free server), and Google Antigravity.
 
-Tri-Brain gives Claude a live list of free AI models: Google Gemini, plus every free model on OpenRouter (NVIDIA, Qwen, Gemma and others; the list changes over time). For each real task, Claude chooses which models to ask, and how many, based on what the task needs: a coder model for code, a reasoning model for hard problems, a large-context model for long documents, a light model for quick checks. It then checks their answers and builds the final result. Quick questions skip the assistants. Say "no helpers" to skip them for a task.
+<p align="center"><img src="docs/images/board-relay-map.png" alt="Board viewer: Claude and Antigravity passing a task back and forth" width="820"></p>
 
-**Free:** everything runs on free API keys. No credit card needed.
-
-## Install
-
-```
-/plugin install tri-brain --marketplace marwan19-saber/tri-brain
-```
-
-Or from a shell:
+## Quick start (Claude Code)
 
 ```
 claude plugin marketplace add marwan19-saber/tri-brain
 claude plugin install tri-brain@marwan-plugins
 ```
 
-When you enable the plugin, Claude Code asks for your API keys. They are stored in your system's secure credential store.
+Paste your free [Gemini](https://aistudio.google.com/apikey) and [OpenRouter](https://openrouter.ai/keys) keys when asked (they go to your system's secure credential store), then ask Claude "check my Tri-Brain setup". Inside a Claude Code session the same install is one line: `/plugin install tri-brain --marketplace marwan19-saber/tri-brain`.
+
+For the Claude browser chat and for Antigravity, see the sections below. Quick questions skip the helpers; say "just you" to skip them for any task.
+
+## Honest results
+Every feature is tested live ([evidence](docs/EVIDENCE.md)). In the [benchmark](bench/RESULTS.md), Claude with and without Tri-Brain scored the same full marks on three easy tasks, and Tri-Brain was 3 to 11 times slower. So use it where a second opinion matters, not for everything.
 
 ## Requirements
-- Claude Code (the helper does not run in the Claude browser chat).
+- Claude Code, or the Claude chat through your own free server (see below).
 - Node.js 18 or later (runs the bundled MCP server; no packages to install).
 - Free API keys. At least one is required: without a key, Claude works alone. Both give the most models and the most free questions a day:
   - **Gemini API key**: https://aistudio.google.com/apikey
@@ -35,6 +44,7 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 - `ask_model` — ask one chosen model.
 - `ask_models` — ask 2-3 chosen models in parallel and compare.
 - `antigravity` — hand a bigger part of a task to Google's Antigravity agent, a second team that searches the web and runs code in its own Google-hosted sandbox. Claude reviews what it returns. It is slow (several minutes per task), so long tasks come back with a task ID that Claude uses to fetch the result. Uses your Gemini key; skipped in private mode.
+- `board_post`, `board_read` — the shared board between Claude and your Antigravity app (online server only).
 - `check_setup` — test your keys and see how much free quota you have used. Ask Claude "check my Tri-Brain setup".
 
 ## Free limits

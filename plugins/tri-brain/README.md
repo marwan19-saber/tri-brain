@@ -32,6 +32,7 @@ When you enable the plugin, Claude Code asks for your API keys. They are stored 
 - `list_models` — the free models available right now, with what each is good at.
 - `ask_model` — ask one chosen model.
 - `ask_models` — ask 2-3 chosen models in parallel and compare.
+- `antigravity` — hand a bigger part of a task to Google's Antigravity agent, a second team that searches the web and runs code in its own Google-hosted sandbox. Claude reviews what it returns. It is slow (several minutes per task), so long tasks come back with a task ID that Claude uses to fetch the result. Uses your Gemini key; skipped in private mode.
 - `check_setup` — test your keys and see how much free quota you have used. Ask Claude "check my Tri-Brain setup".
 
 ## Free limits

@@ -1,7 +1,7 @@
 {
   "name": "tri-brain",
-  "version": "0.8.1",
-  "description": "Claude leads every real task and picks its own assistants from free AI models (Gemini and OpenRouter free models) for second opinions. Optional private mode. Free with your own free keys.",
+  "version": "0.9.0",
+  "description": "Claude leads every real task: it picks free AI models (Gemini and OpenRouter) for second opinions and can hand bigger parts to Google's Antigravity agent, then reviews the results. Optional private mode. Free with your own free keys.",
   "author": {
     "name": "marwan19-saber"
   },
@@ -13,7 +13,8 @@
     "multi-ai",
     "openrouter",
     "second-opinion",
-    "privacy"
+    "privacy",
+    "antigravity"
   ],
   "license": "MIT",
   "displayName": "Tri-Brain",

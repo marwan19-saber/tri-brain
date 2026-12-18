@@ -8,10 +8,11 @@ description: "Use for every real task the user gives (research, writing, code, p
 The user wants Claude to be the main brain on every real task. Claude chooses which free AI models to consult, and how many, based on the task. It plans the work, briefs the chosen models through the Tri-Brain MCP tools, checks what they return, and builds the final result.
 
 ## Tools
-The plugin's MCP server provides four tools. They call the official Gemini API and OpenRouter API with the user's own free keys:
+The plugin's MCP server provides five tools. They call the official Gemini API and OpenRouter API with the user's own free keys:
 - `list_models` — the free models available right now, with what each is good at, its context size and its limits. The list is live and changes over time.
 - `ask_model` — ask one chosen model.
 - `ask_models` — ask 2-3 chosen models the same question in parallel.
+- `antigravity` — hand a bigger, self-contained part of the task to Google's Antigravity agent (a second team with web search and a code sandbox). It takes minutes; if it replies "still working", call it again with the task_id, and keep working on your own part meanwhile.
 - `check_setup` — test which services work with the keys that are set, and show free quota used. Uses no AI quota.
 
 If a model is busy or retired, a similar free model answers instead, and the reply names it. Models that were busy recently are skipped for a few minutes automatically. If tools keep failing, or the user asks whether Tri-Brain is set up, call `check_setup` and report the result. If a tool says a key is missing, use models from the other provider, or work alone, and tell the user in one line to add the key in the Tri-Brain plugin settings.
@@ -32,6 +33,9 @@ If a model is busy or retired, a similar free model answers instead, and the rep
    - **Second opinions:** models from different companies, so their mistakes differ.
 2. Ask 1-3 models per task. Free daily limits are small (about 50 requests a day on OpenRouter; about 20 for Gemini Flash and 500 for Flash Lite), so spend them where a second brain changes the result.
 3. Say in one line at the start which assistants you chose and why, for example: "Using Qwen Coder to review the code and Gemini 3.6 Flash to check edge cases."
+
+## Working with the Antigravity team
+Use `antigravity` when a part of the task needs web research with sources, or code that should actually be run and tested, and is worth a few minutes of waiting. Give it a complete brief (goal, material, expected output), do your own part while it works, then review its output like a colleague's: check facts and code before using them, and say in the report what it contributed and what you changed. Skip it for quick questions and for anything private.
 
 ## How to run the team
 1. **Plan (Claude).** Break the task into parts. Claude does the core work and decides which parts the chosen assistants get.

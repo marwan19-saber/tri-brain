@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 
 const seen = [];
+let agPolls = 0;
 const mock = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -27,6 +28,13 @@ const mock = createServer((req, res) => {
       ] }));
     }
     if (u.includes("/hang/")) return; // never answers
+    if (u.endsWith("/interactions") && req.method === "POST") {
+      return res.end(JSON.stringify({ id: "task-1", status: "in_progress" }));
+    }
+    if (u.includes("/interactions/task-1")) {
+      agPolls++;
+      return res.end(JSON.stringify(agPolls < 2 ? { id: "task-1", status: "in_progress" } : { id: "task-1", status: "completed", output_text: "Antigravity result" }));
+    }
     if (u.includes(":generateContent")) {
       if (/gemini-3\.8-flash/.test(u) && u.startsWith("/busy")) { res.statusCode = 503; return res.end(JSON.stringify({ error: { message: "high demand" } })); }
       const model = u.match(/models\/([^:]+):/)[1];
@@ -68,7 +76,7 @@ assert.equal(init.result.serverInfo.name, "tri-brain");
 const pluginVersion = JSON.parse(readFileSync(new URL("../.claude-plugin/plugin.json", import.meta.url), "utf8")).version;
 assert.equal(init.result.serverInfo.version, pluginVersion, "server reports the plugin version");
 const list = await s.rpc("tools/list", {});
-assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "check_setup"]);
+assert.deepEqual(list.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "antigravity", "check_setup"]);
 
 // list_models: Gemini list + only free text models from OpenRouter
 const lm = (await s.call("list_models", {})).result.content[0].text;
@@ -155,6 +163,25 @@ assert.match((await nk.call("ask_model", { model: "qwen/qwen-coder:free", prompt
 assert.match((await nk.call("check_setup", {})).result.content[0].text, /Gemini \(text assistants\): not set up[\s\S]*OpenRouter \(text assistants\): not set up/);
 assert.match((await nk.call("list_models", {})).result.content[0].text, /NOT AVAILABLE: no Gemini key set[\s\S]*NOT AVAILABLE: no OpenRouter key set/);
 
+// antigravity: starts a background task in Google's sandbox and polls until it completes
+const ag = server({ TRI_BRAIN_ANTIGRAVITY_POLL_MS: "10" });
+await ag.rpc("initialize", {});
+const agOut = (await ag.call("antigravity", { prompt: "Research X" })).result.content[0].text;
+assert.match(agOut, /^antigravity \(antigravity-preview-09-2026\) \[\d+s\]:\nAntigravity result/);
+const agReq = seen.find((r) => r.url.endsWith("/interactions"));
+assert.equal(agReq.body.background, true);
+assert.equal(agReq.body.environment, "remote");
+assert.equal(agReq.headers["x-goog-api-key"], "g-test");
+// still running past the wait: returns the task id, and a later call with task_id fetches the result
+agPolls = -100;
+const slow = server({ TRI_BRAIN_ANTIGRAVITY_POLL_MS: "10", TRI_BRAIN_ANTIGRAVITY_WAIT_MS: "60" });
+await slow.rpc("initialize", {});
+assert.match((await slow.call("antigravity", { prompt: "Long task" })).result.content[0].text, /still working on task task-1.*task_id "task-1"/s);
+agPolls = 5;
+assert.match((await slow.call("antigravity", { task_id: "task-1" })).result.content[0].text, /Antigravity result/);
+assert.equal((await slow.call("antigravity", {})).result.isError, true);
+ag.proc.kill(); slow.proc.kill();
+
 // private mode: Gemini free tier is skipped, OpenRouter only routes to providers that do not collect data
 const pv = server({ TRI_BRAIN_PRIVATE: "true" });
 await pv.rpc("initialize", {});
@@ -163,6 +190,7 @@ await pv.call("ask_model", { model: "qwen/qwen-coder:free", prompt: "q" });
 assert.deepEqual(seen.at(-1).body.provider, { data_collection: "deny" });
 assert.match((await pv.call("list_models", {})).result.content[0].text, /NOT AVAILABLE: private mode is on/);
 assert.match((await pv.call("check_setup", {})).result.content[0].text, /Private mode: ON/);
+assert.match((await pv.call("antigravity", { prompt: "q" })).result.content[0].text, /Private mode is on/);
 
 for (const p of [s, b, h, nk, pv]) p.proc.kill();
 mock.close();

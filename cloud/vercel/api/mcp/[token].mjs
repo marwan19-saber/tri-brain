@@ -87,6 +87,20 @@ function createCore(env = {}, { version = "dev" } = {}) {
       },
     },
     {
+      name: "antigravity",
+      description:
+        "Hand a self-contained sub-task to Google's Antigravity agent: a managed agent (same harness as the Antigravity IDE) that reasons, searches the web, reads web pages and runs code in its own Google-hosted sandbox. " +
+        "Use it as a second team for bigger parts of a task that need research or running code (e.g. 'research X with sources', 'write and test a function that ...'), then review its output yourself before using it. " +
+        "It cannot see this chat or the user's files: put everything it needs in the prompt. A task can take minutes: if the reply says it is still working, call again with task_id (and no prompt) to get the result.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          prompt: { ...PROMPT_PROP, description: PROMPT_PROP.description + " Leave out when passing task_id." },
+          task_id: { type: "string", description: "ID from an earlier 'still working' reply, to fetch that task's result." },
+        },
+      },
+    },
+    {
       name: "check_setup",
       description:
         "Check which Tri-Brain services work with the keys that are set (Gemini, OpenRouter) and whether private mode is on and how much free OpenRouter quota is used. Uses no AI quota. Call it when the user asks whether Tri-Brain is set up, or when tools keep failing.",
@@ -254,6 +268,49 @@ function createCore(env = {}, { version = "dev" } = {}) {
     return { text, model: used };
   }
 
+  // ---------- Antigravity agent (Gemini API Interactions, runs in Google's sandbox) ----------
+
+  const AG_AGENT = clean(env.TRI_BRAIN_ANTIGRAVITY_AGENT) || "antigravity-preview-09-2026";
+  const AG_WAIT_MS = Number(env.TRI_BRAIN_ANTIGRAVITY_WAIT_MS || 90000); // stays under the 120 s server limit
+  const AG_POLL_MS = Number(env.TRI_BRAIN_ANTIGRAVITY_POLL_MS || 5000);
+  const AG_MAX_TOKENS = 300000; // caps one task's usage
+
+  const agText = (it) =>
+    (it.output_text ||
+      (it.outputs || []).map((o) => o.text || "").join("") ||
+      (it.steps || []).filter((s) => s.type === "model_output" || s.type === "text").map((s) => s.text || (s.content || []).map((c) => c.text || "").join("")).join("\n")
+    ).trim();
+
+  async function antigravity(prompt, taskId) {
+    if (cfg.private) throw new Error("Private mode is on, so the Antigravity agent (Gemini API free tier) is not used.");
+    if (!cfg.geminiKey) throw new Error("The Antigravity agent needs a Gemini API key. Add it in the Tri-Brain settings (free at https://aistudio.google.com/apikey).");
+    const started = Date.now();
+    const deadline = started + AG_WAIT_MS;
+    const headers = { "x-goog-api-key": cfg.geminiKey, "Api-Revision": "2026-05-20" };
+    const get = (id) => requestJson("GET", `${cfg.geminiBase}/interactions/${encodeURIComponent(id)}`, headers, null, deadline);
+    let it = taskId
+      ? await get(taskId)
+      : await requestJson("POST", `${cfg.geminiBase}/interactions`, headers, {
+          agent: AG_AGENT,
+          input: `${SYSTEM}\n\n${prompt}`,
+          environment: "remote",
+          background: true,
+          agent_config: { max_total_tokens: AG_MAX_TOKENS },
+        }, deadline);
+    while (it.status === "in_progress" && Date.now() + AG_POLL_MS < deadline) {
+      await sleep(AG_POLL_MS);
+      it = await get(it.id);
+    }
+    const secs = Math.round((Date.now() - started) / 1000);
+    if (it.status === "in_progress") {
+      return `Antigravity is still working on task ${it.id} [${secs}s]. Call the antigravity tool again with task_id "${it.id}" (no prompt) to get the result.`;
+    }
+    const text = agText(it);
+    if (it.status === "completed" && text) return `antigravity (${AG_AGENT}) [${secs}s]:\n${text}`;
+    if (it.status === "incomplete" && text) return `antigravity (${AG_AGENT}) stopped at its token budget [${secs}s]; partial answer:\n${text}`;
+    throw new Error(`The Antigravity agent ended with status "${it.status || "unknown"}"${it.error?.message ? `: ${it.error.message}` : ""}.`);
+  }
+
   const isGemini = (model) => GEMINI_IDS.has(model) || model in GEMINI_ALIASES || /^gemini-/.test(model);
 
   async function ask(model, prompt) {
@@ -311,6 +368,13 @@ function createCore(env = {}, { version = "dev" } = {}) {
     try {
       if (name === "list_models") return toolText(await listModels());
       if (name === "check_setup") return toolText(await checkSetup());
+      if (name === "antigravity") {
+        const taskId = typeof args?.task_id === "string" ? args.task_id.trim() : "";
+        if (taskId) return toolText(await antigravity(null, taskId));
+        const [prompt, err] = checkPrompt(args?.prompt);
+        if (err) return toolError(err);
+        return toolText(await antigravity(prompt));
+      }
       if (name === "ask_model") {
         const [prompt, err] = checkPrompt(args?.prompt);
         if (err) return toolError(err);

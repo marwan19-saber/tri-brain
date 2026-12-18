@@ -26,7 +26,7 @@ const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, extras = {}) {
     const parts = new URL(request.url).pathname.split("/").filter(Boolean);
     if (parts[0] === "api") parts.shift(); // Vercel serves functions under /api
     const [prefix, token, ...rest] = parts;
@@ -46,7 +46,7 @@ export default {
     if (!body || typeof body !== "object") {
       return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request" } }, 400);
     }
-    core ??= createCore(env, { version: "cloud" });
+    core ??= createCore(env, { version: "cloud", ...extras });
     if (Array.isArray(body)) {
       const out = (await Promise.all(body.map((m) => core.handleMessage(m)))).filter(Boolean);
       return out.length ? json(out) : new Response(null, { status: 202 });

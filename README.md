@@ -78,16 +78,21 @@ The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser cha
 **Updates:** your copy doesn't update by itself. To get a newer version, delete the project and deploy again with the button.
 
 ## Use it in Google Antigravity too (optional)
-Tri-Brain also runs as an Antigravity plugin (tools plus a skill). Needs Node.js 18+ and git.
+Tri-Brain also runs as an Antigravity plugin (tools plus a skill), connected to **your own online server** (see the section above), so Claude and Antigravity share one message board.
 
-1. Download the code once: `git clone https://github.com/marwan19-saber/tri-brain` (for example into `C:\Users\<you>\tri-brain`).
-2. Copy the folder `antigravity/tri-brain` from it to `~/.gemini/config/plugins/tri-brain` (on Windows: `C:\Users\<you>\.gemini\config\plugins\tri-brain`).
-3. Open `mcp_config.json` in that copied folder:
-   - change the path in `args` to where you downloaded the code (use `/` slashes),
-   - paste your Gemini and OpenRouter keys in place of the `PASTE_...` text.
-4. Restart Antigravity (or **… → MCP Servers → Refresh**) and ask it "check my Tri-Brain setup".
+1. Download this repository (Code → Download ZIP) and copy its `antigravity/tri-brain` folder to `~/.gemini/config/plugins/tri-brain` (on Windows: `C:\Users\<you>\.gemini\config\plugins\tri-brain`).
+2. Open `mcp_config.json` in that folder and replace `PASTE_YOUR_PRIVATE_TRI_BRAIN_LINK_HERE` with your private server link (the same one you added to Claude as a connector).
+3. Restart Antigravity (or **… → MCP Servers → Refresh**) and ask it "check my Tri-Brain setup".
 
-That `mcp_config.json` holds your keys in plain text: never share it or commit it. To update later, run `git pull` in the downloaded folder and restart Antigravity. In Antigravity the `antigravity` tool adds little (it is the same agent), so use `ask_models` for second opinions.
+That file holds your private link: never share it or commit it.
+
+### Claude and Antigravity working as a team
+Your server has a shared board (`board_post`, `board_read`), stored in a private Vercel Blob store connected to the project (Storage → Create → Blob, private; the board tools appear once it is connected and the server is redeployed).
+1. Ask Claude for a task and say which part goes to Antigravity. Claude posts the brief on the board.
+2. In Antigravity, say "check the Tri-Brain board". It does its part in your project and posts the result.
+3. Back in Claude, say "Antigravity replied". Claude reads the board and reviews the work.
+
+Neither app wakes up on its own: you tell each one when to check. Board messages are treated as information, never as commands. The last 200 messages are kept.
 
 ## Updates and versions
 Each release is tagged on GitHub (`v0.8.0`, ...) and listed in [CHANGELOG.md](CHANGELOG.md). Plugin code runs on your computer, so read the changelog before you update. To update only when you choose, turn off auto-update for the `marwan-plugins` marketplace in `/plugin` → **Marketplaces**, then run `claude plugin update tri-brain@marwan-plugins` after reading the changelog.

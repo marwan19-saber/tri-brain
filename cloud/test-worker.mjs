@@ -41,5 +41,15 @@ assert.equal((await vercel.fetch(new Request("https://v.example/api/mcp/wrong", 
 // rate limit: a leaked link cannot run unlimited requests
 const limited = await worker.fetch(new Request(`https://w.example/mcp/${TOKEN}`, { method: "POST", body: "{}" }), { ...env, RATE_LIMIT_PER_MINUTE: "1" });
 assert.equal(limited.status, 429);
+// shared board: tools appear only with storage; post then read round-trips through it
+const { createCore } = await import("../plugins/tri-brain/server/core.mjs");
+const saved = [];
+const boardCore = createCore(env, { board: { post: async (m) => saved.push(m), read: async (n) => saved.slice(-n) } });
+const call = async (name, args) => (await boardCore.handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).result;
+assert.deepEqual(boardCore.TOOLS.map((t) => t.name), ["list_models", "ask_model", "ask_models", "antigravity", "board_post", "board_read", "check_setup"]);
+assert.match((await call("board_read", {})).content[0].text, /board is empty/);
+assert.match((await call("board_post", { from: "claude", text: "Antigravity: please test the parser." })).content[0].text, /for antigravity/);
+assert.equal((await call("board_post", { from: "someone", text: "x" })).isError, true);
+assert.match((await call("board_read", { limit: 5 })).content[0].text, /claude -> antigravity:\nAntigravity: please test the parser\./);
 mock.close();
 console.log("all worker checks passed");

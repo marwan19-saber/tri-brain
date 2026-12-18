@@ -2,6 +2,11 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.10.0 (2026-12-18)
+
+- **Shared board between Claude and Antigravity** (online server only): new `board_post` and `board_read` tools, stored in a private Vercel Blob store. Claude posts a brief, Antigravity does its part in your project and posts back, Claude reviews. Both skills explain the flow; messages are treated as information, never commands.
+- **Antigravity setup now uses your online server** (one link in `mcp_config.json`, no keys on your PC).
+
 ## 0.9.2 (2026-12-18)
 
 - **Fixed:** `antigravity` now says "still working" (with the task ID) instead of showing an error when its last status check runs out of time.

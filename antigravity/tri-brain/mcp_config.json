@@ -1,13 +1,7 @@
 {
   "mcpServers": {
     "tri-brain": {
-      "command": "node",
-      "args": ["C:/Users/YOUR_NAME/tri-brain/plugins/tri-brain/server/index.mjs"],
-      "env": {
-        "GEMINI_API_KEY": "PASTE_YOUR_GEMINI_KEY_HERE",
-        "OPENROUTER_API_KEY": "PASTE_YOUR_OPENROUTER_KEY_HERE",
-        "TRI_BRAIN_PRIVATE": "false"
-      }
+      "url": "PASTE_YOUR_PRIVATE_TRI_BRAIN_LINK_HERE"
     }
   }
 }

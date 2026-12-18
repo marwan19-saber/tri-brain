@@ -1,4 +1,4 @@
-// Tri-Brain private online server (Vercel function or Cloudflare Worker): the same tools as the plugin's local
+// Tri-Brain private online server (Vercel function): the same tools as the plugin's local
 // helper, over MCP Streamable HTTP, for the Claude browser chat (as a custom connector).
 // Only requests to /mcp/<ACCESS_TOKEN> are answered; everything else gets 404.
 // GET /mcp/<ACCESS_TOKEN>?board opens the board viewer (when the server has a board).
@@ -8,7 +8,7 @@
 import { createCore } from "../plugins/tri-brain/server/core.mjs";
 import { boardPage } from "./board-page.mjs";
 
-let core; // one per Worker instance, so the model list cache survives between requests
+let core; // one per server instance, so the model list cache survives between requests
 // shortcut: counts per running instance, not globally; enough to stop a leaked link from draining quotas fast.
 let windowStart = 0, used = 0;
 function overLimit(limit) {

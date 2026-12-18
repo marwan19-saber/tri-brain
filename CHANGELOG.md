@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.13.1 (2026-12-18)
+
+- **Vercel only:** the online server docs and comments no longer mention Cloudflare Workers; the Vercel function is the one supported host.
+
 ## 0.13.0 (2026-12-18)
 
 - **Benchmark run 1:** same scores with and without Tri-Brain (full marks), 3 to 11 times slower with it; see [bench/RESULTS.md](bench/RESULTS.md).

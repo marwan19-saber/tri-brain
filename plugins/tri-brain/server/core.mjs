@@ -1,6 +1,6 @@
 // Tri-Brain core: model list, routing and MCP message handling, shared by the local
 // stdio server (index.mjs) and the private online server (cloud/worker.mjs).
-// Uses only fetch, so it runs in Node 18+ and in Cloudflare Workers.
+// Uses only fetch, so it runs in Node 18+ (Claude Code locally, Vercel online).
 
 export function createCore(env = {}, { version = "dev", board = null } = {}) {
   const PROTOCOL_VERSION = "2025-06-18";

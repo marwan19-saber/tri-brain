@@ -1,8 +1,8 @@
 # Tri-Brain private online server
 
-A small server (Cloudflare Worker or Vercel function) that serves the same tools as the plugin's local helper (`list_models`, `ask_model`, `ask_models`, `antigravity`, `check_setup`) over MCP Streamable HTTP, so the Claude browser chat can use them as a **custom connector**.
+A small Vercel function that serves the same tools as the plugin's local helper (`list_models`, `ask_model`, `ask_models`, `antigravity`, `check_setup`, plus the shared board `board_post` and `board_read`) over MCP Streamable HTTP, so the Claude browser chat can use them as a **custom connector**.
 
-It is meant for **one person**: it uses that person's own API keys, stored as secrets in the host (Vercel or Cloudflare). Do not share its link.
+It is meant for **one person**: it uses that person's own API keys, stored as Sensitive environment variables in Vercel. Do not share its link.
 
 ## How it is protected
 - It answers only at `/mcp/<ACCESS_TOKEN>`; any other path returns 404.
@@ -19,12 +19,11 @@ It is meant for **one person**: it uses that person's own API keys, stored as se
 
 ## Build and test
 ```
-python3 cloud/build.py          # bundles worker.mjs + the shared core: cloud/dist/worker.mjs (Cloudflare) and cloud/dist/vercel/ (Vercel)
-node cloud/test-worker.mjs      # self-check of both builds against mock APIs
+python3 cloud/build.py          # bundles worker.mjs + the shared core into cloud/vercel/ (plus a plain test bundle in cloud/dist/)
+node cloud/test-worker.mjs      # self-check against mock APIs
 ```
 
 ## Deploy
-- **Cloudflare:** upload `cloud/dist/worker.mjs`; the link is `https://<worker>.<subdomain>.workers.dev/mcp/<ACCESS_TOKEN>`.
-- **Vercel:** deploy `cloud/dist/vercel/` (add `vercel.json` with `maxDuration: 120` for `api/mcp/[token].mjs`), set Vercel Authentication to previews only, and set the secrets as Sensitive environment variables. The link is `https://<project>.vercel.app/api/mcp/<ACCESS_TOKEN>`. Redeploy after changing a secret.
+Use the **Deploy with Vercel** button in the main README (it deploys `cloud/vercel/`), or import the repository in Vercel with root directory `cloud/vercel`. Then Vercel Authentication to previews only, set the secrets as Sensitive environment variables, and for the shared board create a private Blob store connected to the project. The link is `https://<project>.vercel.app/api/mcp/<ACCESS_TOKEN>`. Redeploy after changing a secret.
 
 Add the link in Claude as a custom connector.

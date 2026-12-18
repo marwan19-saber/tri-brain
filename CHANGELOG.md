@@ -2,6 +2,11 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.9.2 (2026-12-18)
+
+- **Fixed:** `antigravity` now says "still working" (with the task ID) instead of showing an error when its last status check runs out of time.
+- Docs: server notes and the skill description updated for the Antigravity team.
+
 ## 0.9.0 (2026-12-18)
 
 - **Antigravity setup:** the `antigravity/tri-brain` folder and a README section install Tri-Brain as a Google Antigravity plugin.

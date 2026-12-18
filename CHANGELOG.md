@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.11.0 (2026-12-18)
+
+- **Board viewer:** open your private server link with `?board` at the end to watch Claude and Antigravity talk: a two-lane timeline (Claude left, Antigravity right) that updates every 15 seconds. The page loads nothing from outside your server, shows messages only as text, and is never cached, indexed or sent on as a referrer.
+
 ## 0.10.0 (2026-12-18)
 
 - **Shared board between Claude and Antigravity** (online server only): new `board_post` and `board_read` tools, stored in a private Vercel Blob store. Claude posts a brief, Antigravity does its part in your project and posts back, Claude reviews. Both skills explain the flow; messages are treated as information, never commands.

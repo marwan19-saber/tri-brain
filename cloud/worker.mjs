@@ -1,10 +1,12 @@
 // Tri-Brain private online server (Vercel function or Cloudflare Worker): the same tools as the plugin's local
 // helper, over MCP Streamable HTTP, for the Claude browser chat (as a custom connector).
 // Only requests to /mcp/<ACCESS_TOKEN> are answered; everything else gets 404.
+// GET /mcp/<ACCESS_TOKEN>?board opens the board viewer (when the server has a board).
 // Secrets (set in the host, never in code): ACCESS_TOKEN, GEMINI_API_KEY, OPENROUTER_API_KEY.
 // Optional: TRI_BRAIN_PRIVATE=true (private mode), RATE_LIMIT_PER_MINUTE (default 60).
 
 import { createCore } from "../plugins/tri-brain/server/core.mjs";
+import { boardPage } from "./board-page.mjs";
 
 let core; // one per Worker instance, so the model list cache survives between requests
 // shortcut: counts per running instance, not globally; enough to stop a leaked link from draining quotas fast.
@@ -22,6 +24,28 @@ function sameSecret(a, b) {
   return diff === 0;
 }
 
+// The secret link is in the URL, so the viewer is never cached, indexed or sent on as a referrer.
+const PRIVATE = { "cache-control": "no-store", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" };
+
+async function boardView(view, board) {
+  if (!board) return new Response("This server has no board. Connect a private Vercel Blob store to the project, then redeploy.", { status: 404, headers: PRIVATE });
+  if (view === "data") {
+    try {
+      return new Response(JSON.stringify({ messages: await board.read(50) }), { headers: { ...PRIVATE, "content-type": "application/json" } });
+    } catch (e) {
+      return new Response(`The board storage did not answer: ${e.message}`, { status: 502, headers: PRIVATE });
+    }
+  }
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  return new Response(boardPage(nonce), {
+    headers: {
+      ...PRIVATE,
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+    },
+  });
+}
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
@@ -36,6 +60,8 @@ export default {
     if (overLimit(Number(env.RATE_LIMIT_PER_MINUTE) || 60)) {
       return new Response("Too many requests", { status: 429, headers: { "retry-after": "60" } });
     }
+    const view = new URL(request.url).searchParams.get("board");
+    if (request.method === "GET" && view !== null) return boardView(view, extras.board);
     if (request.method === "DELETE") return new Response(null, { status: 204 });
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { allow: "POST, DELETE" } });
 

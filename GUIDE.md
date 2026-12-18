@@ -67,6 +67,8 @@ Needs Part C first (your own online server and its private link).
 
 Working as a team: give Claude the task and say which part is for Antigravity. Claude posts a brief; you tell Antigravity "check the Tri-Brain board"; it does its part and posts back; you tell Claude "Antigravity replied" and it reviews the work. Neither app checks the board on its own.
 
+To watch their conversation, open your private link with `?board` added at the end in any browser. Keep that address private: it works like a password.
+
 ## Daily use
 
 - Give Claude real tasks; it picks the right assistants by itself.

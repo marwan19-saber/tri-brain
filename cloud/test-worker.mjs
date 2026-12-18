@@ -51,5 +51,17 @@ assert.match((await call("board_read", {})).content[0].text, /board is empty/);
 assert.match((await call("board_post", { from: "claude", text: "Antigravity: please test the parser." })).content[0].text, /for antigravity/);
 assert.equal((await call("board_post", { from: "someone", text: "x" })).isError, true);
 assert.match((await call("board_read", { limit: 5 })).content[0].text, /claude -> antigravity:\nAntigravity: please test the parser\./);
+// board viewer: needs a board; page is private, nonce-locked, and its data comes from the board
+const view = (q, extras) => worker.fetch(new Request(`https://w.example/mcp/${TOKEN}?${q}`), { ...env, RATE_LIMIT_PER_MINUTE: "1000" }, extras);
+assert.equal((await view("board")).status, 404);
+const page = await view("board", { board: { read: async () => saved } });
+assert.equal(page.status, 200);
+assert.equal(page.headers.get("cache-control"), "no-store");
+assert.equal(page.headers.get("referrer-policy"), "no-referrer");
+const html = await page.text(), nonce = page.headers.get("content-security-policy").match(/nonce-(\w+)/)[1];
+assert.ok(html.includes(`<script nonce="${nonce}">`) && !/innerHTML/.test(html));
+const data = await (await view("board=data", { board: { read: async () => saved } })).json();
+assert.equal(data.messages[0].text, "Antigravity: please test the parser.");
+assert.equal((await worker.fetch(new Request(`https://w.example/mcp/wrong?board`), env)).status, 404);
 mock.close();
 console.log("all worker checks passed");

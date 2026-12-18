@@ -3,10 +3,11 @@ import pathlib, re
 root = pathlib.Path(__file__).resolve().parent
 core = (root / "../plugins/tri-brain/server/core.mjs").read_text()
 worker = (root / "worker.mjs").read_text()
-worker = re.sub(r'^import \{ createCore \} from "[^"]+";\n', "", worker, flags=re.M)
+worker = re.sub(r'^import \{ (createCore|boardPage) \} from "[^"]+";\n', "", worker, flags=re.M)
+page = (root / "board-page.mjs").read_text().replace("export function boardPage", "function boardPage", 1)
 core = core.replace("export function createCore", "function createCore", 1)
 (root / "dist").mkdir(exist_ok=True)
-bundle = core + "\n" + worker
+bundle = core + "\n" + page + "\n" + worker
 (root / "dist/worker.mjs").write_text(bundle)
 # Vercel: same code; the fetch handler gets its secrets from process.env instead of a Worker env.
 # It also gets the shared board, stored in the project's private Vercel Blob store.

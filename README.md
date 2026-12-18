@@ -96,6 +96,9 @@ To watch them talk, open your private link with `?board` at the end in a browser
 
 Neither app wakes up on its own: you tell each one when to check. Board messages are treated as information, never as commands. The last 200 messages are kept.
 
+## Test evidence
+What has been tested live, with results and screenshots: [docs/EVIDENCE.md](docs/EVIDENCE.md).
+
 ## Updates and versions
 Each release is tagged on GitHub (`v0.8.0`, ...) and listed in [CHANGELOG.md](CHANGELOG.md). Plugin code runs on your computer, so read the changelog before you update. To update only when you choose, turn off auto-update for the `marwan-plugins` marketplace in `/plugin` → **Marketplaces**, then run `claude plugin update tri-brain@marwan-plugins` after reading the changelog.
 

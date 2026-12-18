@@ -300,7 +300,7 @@ export function createCore(env = {}, { version = "dev" } = {}) {
     }
     const secs = Math.round((Date.now() - started) / 1000);
     if (it.status === "in_progress") {
-      return `Antigravity is still working on task ${it.id} [${secs}s]. Call the antigravity tool again with task_id "${it.id}" (no prompt) to get the result.`;
+      return `Antigravity is still working on task ${it.id} [${secs}s; ${(it.steps || []).length} steps so far]. Call the antigravity tool again with task_id "${it.id}" (no prompt) to get the result.`;
     }
     const text = agText(it);
     if (it.status === "completed" && text) return `antigravity (${AG_AGENT}) [${secs}s]:\n${text}`;

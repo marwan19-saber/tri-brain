@@ -297,7 +297,12 @@ function createCore(env = {}, { version = "dev" } = {}) {
         }, deadline);
     while (it.status === "in_progress" && Date.now() + AG_POLL_MS < deadline) {
       await sleep(AG_POLL_MS);
-      it = await get(it.id);
+      try {
+        it = await get(it.id);
+      } catch (e) {
+        if (e.status !== 408) throw e;
+        break; // out of waiting time mid-check: the task is still running, so report its id below
+      }
     }
     const secs = Math.round((Date.now() - started) / 1000);
     if (it.status === "in_progress") {

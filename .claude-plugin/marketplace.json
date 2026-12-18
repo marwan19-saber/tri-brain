@@ -11,7 +11,7 @@
       "name": "tri-brain",
       "source": "./plugins/tri-brain",
       "description": "Claude leads every real task: it picks free AI models (Gemini and OpenRouter) for second opinions and can hand bigger parts to Google's Antigravity agent, then reviews the results. Optional private mode. Free with your own free keys.",
-      "version": "0.9.0"
+      "version": "0.9.1"
     }
   ]
 }

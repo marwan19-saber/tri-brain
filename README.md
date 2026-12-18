@@ -96,6 +96,9 @@ To watch them talk, open your private link with `?board` at the end in a browser
 
 Neither app wakes up on its own: you tell each one when to check. Board messages are treated as information, never as commands. The last 200 messages are kept.
 
+## Benchmark
+Does it actually help? Run the 3-task benchmark in [bench/](bench/README.md): about 30 minutes, scored by a script.
+
 ## Test evidence
 What has been tested live, with results and screenshots: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 

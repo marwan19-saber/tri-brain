@@ -1,0 +1,9 @@
+{"bugs": [
+  {"line": 8, "what": "loop starts at 1, skips the first item"},
+  {"line": 17, "what": "divides by 10 instead of 100"},
+  {"line": 24, "what": "adds 1 to the average"},
+  {"line": 30, "what": ">= makes a coupon expire on its last valid day (should be >)"},
+  {"line": 33, "what": "mutable default argument seen=[] keeps growing between calls"},
+  {"line": 46, "what": "> picks the most expensive item (should be <)"},
+  {"line": 53, "what": "> 50 charges shipping on exactly 50 (should be >=)"}
+], "tolerance_lines": 1}

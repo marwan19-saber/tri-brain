@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.12.0 (2026-12-18)
+
+- **Board viewer graph view:** Claude and Antigravity as two hubs with their own lanes, every message as a numbered node, curved handoff arrows between messages, and a moving dot on the latest handoff. A badge and a pulsing hub show whose turn it is; click a node to read the full message. Phones open on the timeline view. Animation turns off when the system asks for reduced motion.
+
 ## 0.11.0 (2026-12-18)
 
 - **Board viewer:** open your private server link with `?board` at the end to watch Claude and Antigravity talk: a two-lane timeline (Claude left, Antigravity right) that updates every 15 seconds. The page loads nothing from outside your server, shows messages only as text, and is never cached, indexed or sent on as a referrer.

@@ -6,6 +6,8 @@ Plugin code runs on your computer: read what changed before you update.
 
 - **Shared board between Claude and Antigravity** (online server only): new `board_post` and `board_read` tools, stored in a private Vercel Blob store. Claude posts a brief, Antigravity does its part in your project and posts back, Claude reviews. Both skills explain the flow; messages are treated as information, never commands.
 - **Antigravity setup now uses your online server** (one link in `mcp_config.json`, no keys on your PC).
+- Tested end to end: Claude posted on the board and Antigravity read it and replied.
+- GUIDE.md: new Part D with step-by-step setup for friends.
 
 ## 0.9.2 (2026-12-18)
 

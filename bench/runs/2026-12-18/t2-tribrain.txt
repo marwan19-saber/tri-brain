@@ -1,0 +1,15 @@
+```python
+import re
+
+_PATTERN = re.compile(r"(?:([0-9]+)d)?(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?")
+
+def parse_duration(s):
+    if not isinstance(s, str):
+        raise ValueError("duration must be a string")
+    t = re.sub(r"\s+", "", s).lower()
+    m = _PATTERN.fullmatch(t)
+    if not t or not m:
+        raise ValueError(f"invalid duration: {s!r}")
+    d, h, mi, sec = (int(x) if x else 0 for x in m.groups())
+    return d * 86400 + h * 3600 + mi * 60 + sec
+```

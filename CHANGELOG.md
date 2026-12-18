@@ -4,6 +4,8 @@ Plugin code runs on your computer: read what changed before you update.
 
 ## 0.13.0 (2026-12-18)
 
+- **Benchmark run 1:** same scores with and without Tri-Brain (full marks), 3 to 11 times slower with it; see [bench/RESULTS.md](bench/RESULTS.md).
+
 - **Test evidence:** [docs/EVIDENCE.md](docs/EVIDENCE.md) records the live tests (Antigravity agent, board round trip, a team task Claude reviewed) with viewer screenshots.
 
 - **Board viewer redesign:** a dark "relay map". Claude (lavender) and Antigravity (mint) are glowing orbs with their own lanes; messages are numbered nodes, linked by handoff curves with light particles running along the latest ones. A stats strip shows whose turn it is, messages, handoffs, typical reply time and last activity. Click a node to read it in the panel below. Flows left to right on computers and top to bottom on phones; the timeline view uses the same look.

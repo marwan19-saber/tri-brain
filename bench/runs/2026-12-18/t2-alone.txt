@@ -1,0 +1,13 @@
+```python
+import re
+
+_DURATION = re.compile(r"(?:([0-9]+)d)?(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?")
+
+
+def parse_duration(s):
+    m = _DURATION.fullmatch("".join(s.split()).lower())
+    if not m or not any(m.groups()):
+        raise ValueError(f"invalid duration: {s!r}")
+    d, h, mi, sec = (int(g or 0) for g in m.groups())
+    return d * 86400 + h * 3600 + mi * 60 + sec
+```

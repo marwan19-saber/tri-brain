@@ -14,6 +14,7 @@ What has been tested, how, and what came out. Times are Cairo time (UTC+2). Secr
 | Shared board, Claude to Antigravity app and back | 18 Dec 2026 | Round trip works in both directions |
 | Team task through the board | 18 Dec 2026 | Antigravity did the task in about 3 minutes; Claude re-ran it and approved |
 | Board viewer page (`<private link>?board`) | 18 Dec 2026 | Loads, shows the real conversation, no console errors on desktop or phone |
+| Benchmark, 3 tasks with and without Tri-Brain | 18 Dec 2026 | Same scores (full marks both ways); 3 to 11 times slower with Tri-Brain |
 
 ## 1. Google Antigravity agent (`antigravity` tool)
 
@@ -74,9 +75,21 @@ On a phone the map runs top to bottom:
 
 ![Board viewer on a phone](images/board-phone.png)
 
+## 4. Benchmark: with vs without Tri-Brain
+
+Three tasks with hidden answer keys ([bench/](../bench/README.md)), each run by a fresh Claude agent with and without Tri-Brain, scored by a script. Full results: [bench/RESULTS.md](../bench/RESULTS.md).
+
+| Task | Without | With | Time without / with |
+| --- | --- | --- | --- |
+| Find 7 planted bugs | 7, no false alarms | 7, no false alarms | 6 s / 28 s |
+| Write a function, 23 hidden tests | 23 | 23 | 7 s / 77 s |
+| 10-statement fact check | 10 | 10 | 7 s / 20 s |
+
+No accuracy gain on these tasks, 3 to 11 times slower: Claude alone already scored full marks. One helper gave five wrong claims on the coding task, and Claude rejected all of them.
+
 ## What is not tested yet
 
-- **Better results than Claude alone:** no benchmark has been run. The plan is in the technical audit (section 9).
+- **Harder tasks:** run 1 was too easy to show a difference. A harder run is needed to see if Tri-Brain ever adds accuracy.
 - **Private mode against the real OpenRouter service:** tested only against mock APIs.
 - **Long boards:** the viewer was checked with 5 messages; it shows up to 50.
 - **Free-tier limits of the Antigravity agent:** a preview feature; Google may change or limit it.

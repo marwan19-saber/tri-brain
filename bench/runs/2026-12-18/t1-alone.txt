@@ -1,0 +1,8 @@
+BUGS:
+line 8: range starts at 1, so the first item is skipped.
+line 17: divides by 10 instead of 100.
+line 24: the "+ 1" inflates the average.
+line 30: uses >= where it should use >.
+line 33: seen=[] is a mutable default.
+line 46: the comparison is backwards.
+line 53: uses > where it should use >=.

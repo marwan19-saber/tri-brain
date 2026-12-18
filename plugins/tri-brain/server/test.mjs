@@ -174,7 +174,7 @@ assert.equal(agReq.body.environment, "remote");
 assert.equal(agReq.headers["x-goog-api-key"], "g-test");
 // still running past the wait: returns the task id, and a later call with task_id fetches the result
 agPolls = -100;
-const slow = server({ TRI_BRAIN_ANTIGRAVITY_POLL_MS: "10", TRI_BRAIN_ANTIGRAVITY_WAIT_MS: "60" });
+const slow = server({ TRI_BRAIN_ANTIGRAVITY_POLL_MS: "10", TRI_BRAIN_ANTIGRAVITY_WAIT_MS: "500" });
 await slow.rpc("initialize", {});
 assert.match((await slow.call("antigravity", { prompt: "Long task" })).result.content[0].text, /still working on task task-1.*task_id "task-1"/s);
 agPolls = 5;

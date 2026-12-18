@@ -1,4 +1,4 @@
-// Tri-Brain private online server (Cloudflare Worker): the same tools as the plugin's local
+// Tri-Brain private online server (Vercel function or Cloudflare Worker): the same tools as the plugin's local
 // helper, over MCP Streamable HTTP, for the Claude browser chat (as a custom connector).
 // Only requests to /mcp/<ACCESS_TOKEN> are answered; everything else gets 404.
 // Secrets (set in the host, never in code): ACCESS_TOKEN, GEMINI_API_KEY, OPENROUTER_API_KEY.

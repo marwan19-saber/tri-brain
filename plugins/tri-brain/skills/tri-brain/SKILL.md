@@ -1,6 +1,6 @@
 ---
 name: tri-brain
-description: "Use for every real task the user gives (research, writing, code, planning, analysis, design, decisions): Claude leads and picks its own assistants from free AI models (Gemini and OpenRouter free models) to fit the task. Skip for quick questions or chat."
+description: "Use for every real task the user gives (research, writing, code, planning, analysis, design, decisions): Claude leads and picks its own assistants from free AI models (Gemini and OpenRouter free models) to fit the task, and can hand bigger parts to Google's Antigravity agent as a second team, then reviews the results. Skip for quick questions or chat."
 ---
 
 # Tri-Brain: Claude leads and picks its own assistants

@@ -272,7 +272,6 @@ export function createCore(env = {}, { version = "dev" } = {}) {
   const AG_AGENT = clean(env.TRI_BRAIN_ANTIGRAVITY_AGENT) || "antigravity-preview-09-2026";
   const AG_WAIT_MS = Number(env.TRI_BRAIN_ANTIGRAVITY_WAIT_MS || 90000); // stays under the 120 s server limit
   const AG_POLL_MS = Number(env.TRI_BRAIN_ANTIGRAVITY_POLL_MS || 5000);
-  const AG_MAX_TOKENS = 300000; // caps one task's usage
 
   const agText = (it) =>
     (it.output_text ||
@@ -294,7 +293,6 @@ export function createCore(env = {}, { version = "dev" } = {}) {
           input: `${SYSTEM}\n\n${prompt}`,
           environment: "remote",
           background: true,
-          agent_config: { max_total_tokens: AG_MAX_TOKENS },
         }, deadline);
     while (it.status === "in_progress" && Date.now() + AG_POLL_MS < deadline) {
       await sleep(AG_POLL_MS);
@@ -306,7 +304,7 @@ export function createCore(env = {}, { version = "dev" } = {}) {
     }
     const text = agText(it);
     if (it.status === "completed" && text) return `antigravity (${AG_AGENT}) [${secs}s]:\n${text}`;
-    if (it.status === "incomplete" && text) return `antigravity (${AG_AGENT}) stopped at its token budget [${secs}s]; partial answer:\n${text}`;
+    if (it.status === "incomplete" && text) return `antigravity (${AG_AGENT}) stopped early [${secs}s]; partial answer:\n${text}`;
     throw new Error(`The Antigravity agent ended with status "${it.status || "unknown"}"${it.error?.message ? `: ${it.error.message}` : ""}.`);
   }
 

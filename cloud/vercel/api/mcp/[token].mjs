@@ -489,7 +489,7 @@ function createCore(env = {}, { version = "dev", board = null } = {}) {
 }
 
 // The board viewer: one self-contained page, served at <private link>?board.
-// Two views of the same messages: an animated handoff graph and a two-lane timeline.
+// A relay map of the Claude and Antigravity handoffs (graph) plus a plain timeline.
 // No external fonts or scripts; messages are inserted as text, never as HTML.
 function boardPage(nonce) {
   return `<!doctype html>
@@ -498,270 +498,290 @@ function boardPage(nonce) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
 <title>Tri-Brain board</title>
 <style nonce="${nonce}">
   :root {
-    --mist: #e7edf1;
-    --paper: #f7f9fa;
-    --ink: #1c2a35;
-    --quiet: #5d6f7c;
-    --spine: #a9bac6;
-    --claude: #5b4b8a;
-    --claude-wash: #ece8f5;
-    --ag: #1f7a6e;
-    --ag-wash: #e2f1ee;
+    --night: #151b3a;
+    --deep: #0f1430;
+    --panel: #1d2550;
+    --line: #34407a;
+    --text: #e8ecff;
+    --quiet: #9aa6d6;
+    --claude: #b8a6ff;
+    --ag: #5ee6c8;
     --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-    --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--mist); color: var(--ink); font: 16px/1.55 var(--text); }
-  header { max-width: 1100px; margin: 0 auto; padding: 36px 24px 8px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
-  h1 { font: 600 2.4rem/1.1 var(--display); margin: 0; letter-spacing: -0.01em; }
-  .summary { margin: 8px 0 0; color: var(--quiet); font-size: 0.95rem; }
-  .turn { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: 999px; color: #fff; font-weight: 600; font-size: 0.85rem; }
-  .turn.claude { background: var(--claude); }
-  .turn.antigravity { background: var(--ag); }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 0.9rem; color: var(--quiet); }
-  .views { display: inline-flex; border: 1px solid var(--spine); border-radius: 7px; overflow: hidden; }
-  .views button { border: 0; border-radius: 0; }
-  .views button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  button { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--spine); border-radius: 6px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
-  button:hover { border-color: var(--ink); }
-  button:focus-visible, .node:focus-visible { outline: 3px solid var(--claude); outline-offset: 2px; }
+  html { background: var(--deep); }
+  body {
+    margin: 0; color: var(--text); font: 16px/1.55 var(--sans); min-height: 100vh;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(154, 166, 214, 0.13) 1px, transparent 1.5px) 0 0 / 26px 26px,
+      radial-gradient(ellipse at 20% -10%, #26306a 0%, var(--night) 45%, var(--deep) 100%);
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 34px 0 18px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: space-between; }
+  h1 { font: 600 2.3rem/1.1 var(--display); margin: 0; }
+  h1 small { display: block; font: 15px/1.4 var(--sans); color: var(--quiet); margin-top: 6px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button { font: inherit; font-size: 0.92rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--quiet); }
+  button:focus-visible, .node:focus-visible { outline: 3px solid var(--ag); outline-offset: 3px; }
   .node:focus:not(:focus-visible) { outline: none; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 64px; position: relative; }
-  [hidden] { display: none !important; }
+  .views { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 3px; background: var(--deep); }
+  .views button { border: 0; background: transparent; color: var(--quiet); padding: 6px 14px; }
+  .views button[aria-pressed="true"] { background: var(--panel); color: var(--text); }
+  .live { display: inline-flex; align-items: center; gap: 8px; color: var(--quiet); font-size: 0.9rem; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ag); }
+  .live.paused::before { background: var(--line); }
 
-  /* graph view */
-  .graph-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
-  svg { width: 100%; height: auto; display: block; overflow: visible; }
-  .lane { stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; }
-  .hub-ring { fill: none; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
-  .hub text { font: 600 18px var(--display); fill: var(--ink); text-anchor: middle; }
-  .hub .count { font: 13px var(--text); fill: var(--quiet); }
-  .edge { fill: none; stroke: var(--spine); stroke-width: 2; }
-  .edge.last { stroke-width: 2.5; stroke-dasharray: 8 8; }
-  .edge.to-claude.last { stroke: var(--claude); }
-  .edge.to-antigravity.last { stroke: var(--ag); }
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 22px; }
+  .stat { background: var(--night); padding: 12px 16px; }
+  .stat b { display: block; font: 600 1.35rem/1.2 var(--display); }
+  .stat span { color: var(--quiet); font-size: 0.85rem; }
+  .stat.turn-claude b { color: var(--claude); }
+  .stat.turn-antigravity b { color: var(--ag); }
+
+  .stage { background: rgba(15, 20, 48, 0.55); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; }
+  svg { display: block; }
+  .lane { stroke-width: 1.5; stroke-dasharray: 3 9; stroke-linecap: round; opacity: 0.55; }
+  .orb-core { stroke-width: 2; }
+  .orb-halo { opacity: 0.18; }
+  .orb text { font: 600 15px var(--display); fill: var(--text); text-anchor: middle; }
+  .orb .count { font: 12px var(--sans); fill: var(--quiet); }
+  .edge { fill: none; stroke-width: 2; opacity: 0.35; }
+  .edge.recent { opacity: 0.9; }
   .node { cursor: pointer; }
-  .node rect { fill: var(--paper); stroke-width: 2; }
-  .node.claude rect { stroke: var(--claude); }
-  .node.antigravity rect { stroke: var(--ag); }
-  .node.selected rect { stroke-width: 4; }
-  .node:hover rect { filter: brightness(0.97); }
-  .node .step { font: 600 13px var(--text); fill: #fff; text-anchor: middle; }
-  .node.claude .badge { fill: var(--claude); }
-  .node.antigravity .badge { fill: var(--ag); }
-  .node .when { font: 12px var(--text); fill: var(--quiet); }
-  .node .line { font: 14px var(--text); fill: var(--ink); }
-  .spark.to-claude { fill: var(--claude); }
-  .spark.to-antigravity { fill: var(--ag); }
-  aside { position: sticky; top: 16px; background: var(--paper); border-radius: 10px; padding: 16px 18px; border-top: 4px solid var(--spine); max-height: calc(100vh - 32px); overflow: auto; }
-  aside.claude { border-color: var(--claude); }
-  aside.antigravity { border-color: var(--ag); }
-  aside h2 { font: 600 1.15rem/1.3 var(--display); margin: 0 0 4px; }
-  aside .meta { font-size: 0.85rem; color: var(--quiet); margin: 0 0 10px; }
+  .node circle.dot { stroke-width: 2.5; fill: var(--deep); }
+  .node.claude circle.dot { stroke: var(--claude); }
+  .node.antigravity circle.dot { stroke: var(--ag); }
+  .node.selected circle.dot { stroke-width: 4; }
+  .node.claude.selected circle.dot { fill: #2c2660; }
+  .node.antigravity.selected circle.dot { fill: #143f45; }
+  .node .num { font: 700 14px var(--sans); fill: var(--text); text-anchor: middle; }
+  .node .when { font: 12px var(--sans); fill: var(--quiet); }
+  .node .snip { font: 13px var(--sans); fill: var(--text); }
+  .node .ring { fill: none; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
 
-  /* timeline view: one vertical line, each message hangs off it on its sender's side */
-  ol { list-style: none; margin: 0 auto; padding: 0; position: relative; max-width: 980px; }
-  ol::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--spine); }
-  li { position: relative; width: calc(50% - 28px); margin: 0 0 22px; }
-  li.claude { margin-right: auto; }
-  li.antigravity { margin-left: auto; }
-  li::after { content: ""; position: absolute; top: 22px; width: 28px; height: 2px; }
-  li.claude::after { right: -28px; background: var(--claude); }
-  li.antigravity::after { left: -28px; background: var(--ag); }
-  li::before { content: ""; position: absolute; top: 16px; width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--mist); }
-  li.claude::before { right: -35px; background: var(--claude); }
-  li.antigravity::before { left: -35px; background: var(--ag); }
-  article { background: var(--paper); border-radius: 10px; padding: 14px 18px 16px; border-top: 4px solid; }
-  .claude article { border-color: var(--claude); }
-  .antigravity article { border-color: var(--ag); }
-  .meta-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 0.85rem; color: var(--quiet); margin-bottom: 8px; }
-  .meta-row > span, .meta-row time { white-space: nowrap; }
+  .detail { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px 22px; border-left: 5px solid var(--line); }
+  .detail.claude { border-left-color: var(--claude); }
+  .detail.antigravity { border-left-color: var(--ag); }
+  .detail h2 { font: 600 1.3rem/1.3 var(--display); margin: 0; }
+  .detail .meta { color: var(--quiet); font-size: 0.88rem; margin: 4px 0 14px; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 78ch; }
+
+  ol { list-style: none; margin: 0 auto; padding: 0; max-width: 820px; }
+  li { margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 16px; border-left: 5px solid; }
+  li.claude { border-left-color: var(--claude); margin-right: 60px; }
+  li.antigravity { border-left-color: var(--ag); margin-left: 60px; }
+  .meta-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 0.86rem; color: var(--quiet); margin-bottom: 6px; }
   .who { font-weight: 600; }
   .claude .who { color: var(--claude); }
   .antigravity .who { color: var(--ag); }
-  .text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; }
-  .clipped .text { max-height: 16em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  .clipped .text { max-height: 15em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
   .more { margin-top: 8px; padding: 4px 10px; font-size: 0.85rem; }
-  .note { max-width: 46ch; margin: 48px auto; text-align: center; color: var(--quiet); }
-  .note strong { display: block; font: 600 1.3rem/1.3 var(--display); color: var(--ink); margin-bottom: 6px; }
+  .empty { padding: 70px 24px; text-align: center; color: var(--quiet); }
+  .empty strong { display: block; font: 600 1.4rem/1.3 var(--display); color: var(--text); margin-bottom: 6px; }
+  footer { color: var(--quiet); font-size: 0.85rem; padding: 26px 0 40px; }
+  [hidden] { display: none !important; }
 
-  @media (max-width: 900px) {
-    .graph-wrap { grid-template-columns: 1fr; }
-    aside { position: static; max-height: none; }
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat:first-child { grid-column: span 2; }
   }
-  @media (max-width: 680px) {
-    header { padding-top: 26px; }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 14px; }
     h1 { font-size: 1.9rem; }
-    ol::before { left: 7px; }
-    li, li.claude, li.antigravity { width: auto; margin-left: 30px; margin-right: 0; }
-    li.claude::after, li.antigravity::after { left: -23px; right: auto; width: 23px; }
-    li.claude::before, li.antigravity::before { left: -30px; right: auto; }
+    li.claude { margin-right: 18px; }
+    li.antigravity { margin-left: 18px; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .edge.last { animation: flow 1.2s linear infinite; }
-    @keyframes flow { to { stroke-dashoffset: -16; } }
-    .hub.waiting .hub-ring { animation: ping 2.2s ease-out infinite; }
-    @keyframes ping { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
-    .node.new rect, li.new article { animation: arrive 0.8s ease-out; }
-    @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+    .live:not(.paused)::before { animation: blink 2s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: 0.3; } }
+    .orb.waiting .orb-halo { animation: breathe 2.4s ease-in-out infinite; }
+    @keyframes breathe { 50% { opacity: 0.42; } }
+    .node.latest .ring { animation: ping 2.2s ease-out infinite; }
+    @keyframes ping { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(2.2); } }
+    .node circle.dot { transform-box: fill-box; transform-origin: center; }
+    .node.new circle.dot { animation: pop 0.7s ease-out; }
+    @keyframes pop { from { transform: scale(0.3); } to { transform: scale(1); } }
   }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Tri-Brain board</h1>
-    <p class="summary"><span id="summary">Loading…</span><span id="turn" class="turn" hidden></span></p>
-  </div>
-  <div class="controls">
-    <span class="views" role="group" aria-label="View">
-      <button id="v-graph" type="button" aria-pressed="true">Graph</button>
-      <button id="v-time" type="button" aria-pressed="false">Timeline</button>
-    </span>
-    <span id="status" aria-live="polite"></span>
-    <button id="refresh" type="button">Refresh</button>
-    <button id="auto" type="button" aria-pressed="true">Pause updates</button>
-  </div>
-</header>
-<main>
-  <div id="graph" class="graph-wrap">
-    <svg id="svg" role="img" aria-label="Handoffs between Claude and Antigravity"></svg>
-    <aside id="detail" aria-live="polite"></aside>
-  </div>
-  <ol id="timeline" aria-label="Messages, oldest first" hidden></ol>
-</main>
+<div class="wrap">
+  <header>
+    <h1>Tri-Brain board<small>Claude and Antigravity, passing work back and forth</small></h1>
+    <div class="controls">
+      <span class="views" role="group" aria-label="View">
+        <button id="v-graph" type="button" aria-pressed="true">Relay map</button>
+        <button id="v-time" type="button" aria-pressed="false">Timeline</button>
+      </span>
+      <button id="refresh" type="button">Refresh</button>
+      <button id="auto" type="button" aria-pressed="true">Pause updates</button>
+      <span id="live" class="live" aria-live="polite">Connecting</span>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Summary">
+    <div class="stat" id="s-turn"><b>…</b><span>Whose turn</span></div>
+    <div class="stat"><b id="s-total">0</b><span>Messages</span></div>
+    <div class="stat"><b id="s-hand">0</b><span>Handoffs</span></div>
+    <div class="stat"><b id="s-reply">–</b><span>Typical reply time</span></div>
+    <div class="stat"><b id="s-last">–</b><span>Last activity</span></div>
+  </section>
+
+  <main>
+    <div id="graph">
+      <div class="stage" id="stage"><svg id="svg" role="img" aria-label="Relay map of messages between Claude and Antigravity"></svg></div>
+      <section class="detail" id="detail" aria-live="polite"></section>
+    </div>
+    <ol id="timeline" aria-label="Messages, oldest first" hidden></ol>
+  </main>
+  <footer>Updates every 15 seconds. This address works like a password: keep it private.</footer>
+</div>
 <script nonce="${nonce}">
 (() => {
   const $ = (id) => document.getElementById(id);
-  const SVG = "http://www.w3.org/2000/svg";
+  const NS = "http://www.w3.org/2000/svg";
   const names = { claude: "Claude", antigravity: "Antigravity", all: "both" };
+  const color = { claude: "var(--claude)", antigravity: "var(--ag)" };
   const side = (m) => (m.from === "antigravity" ? "antigravity" : "claude");
-  const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  const full = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let msgs = [], seen = new Set(), selected = -1, auto = true, timer;
-  let view = matchMedia("(max-width: 680px)").matches ? "time" : "graph";
+  const narrow = matchMedia("(max-width: 640px)");
+  let msgs = [], seen = new Set(), selected = -1, auto = true, timer, view = "graph";
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const sv = (tag, attrs = {}, text) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+  const sv = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
   const keyOf = (m) => m.at + m.from + m.text.length;
+  const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; };
+  const span = (ms) => { const m = Math.round(ms / 60000); return m < 1 ? "under 1 min" : m < 60 ? m + " min" : Math.round(m / 60) + " h"; };
+  const short = (text, n) => { const t = text.replace(/\\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 
-  // wrap a message preview into at most two short lines for a graph node
-  function preview(text, width = 34) {
-    const words = text.replace(/\\s+/g, " ").trim().split(" ");
-    const lines = [""];
-    for (const w of words) {
-      const cur = lines[lines.length - 1];
-      if ((cur + " " + w).trim().length <= width) lines[lines.length - 1] = (cur + " " + w).trim();
-      else if (lines.length < 2) lines.push(w.slice(0, width));
-      else { lines[1] = lines[1].slice(0, width - 1) + "…"; break; }
-    }
-    return lines;
+  function stats() {
+    const last = msgs[msgs.length - 1];
+    const turn = $("s-turn");
+    turn.className = "stat" + (last && last.to !== "all" ? " turn-" + last.to : "");
+    turn.firstElementChild.textContent = !last ? "Claude" : last.to === "all" ? "Either" : names[last.to];
+    $("s-total").textContent = msgs.length;
+    const gaps = [];
+    msgs.forEach((m, i) => { if (i && side(m) !== side(msgs[i - 1])) gaps.push(m.at - msgs[i - 1].at); });
+    $("s-hand").textContent = gaps.length;
+    gaps.sort((a, b) => a - b);
+    $("s-reply").textContent = gaps.length ? span(gaps[Math.floor(gaps.length / 2)]) : "–";
+    $("s-last").textContent = last ? ago(last.at) : "–";
   }
 
-  function header() {
-    const c = msgs.filter((m) => side(m) === "claude").length, a = msgs.length - c;
-    $("summary").textContent = msgs.length ? c + " from Claude, " + a + " from Antigravity" : "No messages yet";
-    const turn = $("turn"), last = msgs[msgs.length - 1];
-    if (last && last.to !== "all") {
-      turn.hidden = false; turn.className = "turn " + last.to;
-      turn.textContent = names[last.to] + "'s turn";
-    } else turn.hidden = true;
-  }
-
-  function showDetail(i) {
+  function detail(i) {
     selected = i;
     const d = $("detail"), m = msgs[i];
     d.replaceChildren();
-    if (!m) {
-      d.className = "";
-      d.append(el("h2", null, "No messages yet"), el("p", "meta", "Ask Claude to post a brief for Antigravity, and it will show up here."));
-      return;
-    }
-    d.className = side(m);
-    d.append(el("h2", null, "Message " + (i + 1) + ": " + names[side(m)] + " to " + (names[m.to] || m.to)), el("p", "meta", fmt.format(new Date(m.at))), el("div", "text", m.text));
+    if (!m) { d.className = "detail"; d.append(el("h2", null, "Nothing here yet"), el("p", "meta", "Ask Claude to post a brief for Antigravity. It shows up on this map as soon as it is posted.")); return; }
+    d.className = "detail " + side(m);
+    d.append(el("h2", null, "Message " + (i + 1) + ": " + names[side(m)] + " to " + (names[m.to] || m.to)), el("p", "meta", full.format(new Date(m.at))), el("div", "text", m.text));
     document.querySelectorAll(".node").forEach((n) => n.classList.toggle("selected", Number(n.dataset.i) === i));
   }
 
-  function drawGraph(fresh) {
-    const svg = $("svg"), W = 760, X = { claude: 200, antigravity: 560 }, top = 60, gap = 124, first = 196;
-    const H = msgs.length ? first + (msgs.length - 1) * gap + 80 : 200;
-    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    svg.replaceChildren();
-    const last = msgs[msgs.length - 1];
-    for (const who of ["claude", "antigravity"]) {
-      svg.append(sv("line", { class: "lane", x1: X[who], y1: top + 72, x2: X[who], y2: H - 20, stroke: who === "claude" ? "var(--claude)" : "var(--ag)" }));
+  // Positions: wide screens flow left to right with one lane per agent; phones flow top to bottom.
+  function layout() {
+    const vertical = narrow.matches, n = msgs.length, step = vertical ? 96 : 150;
+    if (vertical) {
+      const W = Math.min(document.documentElement.clientWidth - 30, 420), lane = { claude: W * 0.28, antigravity: W * 0.72 };
+      return { vertical, W, H: 170 + Math.max(n, 1) * step, orb: (w) => [lane[w], 62], at: (i, w) => [lane[w], 170 + i * step] };
     }
-    // handoff arrows: each message leads to the next one
-    msgs.forEach((m, i) => {
-      if (i === 0) return;
-      const p = msgs[i - 1], x1 = X[side(p)], y1 = first + (i - 1) * gap + 39, x2 = X[side(m)], y2 = first + i * gap - 39;
-      const d = "M" + x1 + " " + y1 + " C" + x1 + " " + (y1 + 46) + " " + x2 + " " + (y2 - 46) + " " + x2 + " " + y2;
-      const isLast = i === msgs.length - 1;
-      svg.append(sv("path", { d, class: "edge to-" + side(m) + (isLast ? " last" : ""), id: isLast ? "last-edge" : "edge-" + i }));
-      if (isLast && !reduced) {
-        const dot = sv("circle", { class: "spark to-" + side(m), r: 5 });
-        const mo = sv("animateMotion", { dur: "1.8s", repeatCount: "indefinite" });
-        mo.append(sv("mpath", { href: "#last-edge" }));
-        dot.append(mo);
-        svg.append(dot);
-      }
-    });
-    // the two agents; the one whose turn it is pulses
-    for (const who of ["claude", "antigravity"]) {
-      const color = who === "claude" ? "var(--claude)" : "var(--ag)";
-      const g = sv("g", { class: "hub" + (last && last.to === who ? " waiting" : "") });
-      const pill = { x: X[who] - 80, y: top - 28, width: 160, height: 56, rx: 28 };
-      g.append(sv("rect", { ...pill, class: "hub-ring", stroke: color }));
-      g.append(sv("rect", { ...pill, fill: who === "claude" ? "var(--claude-wash)" : "var(--ag-wash)", stroke: color, "stroke-width": 3 }));
-      g.append(sv("text", { x: X[who], y: top + 6 }, names[who]));
-      const n = msgs.filter((m) => side(m) === who).length;
-      g.append(sv("text", { class: "count", x: X[who], y: top + 56 }, n + (n === 1 ? " message" : " messages")));
-      svg.append(g);
-    }
-    // message nodes, numbered in the order they were posted
-    msgs.forEach((m, i) => {
-      const s = side(m), cx = X[s], cy = first + i * gap, w = 320, h = 78, x0 = cx - w / 2;
-      const g = sv("g", { class: "node " + s + (fresh.has(i) ? " new" : ""), tabindex: 0, role: "button", "data-i": i, "aria-label": "Message " + (i + 1) + " from " + names[s] });
-      g.append(sv("rect", { x: x0, y: cy - h / 2, width: w, height: h, rx: 10 }));
-      g.append(sv("circle", { class: "badge", cx: x0 + 24, cy: cy - 16, r: 13 }));
-      g.append(sv("text", { class: "step", x: x0 + 24, y: cy - 12 }, String(i + 1)));
-      g.append(sv("text", { class: "when", x: x0 + 46, y: cy - 12 }, time.format(new Date(m.at)) + ", to " + (names[m.to] || m.to)));
-      preview(m.text).forEach((line, k) => g.append(sv("text", { class: "line", x: x0 + 14, y: cy + 12 + k * 18 }, line)));
-      g.addEventListener("click", () => showDetail(i));
-      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showDetail(i); } });
-      svg.append(g);
-    });
-    showDetail(selected >= 0 && selected < msgs.length ? selected : msgs.length - 1);
+    const lane = { claude: 140, antigravity: 330 };
+    return { vertical, W: Math.max(1100, 250 + n * step + 120), H: 450, orb: (w) => [90, lane[w]], at: (i, w) => [250 + i * step, lane[w]] };
   }
 
-  function drawTimeline(fresh) {
+  function drawGraph(fresh) {
+    const svg = $("svg"), L = layout(), last = msgs[msgs.length - 1];
+    svg.setAttribute("viewBox", "0 0 " + L.W + " " + L.H);
+    svg.setAttribute("width", L.W); svg.setAttribute("height", L.H);
+    svg.replaceChildren();
+    const defs = sv("defs");
+    const glow = sv("filter", { id: "glow", x: "-50%", y: "-50%", width: "200%", height: "200%" });
+    glow.append(sv("feGaussianBlur", { stdDeviation: 7, result: "b" }));
+    const merge = sv("feMerge"); merge.append(sv("feMergeNode", { in: "b" }), sv("feMergeNode", { in: "SourceGraphic" }));
+    glow.append(merge); defs.append(glow); svg.append(defs);
+
+    for (const w of ["claude", "antigravity"]) {
+      const [ox, oy] = L.orb(w);
+      svg.append(L.vertical ? sv("line", { class: "lane", x1: ox, y1: oy + 40, x2: ox, y2: L.H - 20, stroke: color[w] }) : sv("line", { class: "lane", x1: ox + 56, y1: oy, x2: L.W - 30, y2: oy, stroke: color[w] }));
+    }
+    // handoff edges, each message linked to the next; particles run along the latest few
+    msgs.forEach((m, i) => {
+      if (!i) return;
+      const [x1, y1] = L.at(i - 1, side(msgs[i - 1])), [x2, y2] = L.at(i, side(m));
+      const d = L.vertical
+        ? "M" + x1 + " " + y1 + " C" + x1 + " " + (y1 + 50) + " " + x2 + " " + (y2 - 50) + " " + x2 + " " + y2
+        : "M" + x1 + " " + y1 + " C" + (x1 + 70) + " " + y1 + " " + (x2 - 70) + " " + y2 + " " + x2 + " " + y2;
+      const recent = i >= msgs.length - 4;
+      svg.append(sv("path", { id: "e" + i, d, class: "edge" + (recent ? " recent" : ""), stroke: color[side(m)] }));
+      if (recent && !reduced) {
+        for (const delay of i === msgs.length - 1 ? [0, 0.9] : [0]) {
+          const p = sv("circle", { r: i === msgs.length - 1 ? 4.5 : 3, fill: color[side(m)], filter: "url(#glow)" });
+          const mo = sv("animateMotion", { dur: "1.8s", begin: delay + "s", repeatCount: "indefinite" });
+          mo.append(sv("mpath", { href: "#e" + i })); p.append(mo); svg.append(p);
+        }
+      }
+    });
+    // the agents; the one whose turn it is breathes
+    for (const w of ["claude", "antigravity"]) {
+      const [ox, oy] = L.orb(w), g = sv("g", { class: "orb" + (last && last.to === w ? " waiting" : "") });
+      g.append(sv("circle", { class: "orb-halo", cx: ox, cy: oy, r: L.vertical ? 50 : 62, fill: color[w], filter: "url(#glow)" }));
+      g.append(sv("circle", { class: "orb-core", cx: ox, cy: oy, r: L.vertical ? 40 : 50, fill: "var(--deep)", stroke: color[w] }));
+      g.append(sv("text", { x: ox, y: oy + 5 }, w === "antigravity" && L.vertical ? "Antigr." : names[w]));
+      const n = msgs.filter((m) => side(m) === w).length;
+      g.append(sv("text", { class: "count", x: ox, y: L.vertical ? oy + 60 : oy + 76 }, n + " sent"));
+      svg.append(g);
+    }
+    // message nodes, numbered in posting order, with a short preview
+    msgs.forEach((m, i) => {
+      const w = side(m), [x, y] = L.at(i, w), isLast = i === msgs.length - 1;
+      const g = sv("g", { class: "node " + w + (fresh.has(i) ? " new" : "") + (isLast ? " latest" : ""), tabindex: 0, role: "button", "data-i": i, "aria-label": "Message " + (i + 1) + " from " + names[w] + ": " + short(m.text, 80) });
+      g.append(sv("circle", { class: "ring", cx: x, cy: y, r: 22, stroke: color[w] }));
+      g.append(sv("circle", { class: "dot", cx: x, cy: y, r: 22 }));
+      g.append(sv("text", { class: "num", x, y: y + 5 }, String(i + 1)));
+      if (L.vertical) {
+        // phones: just the time, on the inner side of the node so it never runs off screen
+        const tx = w === "claude" ? x + 30 : x - 30, anchor = w === "claude" ? "start" : "end";
+        g.append(sv("text", { class: "when", x: tx, y: y - 26, "text-anchor": anchor }, clock.format(new Date(m.at))));
+      } else {
+        const ty = w === "claude" ? y - 56 : y + 44;
+        g.append(sv("text", { class: "when", x, y: ty, "text-anchor": "middle" }, clock.format(new Date(m.at))));
+        g.append(sv("text", { class: "snip", x, y: ty + 17, "text-anchor": "middle" }, short(m.text, 20)));
+      }
+      g.addEventListener("click", () => detail(i));
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); detail(i); } });
+      svg.append(g);
+    });
+    if (!msgs.length) svg.append(sv("text", { x: L.W / 2, y: L.vertical ? L.H - 40 : L.H / 2 + 5, fill: "var(--quiet)", "text-anchor": "middle" }, "No messages yet"));
+    detail(selected >= 0 && selected < msgs.length ? selected : msgs.length - 1);
+    if (fresh.size || !seen.size) $("stage").scrollLeft = $("stage").scrollWidth;
+  }
+
+  function drawTimeline() {
     const list = $("timeline");
     if (!msgs.length) {
-      const box = el("div", "note");
-      box.append(el("strong", null, "No messages yet"), el("span", null, "Ask Claude to post a brief for Antigravity, and it will show up here."));
+      const box = el("div", "empty"); box.append(el("strong", null, "Nothing here yet"), el("span", null, "Ask Claude to post a brief for Antigravity."));
       return list.replaceChildren(box);
     }
     list.replaceChildren(...msgs.map((m, i) => {
-      const li = el("li", side(m) + (fresh.has(i) ? " new" : ""));
-      const art = el("article"), meta = el("div", "meta-row");
-      const who = el("span");
-      who.append(el("span", "who", names[side(m)]), document.createTextNode(" to " + (names[m.to] || m.to)));
-      const when = el("time", null, fmt.format(new Date(m.at)));
-      when.dateTime = new Date(m.at).toISOString();
+      const li = el("li", side(m)), meta = el("div", "meta-row"), who = el("span");
+      who.append(el("span", "who", (i + 1) + ". " + names[side(m)]), document.createTextNode(" to " + (names[m.to] || m.to)));
+      const when = el("time", null, full.format(new Date(m.at))); when.dateTime = new Date(m.at).toISOString();
       meta.append(who, when);
-      art.append(meta, el("div", "text", m.text));
+      li.append(meta, el("div", "text", m.text));
       if (m.text.length > 900) {
-        art.classList.add("clipped");
-        const more = el("button", "more", "Show all");
-        more.type = "button";
-        more.onclick = () => { const open = art.classList.toggle("clipped"); more.textContent = open ? "Show all" : "Show less"; };
-        art.append(more);
+        li.classList.add("clipped");
+        const more = el("button", "more", "Show all"); more.type = "button";
+        more.onclick = () => { const open = li.classList.toggle("clipped"); more.textContent = open ? "Show all" : "Show less"; };
+        li.append(more);
       }
-      li.append(art);
       return li;
     }));
   }
@@ -769,25 +789,25 @@ function boardPage(nonce) {
   function render() {
     const fresh = new Set();
     if (seen.size) msgs.forEach((m, i) => { if (!seen.has(keyOf(m))) fresh.add(i); });
-    msgs.forEach((m) => seen.add(keyOf(m)));
-    header();
+    stats();
     $("graph").hidden = view !== "graph";
     $("timeline").hidden = view !== "time";
     $("v-graph").setAttribute("aria-pressed", String(view === "graph"));
     $("v-time").setAttribute("aria-pressed", String(view === "time"));
-    if (view === "graph") drawGraph(fresh); else drawTimeline(fresh);
+    if (view === "graph") drawGraph(fresh); else drawTimeline();
+    msgs.forEach((m) => seen.add(keyOf(m)));
   }
 
   async function load() {
     try {
       const r = await fetch(location.pathname + "?board=data", { cache: "no-store" });
-      if (r.status === 429) { $("status").textContent = "Too many requests, trying again soon"; return; }
+      if (r.status === 429) { $("live").textContent = "Busy, retrying soon"; return; }
       if (!r.ok) throw new Error((await r.text()) || r.statusText);
       msgs = (await r.json()).messages;
       render();
-      $("status").textContent = "Updated " + time.format(new Date());
+      $("live").textContent = auto ? "Live, updated " + clock.format(new Date()) : "Paused";
     } catch (e) {
-      $("status").textContent = "Could not load the board: " + (e.message || e);
+      $("live").textContent = "Could not load the board: " + (e.message || e);
     }
   }
 
@@ -799,11 +819,12 @@ function boardPage(nonce) {
     auto = !auto;
     $("auto").textContent = auto ? "Pause updates" : "Resume updates";
     $("auto").setAttribute("aria-pressed", String(auto));
-    schedule();
-    if (auto) load();
+    $("live").classList.toggle("paused", !auto);
+    $("live").textContent = auto ? "Live" : "Paused";
+    schedule(); if (auto) load();
   };
-  load();
-  schedule();
+  narrow.addEventListener("change", () => { if (view === "graph") render(); });
+  load(); schedule();
 })();
 </script>
 </body>

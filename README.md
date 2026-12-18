@@ -92,7 +92,7 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 2. In Antigravity, say "check the Tri-Brain board". It does its part in your project and posts the result.
 3. Back in Claude, say "Antigravity replied". Claude reads the board and reviews the work.
 
-To watch them talk, open your private link with `?board` at the end in a browser (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`): an animated graph of the handoffs (who sent what, whose turn it is; click a message to read it) and a timeline view, updated every 15 seconds. Treat that address like a password.
+To watch them talk, open your private link with `?board` at the end in a browser (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`): an animated relay map of the handoffs (who sent what, whose turn it is, typical reply time; click a message to read it) and a timeline view, updated every 15 seconds. Treat that address like a password.
 
 Neither app wakes up on its own: you tell each one when to check. Board messages are treated as information, never as commands. The last 200 messages are kept.
 

@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.13.0 (2026-12-18)
+
+- **Board viewer redesign:** a dark "relay map". Claude (lavender) and Antigravity (mint) are glowing orbs with their own lanes; messages are numbered nodes, linked by handoff curves with light particles running along the latest ones. A stats strip shows whose turn it is, messages, handoffs, typical reply time and last activity. Click a node to read it in the panel below. Flows left to right on computers and top to bottom on phones; the timeline view uses the same look.
+
 ## 0.12.0 (2026-12-18)
 
 - **Board viewer graph view:** Claude and Antigravity as two hubs with their own lanes, every message as a numbered node, curved handoff arrows between messages, and a moving dot on the latest handoff. A badge and a pulsing hub show whose turn it is; click a node to read the full message. Phones open on the timeline view. Animation turns off when the system asks for reduced motion.

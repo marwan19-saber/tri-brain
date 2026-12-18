@@ -77,6 +77,18 @@ The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser cha
 
 **Updates:** your copy doesn't update by itself. To get a newer version, delete the project and deploy again with the button.
 
+## Use it in Google Antigravity too (optional)
+Tri-Brain also runs as an Antigravity plugin (tools plus a skill). Needs Node.js 18+ and git.
+
+1. Download the code once: `git clone https://github.com/marwan19-saber/tri-brain` (for example into `C:\Users\<you>\tri-brain`).
+2. Copy the folder `antigravity/tri-brain` from it to `~/.gemini/config/plugins/tri-brain` (on Windows: `C:\Users\<you>\.gemini\config\plugins\tri-brain`).
+3. Open `mcp_config.json` in that copied folder:
+   - change the path in `args` to where you downloaded the code (use `/` slashes),
+   - paste your Gemini and OpenRouter keys in place of the `PASTE_...` text.
+4. Restart Antigravity (or **… → MCP Servers → Refresh**) and ask it "check my Tri-Brain setup".
+
+That `mcp_config.json` holds your keys in plain text: never share it or commit it. To update later, run `git pull` in the downloaded folder and restart Antigravity. In Antigravity the `antigravity` tool adds little (it is the same agent), so use `ask_models` for second opinions.
+
 ## Updates and versions
 Each release is tagged on GitHub (`v0.8.0`, ...) and listed in [CHANGELOG.md](CHANGELOG.md). Plugin code runs on your computer, so read the changelog before you update. To update only when you choose, turn off auto-update for the `marwan-plugins` marketplace in `/plugin` → **Marketplaces**, then run `claude plugin update tri-brain@marwan-plugins` after reading the changelog.
 

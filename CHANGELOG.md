@@ -4,6 +4,8 @@ Plugin code runs on your computer: read what changed before you update.
 
 ## 0.9.0 (2026-12-18)
 
+- **Antigravity setup:** the `antigravity/tri-brain` folder and a README section install Tri-Brain as a Google Antigravity plugin.
+
 - **New `antigravity` tool: a second team.** Claude can hand a self-contained part of a task to Google's [Antigravity agent](https://ai.google.dev/gemini-api/docs/antigravity-agent) (Gemini API, preview). It searches the web and runs code in its own Google-hosted sandbox, never on your computer, and Claude reviews its output. Works in Claude Code and in the browser chat.
 - Tasks take minutes (a tiny test took about 8). The tool waits up to 90 seconds; if the task is still running it returns a task ID, and Claude calls again with `task_id` to fetch the result.
 - Uses your Gemini key and the Gemini API free tier. Skipped in private mode.

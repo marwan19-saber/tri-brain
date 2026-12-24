@@ -17,7 +17,7 @@
 - **Claude and your Antigravity app as a team.** A shared board lets Claude post a brief, your Antigravity app do its part in your project and post back, and Claude review it. Watch it live on a board viewer.
 - **Works where you work:** Claude Code, the Claude web, desktop and mobile chat (through your own free server), and Google Antigravity.
 
-<p align="center"><img src="docs/images/board.png" alt="The Tri-Brain board: Triko, the mascot, connected to You, Claude, Antigravity and OpenRouter, with tasks on a conveyor belt" width="820"></p>
+<p align="center"><img src="docs/images/board.png" alt="The Tri-Brain board: a brain of light points with You, Claude, Antigravity and OpenRouter in orbit, and task cards below" width="820"></p>
 
 ## Quick start (Claude Code)
 
@@ -106,7 +106,7 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 2. In Antigravity, say "check the Tri-Brain board". It does its part in your project and posts the result.
 3. Back in Claude, say "Antigravity replied". Claude reads the board and reviews the work.
 
-**The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). Triko, the mascot, stands in the middle of the team, and every message travels along the cables. Triko thinks while a helper works, celebrates an answer and droops when one fails. Tasks ride the belt: click one to open it. To hand over a task yourself, click a character or drag Triko onto it. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
+**The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). Your team orbits a brain made of light points, which you can turn with the mouse. Every message passes through it as a pulse, and it lights up while a helper works. The headline tells you what is going on. Click a task card to open it, or click someone in orbit to hand them a task. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
 
 ### Helpers that answer by themselves
 Two board members need no one to wake them. Claude or your Antigravity app posts a message, a second model checks the answer, and the answer and the check are posted back:

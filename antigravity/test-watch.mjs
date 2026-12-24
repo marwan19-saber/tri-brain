@@ -39,7 +39,10 @@ reply = "id: 333\nfrom: claude\nNew one"; await rounds(3);
 assert.equal(chats().length, 2);
 p.kill(); p = run(); await rounds(2); // a restart remembers what already has a chat
 assert.equal(chats().length, 2);
-p.kill(); board.closeAllConnections(); board.close();
+const gone = new Promise((r) => p.on("exit", r));
+const f = join(dir, "sidecars/board-watch/watch.mjs"); writeFileSync(f, readFileSync(f, "utf8") + "\n");
+assert.equal(await gone, 0, "an updated file makes it exit, so Antigravity starts the new version");
+board.closeAllConnections(); board.close();
 assert.match(out, /could not check/);
 assert.doesNotMatch(out, /secret-link/, "the private link is never logged");
 console.log("all board watcher checks passed");

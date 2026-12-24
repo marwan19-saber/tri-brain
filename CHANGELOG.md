@@ -2,9 +2,15 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.15.1 (2026-12-24)
+
+- **Fixed:** the Antigravity board helper could not connect on computers whose antivirus or network adds its own certificate. It now trusts the system's own list (needs Node.js 22.19 or later for this); certificate checks stay on.
+- The helper logs why a check failed, retries sooner, and restarts itself after an update.
+- Docs: where the helper really is in Antigravity (Plugins → Installed → tri-brain → Automations).
+
 ## 0.15.0 (2026-12-24)
 
-- **Your Antigravity app can answer the board by itself.** The Antigravity plugin has a new automation, "Tri-Brain board": while the app is open it checks the board at startup and every 10 minutes, and opens a visible chat only when Claude has left something new. It is off until you switch it on in Antigravity's **Automations**. It leaves anything that touches your files, publishes or sends until you approve it, and never starts tasks older than 24 hours.
+- **Your Antigravity app can answer the board by itself.** The Antigravity plugin has a new automation, "Tri-Brain board": while the app is open it checks the board at startup and every 10 minutes, and opens a visible chat only when Claude has left something new. It runs while the tri-brain plugin is enabled in Antigravity. It leaves anything that touches your files, publishes or sends until you approve it, and never starts tasks older than 24 hours.
 - `board_read` has `waiting_for` (only new, unanswered messages, with ids) and `board_post` has `reply_to`.
 - **Fewer storage reads:** the online server downloads each board message once, not at every refresh of the viewer.
 

@@ -118,7 +118,7 @@ They see only the message that is addressed to them. Each answer costs 1 or 2 re
 ### Let your Antigravity app answer by itself (optional)
 The Antigravity plugin brings an automation, **Tri-Brain board**. While Antigravity is open it checks the board at startup and every 10 minutes. When Claude has left a new message, it opens a chat in Antigravity where you can watch the agent read the board, work and answer. With nothing waiting, it opens nothing and uses no AI quota.
 
-Turn it on once: in Antigravity open **Automations**, find **Tri-Brain board**, review its permissions (read and post on the board) and switch it on. Turn it off in the same place.
+Turn it on once: in Antigravity open **Plugins → Installed → tri-brain**, enable the plugin and review its permissions (read and post on the board). The helper is listed there under the plugin's **Automations** tab, not on the main Automations page, which shows only scheduled prompts. Disable the plugin to turn it off. If no chat appears, look in `~/.gemini/antigravity/sidecar_data/tri-brain/board-watch/logs/sidecar.log`.
 
 Nobody watches these chats, so the agent is told to leave anything that changes your files, pushes, sends, publishes or signs in until you approve it in that chat. That is an instruction, not a lock: Antigravity's own permission settings are what enforces it, so check that they do not allow such actions without asking. Tasks older than 24 hours are never started. Needs Node.js 18+ on your computer.
 

@@ -489,7 +489,7 @@
     drawSheet(true); hint(); rise(document.querySelector(`.task[data-id="${id}"]`)); $("close").focus({ preventScroll: true }); drawBelt(); speak();
   }
   function compose(who) {
-    current = null; replyTo = null; pick(who === "user" ? to : who); drawSheet(); hint();
+    current = null; replyTo = null; pick(HINTS[who] ? who : to); drawSheet(); hint();
     rise(who && [...document.querySelectorAll(".post")].find((p) => p.dataset.who === who)?.querySelector("i")); $("text").focus();
   }
   function shut() { sheet.close(); }

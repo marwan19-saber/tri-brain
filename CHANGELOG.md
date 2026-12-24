@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.17.1 (2026-12-24)
+
+- **Fixed:** the board's New task button (and the N key) did nothing.
+
 ## 0.17.0 (2026-12-24)
 
 - **The board, redesigned again:** black and lime, with a 3D brain of light points in the middle. Turn it with the mouse; your team orbits around it, messages run through it as pulses, and it lights up while a helper works. The headline is the live status and tasks are glass cards. The mascot of 0.16.0 is gone.

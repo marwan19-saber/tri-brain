@@ -6,6 +6,7 @@ const KEEP = 200; // messages kept; older ones are deleted
 
 export function vercelBoard(env) {
   if (!env.BLOB_READ_WRITE_TOKEN) return null; // no Blob store connected: board tools stay hidden
+  const read = new Map(); // messages never change, so each is downloaded once per running instance
   const blob = import("@vercel/blob"); // loaded only when a store is connected
   async function all() {
     const { blobs } = await (await blob).list({ prefix: PREFIX, limit: 1000 });
@@ -22,10 +23,15 @@ export function vercelBoard(env) {
     },
     async read(limit) {
       const last = (await all()).slice(-limit);
-      return Promise.all(last.map(async (b) => {
+      const msgs = await Promise.all(last.map(async (b) => {
+        if (read.has(b.pathname)) return read.get(b.pathname);
         const r = await (await blob).get(b.pathname, { access: "private" });
-        return JSON.parse(await new Response(r.stream).text());
+        const msg = JSON.parse(await new Response(r.stream).text());
+        read.set(b.pathname, msg);
+        return msg;
       }));
+      if (read.size > KEEP) read.clear();
+      return msgs;
     },
   };
 }

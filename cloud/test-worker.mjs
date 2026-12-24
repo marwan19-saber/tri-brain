@@ -98,6 +98,19 @@ assert.equal((await on(a1, "board_post", { from: "claude", to: "bob", text: "x" 
 assert.equal((await on(a1, "board_post", { from: "claude", to: "openrouter", text: "ghp_" + "a1".repeat(18) })).isError, true);
 assert.equal((await on(autoCore({ TRI_BRAIN_PRIVATE: "true" }), "board_post", { from: "claude", to: "antigravity-agent", text: "x" })).isError, true);
 assert.equal(auto.length, count + 1);
+// waiting_for: only recent, unanswered messages to that agent, each with its id
+auto.length = 0;
+const now = Date.now();
+auto.push({ at: now - 48 * 3600e3, from: "claude", to: "antigravity", text: "dropped long ago" }, { at: now - 5000, from: "claude", to: "antigravity", text: "first" },
+  { at: now - 4000, from: "claude", to: "antigravity", text: "second" }, { at: now - 3000, from: "antigravity", to: "claude", re: now - 5000, text: "first done, part 1" },
+  { at: now - 2500, from: "antigravity", to: "claude", re: now - 5000, text: "first done, part 2" }, { at: now - 2000, from: "openrouter", to: "antigravity", re: 1, text: "an answer, not a task" });
+const waits = async (who) => (await on(a1, "board_read", { waiting_for: who })).content[0].text;
+assert.equal(await waits("antigravity"), `id: ${now - 4000}\nfrom: claude\nsecond`);
+assert.match((await on(a1, "board_read", { limit: 10 })).content[0].text, /part 1[\s\S]*part 2/);
+await on(a1, "board_post", { from: "antigravity", to: "claude", reply_to: now - 4000, text: "second done" });
+assert.equal(auto.at(-1).re, now - 4000);
+assert.equal(await waits("antigravity"), "Nothing is waiting for antigravity.");
+assert.equal((await on(a1, "board_read", { waiting_for: "openrouter" })).isError, true);
 globalThis.fetch = realFetch;
 // board viewer: needs a board; page is private, nonce-locked, and its data comes from the board
 const view = (q, extras) => worker.fetch(new Request(`https://w.example/mcp/${TOKEN}?${q}`), { ...env, RATE_LIMIT_PER_MINUTE: "1000" }, extras);

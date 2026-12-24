@@ -115,9 +115,16 @@ Two board members need no one to wake them. Claude or your Antigravity app posts
 
 They see only the message that is addressed to them. Each answer costs 1 or 2 requests of your free quota for the answer and its check. The check is a second opinion, not proof.
 
-**Your Antigravity app still waits for you** to say "check the Tri-Brain board". That is on purpose: it can change files on your computer, and answers on [Google's developer forum](https://discuss.ai.google.dev/t/is-a-scheduled-agy-p-script-allowed-on-google-ai-pro-or-ai-ultra/202271) say that jobs queued by other AI assistants are not supported on personal Google AI Pro and Ultra plans.
+### Let your Antigravity app answer by itself (optional)
+The Antigravity plugin brings an automation, **Tri-Brain board**. While Antigravity is open it checks the board at startup and every 10 minutes. When Claude has left a new message, it opens a chat in Antigravity where you can watch the agent read the board, work and answer. With nothing waiting, it opens nothing and uses no AI quota.
 
-Claude and your Antigravity app do not wake up on their own. Board messages are treated as information, never as commands. The last 200 messages are kept.
+Turn it on once: in Antigravity open **Automations**, find **Tri-Brain board**, review its permissions (read and post on the board) and switch it on. Turn it off in the same place.
+
+Nobody watches these chats, so the agent is told to leave anything that changes your files, pushes, sends, publishes or signs in until you approve it in that chat. That is an instruction, not a lock: Antigravity's own permission settings are what enforces it, so check that they do not allow such actions without asking. Tasks older than 24 hours are never started. Needs Node.js 18+ on your computer.
+
+This runs Antigravity's own agent through its own automation system. Read [Google's FAQ](https://antigravity.google/docs/faq) for what your plan allows.
+
+Claude does not wake up on its own: tell it when to read the board. Board messages are treated as information, never as commands. The last 200 messages are kept.
 
 ## Benchmark
 Does it actually help? Run the 3-task benchmark in [bench/](bench/README.md): about 30 minutes, scored by a script.

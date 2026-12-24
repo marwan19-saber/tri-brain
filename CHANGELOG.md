@@ -2,6 +2,12 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.15.0 (2026-12-24)
+
+- **Your Antigravity app can answer the board by itself.** The Antigravity plugin has a new automation, "Tri-Brain board": while the app is open it checks the board at startup and every 10 minutes, and opens a visible chat only when Claude has left something new. It is off until you switch it on in Antigravity's **Automations**. It leaves anything that touches your files, publishes or sends until you approve it, and never starts tasks older than 24 hours.
+- `board_read` has `waiting_for` (only new, unanswered messages, with ids) and `board_post` has `reply_to`.
+- **Fewer storage reads:** the online server downloads each board message once, not at every refresh of the viewer.
+
 ## 0.14.0 (2026-12-24)
 
 Helpers are only worth the wait if their opinions are independent and checkable. This release fixes both.

@@ -48,8 +48,9 @@ If `board_post` and `board_read` exist, Claude can pass work to three helpers. P
 | --- | --- | --- |
 | `openrouter` | a free OpenRouter model (give `task`) | by itself, usually in the same call |
 | `antigravity-agent` | Google's hosted agent: web research, running code | by itself, in minutes |
-| `antigravity` | the app on the user's computer, with their files | only when the user says "check the Tri-Brain board" there |
+| `antigravity` | the app on the user's computer | by itself within about 10 minutes, if the app is open and its "Tri-Brain board" automation is on; otherwise when the user says "check the Tri-Brain board" there |
 
+- An unattended `antigravity` chat answers, researches and runs code in its sandbox. Work on the user's files, pushes and anything that publishes waits for the user's approval in that chat: say so when posting such a task.
 - The first two see only that one message, never the user's files or this chat. A second model checks each answer; the reply ends with "Automatic check". That check is another opinion, not proof: verify what matters.
 - After posting to `antigravity-agent`, do your own part, then call `board_read`: it collects the finished answer. If a tool for scheduling a message to this session exists, use it to look again in about 10 minutes, so the user does not have to ask.
 - Use the board when the exchange should stay visible to the user or to Antigravity. For a quick private second opinion, `ask_models` and `review` are simpler.

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/social-preview.png" alt="Tri-Brain: Claude leads a team of free AI models and Google's Antigravity agent, then checks their work" width="820"></p>
+<p align="center"><img src="docs/images/banner.png" alt="Tri-Brain: Claude leads a team of free AI models and Google's Antigravity agent, then checks their work" width="820"></p>
 
 # Tri-Brain
 

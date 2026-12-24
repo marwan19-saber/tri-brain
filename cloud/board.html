@@ -39,7 +39,7 @@
 
   #stage { grid-area: 2 / 2 / 4 / 3; position: relative; min-width: 0; min-height: 0; }
   #scene { position: absolute; left: -70px; top: -70px; width: calc(100% + 140px); height: calc(100% + 140px); touch-action: pan-y; cursor: grab; } #scene.held { cursor: grabbing; }
-  #state { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); width: min(76%, 560px); text-align: center; z-index: 2; pointer-events: none; } #state button { pointer-events: auto; margin-top: 7px; padding: 4px 13px; }
+  #state { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); width: min(76%, 560px); text-align: center; z-index: 2; pointer-events: none; } #state { display: grid; justify-items: center; } #state button { pointer-events: auto; margin-top: 6px; padding: 3px 14px; background: #0d2a57; border-color: var(--lime); }
   #say { margin: 0; font: 400 clamp(1.1rem, 1.55vw, 1.6rem)/1.25 var(--wide); letter-spacing: -0.02em; text-shadow: 0 0 26px rgba(46, 168, 255, 0.75); } #say.on .b { color: var(--cyan); } #say.bad .b { color: var(--bad); }
   #sub { margin: 3px 0 0; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .post { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 4px; white-space: nowrap; will-change: transform; border-radius: 12px; z-index: 1; text-align: center; }
@@ -206,7 +206,7 @@
   const NAMES = { user: "You", claude: "Claude", antigravity: "Antigravity app", "antigravity-agent": "Antigravity agent", openrouter: "OpenRouter", all: "Everyone" };
   const HINTS = {
     openrouter: "A free model answers in a minute or two, and a second model checks it. It sees only this message.",
-    "antigravity-agent": "Google's hosted agent researches the web and runs code in its own sandbox. Usually 5 to 10 minutes.",
+    "antigravity-agent": "Google's hosted agent researches the web and runs code in its own sandbox. Usually 1 to 10 minutes.",
     antigravity: "The app on your computer opens a chat within 10 minutes while it is running. It asks you before it changes files.",
     claude: "Claude sees this the next time you ask it to check the board.",
   };
@@ -291,7 +291,7 @@
       const box = $("stage").getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
       if (!box.width) return;
       W = box.width; H = box.height; cv.width = (W + 2 * EDGE) * dpr; cv.height = (H + 2 * EDGE) * dpr; g.setTransform(dpr, 0, 0, dpr, EDGE * dpr, EDGE * dpr);
-      R = Math.min(W * 0.2, (H - 150) * 0.345); cx = W / 2; cy = 66 + (H - 150) * 0.41;
+      R = Math.min(W * 0.2, (H - 150) * 0.345); cx = W / 2; cy = 66 + (H - 150) * 0.41 + ($("act").hidden ? 0 : 14);
       if (calm) frame(0);
     }
     function turn(x, y, z, yaw, pitch) {
@@ -393,7 +393,7 @@
     cv.addEventListener("pointerup", free); cv.addEventListener("pointercancel", free);
     new ResizeObserver(fit).observe($("stage")); fit();
     if (!calm) requestAnimationFrame(tick);
-    return { carry, burst(who) { const n = node(who); if (n) { hit(n, 1.5); setTimeout(() => hit(n, 1), 260); } }, busy(list) { busy = list; for (const n of nodes) n.b.classList.toggle("busy", list.includes(n.who)); if (calm) { energy = list.length ? 1 : 0; frame(0); } } };
+    return { fit, carry, burst(who) { const n = node(who); if (n) { hit(n, 1.5); setTimeout(() => hit(n, 1), 260); } }, busy(list) { busy = list; for (const n of nodes) n.b.classList.toggle("busy", list.includes(n.who)); if (calm) { energy = list.length ? 1 : 0; frame(0); } } };
   })();
 
   // ---------- the headline is the status ----------
@@ -410,7 +410,7 @@
     const say = $("say");
     if (say.textContent !== a + " " + b) { say.replaceChildren(el("span", "a", a), " ", el("span", "b", b)); if (!calm) say.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 350, easing: "ease-out" }); }
     say.className = mood; if ($("sub").textContent !== sub) $("sub").textContent = sub;
-    $("act").hidden = !action;
+    if ($("act").hidden === Boolean(action)) { $("act").hidden = !action; scene.fit(); } // the brain makes room for the button
   }
 
   // ---------- text ----------
@@ -457,7 +457,7 @@
   const SHOW = { all: () => true, open: (t) => ["waiting", "working"].includes(t.status), failed: (t) => ["failed", "old"].includes(t.status), done: (t) => ["answered", "note"].includes(t.status) };
   let shown = "all";
   // The first lines of an answer, without markup; the automatic check has its own place in the opened task.
-  const gist = (text) => text.split(/\n\n?(?=Answered by |Automatic check)/)[0].replace(/```[^\n]*\n?/g, "").replace(/[*`#]/g, "").trim().slice(0, 420);
+  const gist = (text) => text.split(/\n\n?(?=Answered by |Automatic check)/)[0].split(/^```[^\n]*$/m).map((part, i) => (i % 2 ? part : part.replace(/\*\*(?=\S)([^*\n]+)\*\*/g, "$1").replace(/^#+ |`/gm, ""))).join("").trim().slice(0, 420); // code stays as it is
   function drawBelt() {
     const q = $("q").value.trim().toLowerCase(), belt = $("belt"), fresh = (t) => t.last > read && t.replies.length > 0;
     for (const b of document.querySelectorAll("[data-show]")) { b.setAttribute("aria-pressed", String(b.dataset.show === shown)); b.querySelector("span").textContent = threads.filter(SHOW[b.dataset.show]).length || ""; }
@@ -708,7 +708,7 @@
 
     const month = (d.counts?.utc || "").slice(0, 7), used = { write: 0, read: 0 };
     for (const day of Object.keys(days)) if (month && day.startsWith(month)) for (const x of on(day, "storage")) used[x.model] += x.ok;
-    const meter = (name, n, limit) => el("div", "meter svc-like", el("div", "", el("b", "", name), el("span", "", count(n) + " of " + count(limit))), bar({ left: Math.min(1, n / limit) }));
+    const meter = (name, n, limit) => el("div", "meter svc-like", el("div", "", el("b", "", name), el("span", "", count(n) + " of " + count(limit))), bar({ left: Math.min(1, n / limit), c: n > limit * 0.8 ? "var(--warn)" : "var(--lime)" }));
     const store = tile("storeT", "Board storage this month", meter("Writes and listings", used.write, 2000), meter("Reads", used.read, 10000), foot("Free limits of Vercel. Past them the board closes for 30 days. " + since)); store.style.setProperty("--c", used.write > 1600 ? "var(--warn)" : "var(--lime)");
     tiles.push(store);
 

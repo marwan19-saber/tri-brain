@@ -2,6 +2,14 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.20.1 (2026-12-24)
+
+Found while testing on a live board:
+
+- **Fixed:** task cards dropped `*` and `#` from code, so `i**2` read as `i2`. Opened tasks were always right.
+- **Fixed:** the storage bars in Details were red when almost nothing was used.
+- **Fixed:** the "Open the answer" button lay over the brain and was hard to read.
+
 ## 0.20.0 (2026-12-24)
 
 - **The board is a control room in dark blue neon.** The brain stands on a platform of light, wired to your four services; a wire crackles in orange while that service works. Each service has a dial with what is left, a mark for even use, and all its limits. Below: answers per day, tasks with their answers, and how each model does. Totals run along the top.

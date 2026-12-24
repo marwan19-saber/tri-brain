@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.20.2 (2026-12-24)
+
+- **Fixed:** since 0.20.1 a long task title pushed the headline over the right-hand panel.
+
 ## 0.20.1 (2026-12-24)
 
 Found while testing on a live board:

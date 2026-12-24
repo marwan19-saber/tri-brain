@@ -39,7 +39,7 @@
 
   #stage { grid-area: 2 / 2 / 4 / 3; position: relative; min-width: 0; min-height: 0; }
   #scene { position: absolute; left: -70px; top: -70px; width: calc(100% + 140px); height: calc(100% + 140px); touch-action: pan-y; cursor: grab; } #scene.held { cursor: grabbing; }
-  #state { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); width: min(76%, 560px); text-align: center; z-index: 2; pointer-events: none; } #state { display: grid; justify-items: center; } #state button { pointer-events: auto; margin-top: 6px; padding: 3px 14px; background: #0d2a57; border-color: var(--lime); }
+  #state { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); width: min(76%, 560px); text-align: center; z-index: 2; pointer-events: none; } #state { display: grid; grid-template-columns: minmax(0, 1fr); } #state button { justify-self: center; } #state button { pointer-events: auto; margin-top: 6px; padding: 3px 14px; background: #0d2a57; border-color: var(--lime); }
   #say { margin: 0; font: 400 clamp(1.1rem, 1.55vw, 1.6rem)/1.25 var(--wide); letter-spacing: -0.02em; text-shadow: 0 0 26px rgba(46, 168, 255, 0.75); } #say.on .b { color: var(--cyan); } #say.bad .b { color: var(--bad); }
   #sub { margin: 3px 0 0; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .post { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 4px; white-space: nowrap; will-change: transform; border-radius: 12px; z-index: 1; text-align: center; }

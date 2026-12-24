@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/social-preview.png" alt="Tri-Brain: Claude leads a team of free AI models and Google's Antigravity agent" width="820"></p>
+<p align="center"><img src="docs/images/social-preview.png" alt="Tri-Brain: Claude leads a team of free AI models and Google's Antigravity agent, then checks their work" width="820"></p>
 
 # Tri-Brain
 
@@ -14,7 +14,8 @@
 - **Second opinions from free models.** Tri-Brain picks 2 or 3 available models from different companies to fit the task, from a live list (Google Gemini plus the free chat models on OpenRouter). Claude judges their answers and builds the result itself.
 - **Reviews you can check.** Models hunt for mistakes in your code, draft or plan, and must quote the exact place. Invented quotes are dropped automatically.
 - **A second team: Google's Antigravity agent.** Claude can hand a self-contained part of a task to Antigravity, which researches and runs code in Google's sandbox, then Claude reviews what comes back.
-- **Claude and your Antigravity app as a team.** A shared board lets Claude post a brief, your Antigravity app do its part in your project and post back, and Claude review it. Watch it live on a board viewer.
+- **Claude and your Antigravity app as a team.** A shared board lets Claude post a brief, your Antigravity app do its part in your project and post back, and Claude review it.
+- **A live board you can use yourself.** Type a task, choose who gets it and read the checked answer. It also shows what is left of your Claude, Antigravity, OpenRouter and Gemini limits (needs your own free server).
 - **Works where you work:** Claude Code, the Claude web, desktop and mobile chat (through your own free server), and Google Antigravity.
 
 <p align="center"><img src="docs/images/board.png" alt="The Tri-Brain board: a brain of light points on a glowing platform, wired to four services, with dials for their limits, a chart, tasks and models around it" width="820"></p>
@@ -106,7 +107,7 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 2. In Antigravity, say "check the Tri-Brain board". It does its part in your project and posts the result.
 3. Back in Claude, say "Antigravity replied". Claude reads the board and reviews the work.
 
-**The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). In the middle a brain of light points, which you can turn with the mouse, is wired to your four services. Every message runs along a wire, and the wire crackles while a helper works. The headline tells you what is going on. Click a task card to open it, or click one of the services to hand it a task. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
+**The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). In the middle a brain of light points, which you can turn with the mouse, is wired to your four services. Every message runs along a wire, and the wire crackles while a helper works. The headline tells you what is going on. Type a task in the box under the brain, choose OpenRouter, the Antigravity agent, the Antigravity app or Claude, and press Send. Click a task card to open it, or click one of the services to hand it a task. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
 
 **Limits.** The board shows what is left of every limit on one scale: OpenRouter (as OpenRouter reports it), Gemini (counted by your server), Antigravity (reported by the board helper through Google's `agy usage --json`; install the Antigravity CLI once) and Claude (reported by the same helper through Claude Code's `/usage`, which uses no tokens; or type the percentages in). **Details** adds answers per day, storage and how each model does.
 

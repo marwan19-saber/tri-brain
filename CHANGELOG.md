@@ -2,6 +2,15 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.18.0 (2026-12-24)
+
+- **Usage page** on the board (Usage button, or the U key): free OpenRouter requests left and when they come back, Gemini requests per model, Antigravity tasks, money spent, answers per day, how each model does, and the board's storage. OpenRouter reports its own numbers; the others are counted by your server from this version on.
+- **Fixed: the board could use up Vercel's free storage.** Every refresh listed the store, and past 2,000 writes and listings a month Vercel closes a free store for 30 days. Reads now come from Vercel's Runtime Cache, and the store is listed only after a new message or once an hour.
+- **The headline takes tasks:** type one, choose who gets it, press Enter.
+- **Tasks redesigned:** the one that matters now is large and lit, older ones fade. Messages sent in parts are one task, and reports from the Antigravity app are no longer shown as waiting.
+
+If you run your own online server, redeploy it. The Antigravity plugin's `watch.mjs` changed too: without the update its side pane shows no usage numbers.
+
 ## 0.17.1 (2026-12-24)
 
 - **Fixed:** the board's New task button (and the N key) did nothing.

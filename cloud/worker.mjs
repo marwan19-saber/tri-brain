@@ -41,9 +41,9 @@ async function boardView(request, view, board) {
       return reply({ error: e.message }, 400);
     }
   }
-  if (view === "data") {
+  if (view === "data" || view === "usage") {
     try {
-      return reply(await board.data(50));
+      return reply(await (view === "data" ? board.data(50) : board.usage()));
     } catch (e) {
       return new Response(`The board storage did not answer: ${e.message}`, { status: 502, headers: PRIVATE });
     }

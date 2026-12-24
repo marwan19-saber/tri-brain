@@ -2,7 +2,7 @@
 // stdio server (index.mjs) and the private online server (cloud/worker.mjs).
 // Uses only fetch, so it runs in Node 18+ (Claude Code locally, Vercel online).
 
-export function createCore(env = {}, { version = "dev", board = null, background = () => {} } = {}) {
+export function createCore(env = {}, { version = "dev", board = null, usage = null, background = () => {} } = {}) {
   const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]; // newest first
   const VERSION = version; // the caller passes the plugin version, so it never drifts from plugin.json
   // Each request may take up to REQUEST_TIMEOUT_MS; one model's answer (including its fallbacks)
@@ -201,13 +201,37 @@ export function createCore(env = {}, { version = "dev", board = null, background
     }), ...waiting].join("\n\n");
   }
 
-  let quota = { at: 0, text: "" };
-  async function boardData(limit) {
-    if (cfg.openrouterKey && Date.now() - quota.at > 5 * 60 * 1000) {
-      quota = { at: Date.now(), text: quota.text };
-      quota.text = await openRouterKeyInfo(Date.now() + 5000).then(quotaText, () => "");
+  let account = { at: 0, info: null, error: "" }; // what OpenRouter says about the key, kept for a moment
+  async function openRouterAccount(maxAge) {
+    if (cfg.openrouterKey && Date.now() - account.at > maxAge) {
+      account = { ...account, at: Date.now() };
+      await openRouterKeyInfo(Date.now() + 5000).then((info) => { account = { at: Date.now(), info, error: "" }; }, (e) => { account.error = e.message; });
     }
-    return { messages: (await boardMessages(limit)).map(({ at, from, to, text, re }) => ({ at, from, to, text, re })), quota: quota.text };
+    return account;
+  }
+  async function boardData(limit) {
+    const { info } = await openRouterAccount(5 * 60 * 1000);
+    return { messages: (await boardMessages(limit)).map(({ at, from, to, text, re }) => ({ at, from, to, text, re })), quota: quotaText(info) };
+  }
+
+  // Everything the usage page shows. OpenRouter reports its own numbers; Google has no such call, so those are counted here.
+  async function boardUsage() {
+    const [{ info, error }, counts] = await Promise.all([openRouterAccount(45 * 1000), usage ? usage.read().catch(() => null) : null, refreshGemini()]);
+    const q = info?.free_model_daily_requests, now = new Date();
+    const number = (v) => (typeof v === "number" ? v : null);
+    return {
+      at: now.getTime(),
+      private: cfg.private,
+      openrouter: {
+        ready: Boolean(cfg.openrouterKey), error,
+        used: number(q?.used), limit: number(q?.limit), left: number(q?.remaining) ?? (q ? number(q.limit - q.used) : null),
+        spent: number(info?.usage), spendLimit: number(info?.limit),
+        resetsAt: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+      },
+      gemini: { ready: geminiReady(), models: geminiModels.map((m) => ({ id: m.id, limit: m.id.endsWith("-lite") ? 500 : 20 })), resetsAt: pacificMidnight() },
+      resting: [...busyUntil].filter(([, until]) => until > Date.now()).map(([model, until]) => ({ model, until })),
+      counts,
+    };
   }
 
   // ---------- automatic board answers ----------
@@ -296,13 +320,15 @@ export function createCore(env = {}, { version = "dev", board = null, background
   const isBusy = (model) => (busyUntil.get(base(model)) || 0) > Date.now();
   let openRouterDownUntil = 0; // the account's own free limit (per minute or per day) is used up
 
+  function pacificMidnight() {
+    const [h, m, sec] = new Date().toLocaleTimeString("en-GB", { timeZone: "America/Los_Angeles" }).split(":").map(Number);
+    return Date.now() + (86400 - (h * 3600 + m * 60 + sec)) * 1000;
+  }
+
   // Google's per-day quota comes back at midnight Pacific time; its per-minute quota says how long to wait.
   function geminiBusyUntil(e) {
     const details = e.data?.error?.details || [];
-    if (e.status === 429 && /PerDay/i.test(JSON.stringify(details))) {
-      const [h, m, sec] = new Date().toLocaleTimeString("en-GB", { timeZone: "America/Los_Angeles" }).split(":").map(Number);
-      return Date.now() + (86400 - (h * 3600 + m * 60 + sec)) * 1000;
-    }
+    if (e.status === 429 && /PerDay/i.test(JSON.stringify(details))) return pacificMidnight();
     const delay = parseFloat(details.find((d) => d.retryDelay)?.retryDelay);
     return Date.now() + (e.status === 429 && delay > 0 ? delay * 1000 : COOLDOWN_MS);
   }
@@ -517,6 +543,19 @@ export function createCore(env = {}, { version = "dev", board = null, background
     throw new Error(`"${model}" is not a free model ID. Use one exactly as list_models shows it, or give 'task' instead.`);
   }
 
+  // Counts each request for the usage page (only a server with storage keeps counts).
+  async function counted(who, model, run) {
+    const from = Date.now();
+    try {
+      const r = await run();
+      usage?.count(who, base(r.model || model), true, Date.now() - from);
+      return r;
+    } catch (e) {
+      usage?.count(who, base(model), false, Date.now() - from);
+      throw e;
+    }
+  }
+
   async function callGemini(model, prompt, deadline) {
     const data = await postJsonRetry(`${cfg.geminiBase}/models/${encodeURIComponent(model)}:generateContent`, { "x-goog-api-key": cfg.geminiKey }, {
       systemInstruction: { parts: [{ text: SYSTEM }] },
@@ -562,7 +601,7 @@ export function createCore(env = {}, { version = "dev", board = null, background
       if (m !== own && round.claimed.has(m)) continue; // another question in this round is using it
       claim(round, m);
       try {
-        return await callGemini(m, prompt, deadline);
+        return await counted("gemini", m, () => callGemini(m, prompt, deadline));
       } catch (e) {
         lastErr = e;
         if (!RETRY_STATUS.has(e.status)) throw e; // bad key, blocked prompt: another model would not help
@@ -586,7 +625,7 @@ export function createCore(env = {}, { version = "dev", board = null, background
     }
     chain.forEach((m) => { if (m !== "openrouter/free") claim(round, m); });
     try {
-      const r = await callOpenRouter(chain, prompt, deadline);
+      const r = await counted("openrouter", chain[0], () => callOpenRouter(chain, prompt, deadline));
       const at = chain.findIndex((m) => sameModel(m, r.model));
       chain.slice(0, Math.max(at, 0)).forEach((m) => markBusy(m)); // the ones OpenRouter had to skip
       return r;
@@ -782,12 +821,12 @@ export function createCore(env = {}, { version = "dev", board = null, background
 
   async function startAntigravity(prompt, deadline = Date.now() + REQUEST_TIMEOUT_MS) {
     antigravityAllowed();
-    return requestJson("POST", `${cfg.geminiBase}/interactions`, AG_HEADERS, {
+    return counted("antigravity", AG_AGENT, () => requestJson("POST", `${cfg.geminiBase}/interactions`, AG_HEADERS, {
       agent: AG_AGENT,
       input: `${SYSTEM}\n\n${prompt}`,
       environment: "remote",
       background: true,
-    }, deadline);
+    }, deadline).then((it) => ({ ...it, model: AG_AGENT })));
   }
 
   function antigravityAllowed() {
@@ -948,5 +987,5 @@ export function createCore(env = {}, { version = "dev", board = null, background
     }
   }
 
-  return { handleMessage, TOOLS, VERSION, board: board ? { data: boardData, post: (args) => boardPost(args, true) } : null };
+  return { handleMessage, TOOLS, VERSION, board: board ? { data: boardData, usage: boardUsage, post: (args) => boardPost(args, true) } : null };
 }

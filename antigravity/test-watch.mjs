@@ -42,6 +42,8 @@ const first = await pane("?token=pane-token");
 assert.equal(await first.text(), "PAGE");
 assert.doesNotMatch(JSON.stringify([...first.headers]), /secret-link/);
 assert.equal((await pane("?board=data")).status, 401);
+assert.equal((await pane("?board=usage")).status, 401);
+assert.equal((await pane("?board=usage", { headers: key })).status, 200);
 assert.equal((await pane("?board=post", { method: "POST", body: "{}" })).status, 401);
 assert.deepEqual(await (await pane("?board=data", { headers: key })).json(), { messages: [] });
 assert.equal((await pane("?board=post", { method: "POST", body: '{"to":"claude"}', headers: key })).status, 200);

@@ -66,7 +66,7 @@ function servePane() {
     const view = new URL(req.url, "http://localhost").searchParams.get("board");
     const send = (status, type, body) => res.writeHead(status, { "content-type": type, "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" }).end(body);
     // Only the page itself is open; reading and posting need the token that Antigravity gives the pane.
-    const wants = req.method === "POST" && view === "post" ? "post" : req.method === "GET" && view === "data" ? "data" : req.method === "GET" && !view ? "" : null;
+    const wants = req.method === "POST" && view === "post" ? "post" : req.method === "GET" && ["data", "usage"].includes(view) ? view : req.method === "GET" && !view ? "" : null;
     if (wants === null) return send(404, "text/plain", "Not found");
     if (wants && (!token || req.headers["x-sidecar-token"] !== token)) return send(401, "application/json", '{"error":"Open the board from Antigravity."}');
     try {

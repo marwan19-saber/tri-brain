@@ -5,6 +5,7 @@ const mock = createServer((req, res) => {
   let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
     res.setHeader("content-type", "application/json");
     if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "x/coder:free", name: "Coder", context_length: 1000, pricing: { prompt: "0", completion: "0" } }] }));
+    if (req.url.endsWith("/key")) return res.end(JSON.stringify({ data: { label: "secret-label", usage: 0.5, limit: 1, free_model_daily_requests: { used: 9, limit: 50, remaining: 41 } } }));
     if (req.url.includes(":generateContent")) return res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Canberra" }] } }] }));
     res.end(JSON.stringify({ model: "x/coder:free", choices: [{ message: { content: "Canberra" } }] }));
   });
@@ -149,5 +150,55 @@ assert.equal((await send({ to: "nobody", text: "x" })).status, 400);
 assert.match((await (await send({ to: "openrouter", text: "ghp_" + "a1".repeat(18) })).json()).error, /^Not sent/);
 assert.equal(kept.length, n);
 assert.equal((await site.fetch(new Request("https://w.example/mcp/wrong?board"), envPage, extras)).status, 404);
+// usage page: the numbers OpenRouter reports, and the counts of the requests that passed through
+const seen = [], counting = { count: (...a) => seen.push(a.slice(0, 3)), read: async () => ({ since: 1, days: {}, utc: "2026-12-24", pacific: "2026-12-24" }) };
+const site2 = await fresh(3), withUsage = { ...extras, usage: counting };
+const usagePage = async () => (await site2.fetch(new Request(url("board=usage")), envPage, withUsage)).json();
+let numbers = await usagePage();
+assert.deepEqual([numbers.openrouter.used, numbers.openrouter.limit, numbers.openrouter.left, numbers.openrouter.spent], [9, 50, 41, 0.5]);
+assert.ok(numbers.openrouter.resetsAt > Date.now() && numbers.gemini.resetsAt > Date.now() && numbers.gemini.resetsAt - Date.now() <= 864e5);
+assert.doesNotMatch(JSON.stringify(numbers), /secret-label/, "the key's label can hold a part of the key");
+await site2.fetch(new Request(url(""), { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask_models", arguments: { models: ["gemini-3.5-flash-lite", "x/coder:free"], prompt: "capital?" } } }) }), envPage, withUsage);
+assert.deepEqual(seen.sort(), [["gemini", "gemini-3.5-flash-lite", true], ["openrouter", "x/coder", true]]);
+
+// board storage: reads come from the cache, a new message is seen at once, and counts survive a lost cache
+const { vercelBoard, vercelUsage } = await import("./board-vercel.mjs");
+const files = new Map(), calls = { put: 0, list: 0, get: 0 };
+let broken = false;
+const blob = {
+  put: async (name, body, o) => { calls.put++; files.set(o.addRandomSuffix ? `${name}-${calls.put}` : name, body); },
+  list: async ({ prefix }) => { calls.list++; await wait(5); return { blobs: [...files.keys()].filter((k) => k.startsWith(prefix)).map((k) => ({ pathname: k, url: k })) }; },
+  get: async (name) => { calls.get++; if (broken) throw new Error("storage is down"); return files.has(name) ? { stream: new Response(files.get(name)).body } : null; },
+  del: async (names) => names.forEach((k) => files.delete(k)),
+};
+const memory = () => { const m = new Map(); return { get: async (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), set: async (k, v) => void m.set(k, JSON.stringify(v)) }; };
+const envBlob = { BLOB_READ_WRITE_TOKEN: "t" }, shared = memory();
+const meter = vercelUsage(envBlob, { blob, cache: shared }), store = vercelBoard(envBlob, meter, { blob, cache: shared }), other = vercelBoard(envBlob, meter, { blob, cache: shared });
+assert.equal(vercelBoard({}, meter, { blob, cache: shared }), null);
+const say = (at, text) => ({ at, from: "claude", to: "antigravity", text });
+await store.post(say(1000, "one")); await store.post(say(2000, "two"));
+for (let i = 0; i < 20; i++) assert.deepEqual((await store.read(50)).map((m) => m.text), ["one", "two"]);
+assert.deepEqual([calls.list, calls.put], [1, 2], "twenty reads list the store once");
+assert.deepEqual((await store.read(1)).map((m) => m.text), ["two"]);
+await other.post(say(3000, "three")); // another server instance
+assert.equal((await store.read(50)).at(-1).text, "three");
+const [, during] = await Promise.all([store.post(say(4000, "four")), wait(0).then(() => other.read(50))]); // a list that overlaps a new message
+assert.ok(during.length >= 3);
+assert.equal((await other.read(50)).at(-1).text, "four", "an overlapping list is never kept as the current one");
+for (let i = 0; i < 205; i++) files.set(`board/0000-${String(i).padStart(3, "0")}`, JSON.stringify(say(i, "old")));
+await store.post(say(5000, "five")); assert.equal((await store.read(50)).length, 50);
+assert.equal([...files.keys()].filter((k) => k.startsWith("board/")).length, 200, "the oldest are deleted");
+meter.count("gemini", "g", true, 100); meter.count("gemini", "g", false, 9); await meter.flush();
+let state = await meter.read();
+assert.deepEqual(state.days[state.pacific]["gemini g"], [1, 1, 100]);
+assert.ok(state.days[state.utc]["storage write"][0] >= calls.list + calls.put - 1);
+const later = vercelUsage(envBlob, { blob, cache: memory() }); // the cache forgot: the copy in the store carries on
+later.count("gemini", "g", true, 50); state = await later.read();
+assert.ok(state.days[state.pacific]["gemini g"][0] >= 2);
+broken = true;
+const lost = vercelUsage(envBlob, { blob, cache: memory() }), copyBefore = files.get("usage/counts.json");
+lost.count("gemini", "g", true, 1); await lost.flush(); await assert.rejects(lost.read());
+assert.equal(files.get("usage/counts.json"), copyBefore, "a store that does not answer is never overwritten with empty counts");
+broken = false; assert.ok((await lost.read()).days, "and the waiting counts are added later");
 mock.close();
 console.log("all worker checks passed");

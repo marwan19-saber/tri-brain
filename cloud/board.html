@@ -15,7 +15,7 @@
     --wide: Krona, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
     --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
-    --deck: 226px;
+    --deck: 272px; --gut: clamp(18px, 4vw, 60px); --ink: #0a0f0e;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -44,9 +44,9 @@
   .hero > * { pointer-events: auto; }
   #say { margin: 0; font: 400 clamp(1.65rem, 3.7vw, 3.5rem)/1.2 var(--wide); letter-spacing: -0.025em; }
   #say span { display: block; width: fit-content; max-width: 100%; overflow-wrap: break-word; }
-  #say .a { color: var(--lime); }
-  #say .b { background: linear-gradient(90deg, var(--white) 25%, #6d7675); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  #say.bad .a { color: var(--bad); }
+    #say .a { background: linear-gradient(90deg, var(--white) 30%, #7d8785); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #say .b { color: var(--lime); }
+  #say.bad .b { color: var(--bad); }
   #sub { color: var(--quiet); font-size: 1.02rem; margin: 20px 0 22px; max-width: 46ch; min-height: 1.6em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
   .post { position: absolute; left: 0; top: 0; text-align: left; display: flex; align-items: center; gap: 11px; background: none; border: 0; padding: 6px; white-space: nowrap; will-change: transform; border-radius: 12px; z-index: 1; }
@@ -54,25 +54,56 @@
   .post b { display: block; font-weight: 600; line-height: 1.25; } .post small { display: block; color: var(--quiet); line-height: 1.3; font-size: 0.83rem; }
   .post:hover i, .post:focus-visible i, .post.busy i { background: var(--lime); color: var(--black); } .post.busy i { box-shadow: 0 0 30px rgba(185, 255, 8, 0.55); }
 
-  /* tasks */
-  #line { position: fixed; inset: auto 0 0; height: var(--deck); z-index: 2; background: linear-gradient(transparent, rgba(6, 9, 10, 0.92) 24%); }
-  .tools { display: flex; gap: 9px; align-items: center; padding: 0 clamp(18px, 4vw, 60px) 12px; }
-  .tools h2 { font: 400 0.92rem/1 var(--wide); margin: 0 auto 0 0; }
-  .tools input { width: 190px; } .tools input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
-  #belt { list-style: none; margin: 0; padding: 8px clamp(18px, 4vw, 60px) 24px; height: calc(100% - 52px); display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; perspective: 900px;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3%, #000 94%, transparent); }
+  /* hand over a task right in the headline */
+  #quick { max-width: 600px; margin-top: 4px; }
+  #quick .field { display: flex; align-items: flex-end; gap: 8px; padding: 7px; border: 1px solid var(--edge); border-radius: 16px; background: rgba(13, 18, 19, 0.88); transition: border-color 0.15s, box-shadow 0.15s; }
+  #quick .field:focus-within { border-color: var(--lime); box-shadow: 0 0 0 4px rgba(185, 255, 8, 0.13); }
+  #quick textarea { resize: none; flex: 1; min-width: 0; min-height: 44px; max-height: 128px; background: none; border: 0; outline: 0; padding: 9px 12px; font-size: 1.05rem; }
+  #quick .btn { padding-block: 9px; } #quick fieldset { margin: 13px 0 0; }
+
+  /* tasks: the one that matters now is large and lit, the others fade with age */
+  #line { position: fixed; inset: auto 0 0; height: var(--deck); z-index: 2; background: linear-gradient(transparent, rgba(6, 9, 10, 0.94) 22%); }
+  .tools { display: flex; gap: 7px; align-items: center; padding: 0 var(--gut) 10px; }
+  .tools input { width: 200px; margin-left: auto; } .tools input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
+  .tab { background: none; border: 0; border-radius: 99px; padding: 7px 15px; color: var(--quiet); } .tab:hover { color: var(--white); } .tab[aria-pressed="true"] { background: var(--white); color: var(--ink); font-weight: 600; } .tab span { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+  #belt { list-style: none; margin: 0; padding: 4px var(--gut) 24px; height: calc(100% - 50px); display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-columns: 146px; gap: 9px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; }
   #belt.held { cursor: grabbing; } #belt.held .task { pointer-events: none; }
-  .task { --rx: 0deg; --ry: 0deg; position: relative; display: flex; flex-direction: column; width: 272px; height: 100%; text-align: left; border: 1px solid var(--edge); border-radius: 14px; padding: 14px 18px 13px; overflow: hidden; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.18s ease-out, border-color 0.2s;
-    background: radial-gradient(180px at var(--px, 50%) var(--py, -80px), rgba(255, 255, 255, 0.13), transparent), linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.025)), var(--coal); }
-  .task:hover { border-color: var(--quiet); }
-  .task .top { display: flex; justify-content: space-between; gap: 10px; font-size: 0.84rem; color: var(--quiet); } .task .top b { font-weight: 600; color: var(--lime); }
-  .task .what { margin: 7px 0 auto; font-weight: 600; line-height: 1.42; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-  .task .meta { color: var(--quiet); font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .task.answered .top b { color: var(--white); } .task.failed .top b, .task.old .top b { color: var(--bad); }
-  .task.hot { background: var(--lime); border-color: var(--lime); color: var(--black); } .task.hot * { color: inherit !important; }
-  .task.working::after { content: ""; position: absolute; left: 0; bottom: 0; width: 38%; height: 3px; background: currentColor; }
-  .task.drop { animation: drop 0.8s cubic-bezier(0.2, 0.9, 0.2, 1); }
+  #belt li { grid-column: span 2; min-width: 0; min-height: 0; } #belt li.lead { grid-area: 1 / 1 / 3 / span 3; } #belt li.none { grid-area: 1 / 1 / 3 / span 4; }
+  .task { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; text-align: left; border: 0; border-radius: 16px; padding: 11px 16px 10px; overflow: hidden; background: var(--tile); color: var(--on); transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.2, 1); --tile: #181f20; --on: #dfe5e2; }
+  .task:hover { transform: translateY(-3px); }
+  .task.today { --tile: #f1f5f0; --on: var(--ink); } .task.recent { --tile: #aab4b0; --on: var(--ink); } .task.week { --tile: #2f3938; --on: var(--white); }
+  .lead .task { --tile: var(--lime); --on: var(--ink); padding: 18px 22px 17px; }
+  .task .what { font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .lead .what { font: 400 1.12rem/1.42 var(--wide); letter-spacing: -0.01em; -webkit-line-clamp: 3; }
+  .task .meta { margin-top: auto; display: flex; gap: 8px; align-items: center; font-size: 0.84rem; white-space: nowrap; } .task .meta span { overflow: hidden; text-overflow: ellipsis; } .task .meta time { margin-left: auto; padding-left: 8px; }
+  .lead .meta { font-size: 0.94rem; } .lead .meta b { font-weight: 650; }
+  .mark { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; } .answered .mark, .note .mark { background: currentColor; } .failed .mark, .old .mark { border-radius: 2px; background: var(--bad); border-color: var(--bad); } .today.failed .mark, .recent.failed .mark, .today.old .mark, .recent.old .mark, .lead .failed .mark, .lead .old .mark { background: #b3200a; border-color: #b3200a; }
+  .task.working::after { content: ""; position: absolute; left: 0; bottom: 0; width: 38%; height: 5px; background: currentColor; }
+  .task.drop { animation: drop 0.7s cubic-bezier(0.2, 0.9, 0.2, 1); }
   .none { color: var(--quiet); padding: 14px 0; }
+
+  /* usage */
+  .views { display: flex; padding: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); margin-left: 6px; }
+  #usage { position: fixed; inset: 0; z-index: 2; overflow-y: auto; padding: 122px var(--gut) 48px; scrollbar-color: #48514f transparent; }
+  body.usage #stage, body.usage #line { display: none; } body.usage #quota { visibility: hidden; } body.usage header { background: linear-gradient(var(--black) 62%, transparent); }
+  #verdict { font: 400 clamp(1.5rem, 2.9vw, 2.7rem)/1.2 var(--wide); letter-spacing: -0.025em; margin: 0; } #verdict span { color: var(--lime); } #verdict.bad span { color: var(--bad); }
+  #fresh { color: var(--quiet); margin: 8px 0 24px; }
+  .mosaic { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 11px; max-width: 1560px; }
+  .tile { border-radius: 22px; padding: 22px 26px 24px; min-width: 0; background: #151b1c; display: flex; flex-direction: column; }
+  .tile h3 { font: 650 1rem/1.4 var(--sans); margin: 0; } .tile p { margin: 0; } .dim { opacity: 0.74; font-size: 0.92rem; } .tile .foot { margin-top: auto; padding-top: 16px; }
+  .tile .big { font: 400 clamp(2.6rem, 5.2vw, 5rem)/1 var(--wide); letter-spacing: -0.045em; margin: 18px 0 8px; } .tile .mid { font: 400 2.1rem/1 var(--wide); letter-spacing: -0.035em; margin: 16px 0 8px; }
+  .limeT { grid-column: span 5; grid-row: span 2; background: var(--lime); color: var(--ink); } .limeT.low { background: var(--bad); }
+  .whiteT { grid-column: span 4; grid-row: span 2; background: #f1f5f0; color: var(--ink); } .greyT { grid-column: span 3; background: #aab4b0; color: var(--ink); } .darkT { grid-column: span 3; background: #2f3938; }
+  .chartT { grid-column: span 7; } .storeT { grid-column: span 5; background: #232c2c; } .modelT { grid-column: span 7; } .workT { grid-column: span 5; background: #2f3938; }
+  .dots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 9px; max-width: 370px; margin-top: 22px; } .dots i { aspect-ratio: 1; border-radius: 50%; background: var(--ink); } .dots i.used { background: none; border: 2px solid rgba(10, 15, 14, 0.34); }
+  .meter { margin-top: 17px; } .meter div:first-child { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; } .meter b { font-weight: 600; overflow-wrap: anywhere; } .meter span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .track { height: 12px; border-radius: 4px; background: color-mix(in srgb, currentColor 17%, transparent); overflow: hidden; } .track i { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; background: currentColor; } .storeT .track i { background: var(--lime); } .track i.zero { min-width: 0; } .hot .track i { background: #d5310f; }
+  .plot { position: relative; height: 172px; margin: 22px 0 0 34px; border-bottom: 1px solid #4a5452; display: flex; } .plot > span { position: absolute; left: -34px; right: 0; border-top: 1px solid #293132; font-size: 0.78rem; color: var(--quiet); line-height: 1; } .plot > span em { position: absolute; top: -6px; font-style: normal; background: #151b1c; padding-right: 7px; }
+  .col { position: relative; flex: 1; background: none; border: 0; padding: 0; display: flex; align-items: flex-end; justify-content: center; } .col i { width: min(24px, 62%); background: var(--lime); border-radius: 4px 4px 0 0; } .col:hover i, .col:focus-visible i { background: var(--white); } .col small { position: absolute; top: 100%; margin-top: 7px; color: var(--quiet); font-size: 0.78rem; white-space: nowrap; }
+  #tip { margin-top: 34px; min-height: 1.6em; color: var(--quiet); font-size: 0.92rem; }
+  .tile table { width: 100%; border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; } .tile th { text-align: left; font-weight: 400; color: var(--quiet); font-size: 0.86rem; padding: 6px 10px 6px 0; } .tile td { border-top: 1px solid #293132; padding: 9px 10px 9px 0; overflow-wrap: anywhere; } .tile td:not(:first-child), .tile th:not(:first-child) { text-align: right; white-space: nowrap; }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--quiet); width: fit-content; } summary:hover { color: var(--white); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
   /* an opened task */
   dialog { border: 1px solid var(--edge); padding: 0; color: inherit; background: var(--coal); width: min(820px, 100vw - 32px); max-width: none; height: min(88dvh, 920px); max-height: none; border-radius: 18px; overflow: hidden; }
@@ -100,28 +131,34 @@
   .who { border: 1px solid var(--edge); border-radius: 9px; padding: 5px 13px; cursor: pointer; font-size: 0.93rem; } .who:hover { border-color: var(--quiet); }
   .who input { position: absolute; opacity: 0; pointer-events: none; } .who:has(input:checked) { background: var(--lime); border-color: var(--lime); color: var(--black); font-weight: 600; } .who:has(input:focus-visible) { outline: 2px solid var(--lime); outline-offset: 3px; }
   .write { display: flex; gap: 11px; align-items: flex-end; }
-  textarea, .tools input { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--edge); border-radius: 10px; }
-  textarea { flex: 1; min-width: 0; resize: none; min-height: 48px; max-height: 32vh; padding: 11px 15px; } .short textarea { min-height: 128px; } .write .btn { padding-block: 11px; }
+  #compose textarea, .tools input { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--edge); border-radius: 10px; }
+  #compose textarea { flex: 1; min-width: 0; resize: none; min-height: 48px; max-height: 32vh; padding: 11px 15px; } #compose textarea { font-size: 1rem; } .short #compose textarea { min-height: 128px; } .write .btn { padding-block: 11px; }
   #hint { margin: 9px 0 0; color: var(--quiet); font-size: 0.88rem; min-height: 1.5em; } #hint.bad { color: var(--bad); }
 
   @media (max-width: 860px) {
-    :root { --deck: 196px; }
+    :root { --deck: 218px; }
+    header h1 { display: none; } .views { margin-left: 0; } .tab { padding: 7px 13px; }
+    .mosaic { grid-template-columns: minmax(0, 1fr); } .mosaic .tile { grid-column: auto; grid-row: auto; padding: 18px 18px 20px; } #usage { padding-top: 94px; } .modelT th:nth-child(4), .modelT td:nth-child(4) { display: none; } .modelT td:last-child { white-space: normal; overflow-wrap: normal; } .modelT td:first-child { min-width: 120px; }
     header { padding-block: 16px; gap: 12px; } #quota { display: none; } #newBtn { margin-left: auto; }
     .hero { top: auto; bottom: 14px; transform: none; width: auto; right: 18px; } #say { font-size: clamp(1.35rem, 6.6vw, 2.3rem); } #sub { margin: 9px 0 12px; font-size: 0.95rem; -webkit-line-clamp: 2; }
     .post { gap: 7px; } .post i { width: 36px; height: 36px; font-size: 0.7rem; } .post b { font-size: 0.85rem; } .post small { display: none; }
-    .tools h2 { display: none; } .tools input { flex: 1; width: auto; min-width: 0; } .task { width: 226px; padding: 11px 15px; } .task .what { -webkit-line-clamp: 2; } #belt { padding-bottom: 16px; }
+    .tools { overflow-x: auto; scrollbar-width: none; } .tools > * { flex: none; } .tools input { width: 130px; } #belt { grid-auto-columns: 122px; padding-bottom: 14px; } #belt li.lead { grid-column: span 2; } .task { padding: 9px 13px 8px; } .task .what { font-size: 0.92rem; -webkit-line-clamp: 1; } .lead .task { padding: 14px 16px; } .lead .what { font-size: 0.94rem; -webkit-line-clamp: 3; }
+    #sub { display: none; } #quick fieldset { margin-top: 9px; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #quick .who { white-space: nowrap; flex: none; }
     input, textarea { font-size: 16px; }
     dialog { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; } dialog.short { margin-top: auto; border-radius: 18px 18px 0 0; } #thread, #compose { padding-inline: 16px; } .bar { padding: 14px 16px; } legend { width: 100%; float: none; padding: 0; }
   }
-  @media (max-height: 620px) and (min-width: 861px) { :root { --deck: 186px; } .task .what { -webkit-line-clamp: 2; } #say { font-size: 1.9rem; } #sub { margin: 10px 0 12px; } }
-  @keyframes drop { from { transform: translateX(-120px) rotateY(50deg); opacity: 0; } }
-  @media (prefers-reduced-motion: no-preference) { .task.working::after { animation: scan 1.7s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate; } @keyframes scan { to { left: 62%; } } }
+  @media (max-height: 800px) and (min-width: 861px) { :root { --deck: 250px; } .hero { transform: translateY(-41%); } #say { font-size: clamp(1.6rem, 2.9vw, 2.7rem); } #sub { margin: 12px 0 14px; -webkit-line-clamp: 2; } }
+  @media (max-height: 660px) and (min-width: 861px) { :root { --deck: 232px; } .task .what { -webkit-line-clamp: 1; } #say { font-size: 1.6rem; } #sub { display: none; } #quick { margin-top: 14px; } }
+  @keyframes drop { from { transform: translateX(-120px); opacity: 0; } }
+  @keyframes pop { from { transform: scale(0); } } @keyframes rise { from { transform: scaleY(0); } }
+  @media (prefers-reduced-motion: no-preference) { .enter .dots i { animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; } .enter .col i { transform-origin: bottom; animation: rise 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; } .task.working::after { animation: scan 1.7s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate; } @keyframes scan { to { left: 62%; } } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .task.drop { animation: none; } body::after { display: none; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Tri-Brain</h1>
+  <nav class="views" aria-label="Pages"><button id="toBoard" class="tab" type="button" aria-pressed="true">Board</button><button id="toUsage" class="tab" type="button" aria-pressed="false">Usage</button></nav>
   <span id="quota"></span>
   <button id="newBtn" class="btn go" type="button">New task</button>
 </header>
@@ -134,16 +171,25 @@
   <div class="hero">
     <div role="status"><p id="say"><span class="a">Tri-Brain</span><span class="b">is connecting.</span></p><p id="sub"></p></div>
     <button id="act" class="btn go" type="button" hidden>Open it</button>
+    <form id="quick">
+      <div class="field"><textarea id="ask" rows="1" maxlength="20000" placeholder="What do you need done?" aria-label="New task"></textarea><button id="askSend" class="btn go" type="submit" disabled>Send</button></div>
+      <fieldset id="qto" aria-label="Give it to"></fieldset>
+    </form>
   </div>
 </section>
 <section id="line" aria-label="Tasks, newest first">
   <div class="tools">
-    <h2>Tasks</h2>
+    <button class="tab" type="button" data-show="all" aria-pressed="true">All tasks<span></span></button>
+    <button class="tab" type="button" data-show="open" aria-pressed="false">Open<span></span></button>
+    <button class="tab" type="button" data-show="done" aria-pressed="false">Done<span></span></button>
     <input id="q" class="btn" type="search" placeholder="Search" aria-label="Search tasks">
-    <button id="open" class="btn" type="button" aria-pressed="false">Unfinished</button>
   </div>
   <ol id="belt"></ol>
 </section>
+<main id="usage" hidden aria-label="Usage and limits">
+  <h2 id="verdict"></h2><p id="fresh" role="status">Loading the numbers</p>
+  <div class="mosaic" id="mosaic"></div>
+</main>
 <dialog id="sheet" aria-labelledby="title">
   <div class="bar"><h2 id="title"></h2><button id="close" class="btn" type="button">Close</button></div>
   <div id="thread"></div>
@@ -189,24 +235,29 @@
   // ---------- messages into handoffs ----------
   // A handoff is a request with everything that answers it. Older messages carry no link to their request,
   // so they join the latest open request between the same two.
+  // What the Antigravity app sends to Claude is work it hands in, not a task that somebody still has to do.
+  const PART = /\bpart \d+ ?(?:\/|of) ?\d+/i, isReport = (m) => m.from === "antigravity" && m.to === "claude";
   function group() {
     threads = [];
     const byId = new Map();
     for (const m of msgs) {
       let t = m.re && byId.get(m.re);
-      if (!t && !AUTO.includes(m.to)) t = [...threads].reverse().find((x) => x.root.from === m.to && x.root.to === m.from);
+      // a long message sent in parts is one task
+      const before = threads.at(-1);
+      if (!t && PART.test(m.text.slice(0, 200)) && before && PART.test(before.root.text.slice(0, 200)) && before.root.from === m.from && before.root.to === m.to && m.at - before.last < 36e5) { before.parts.push(m); before.last = m.at; byId.set(m.at, before); continue; }
+      if (!t && !AUTO.includes(m.to)) t = [...threads].reverse().find((x) => x.root.from === m.to && x.root.to === m.from && !isReport(x.root));
       if (t) t.replies.push(m);
-      else { t = { root: m, replies: [] }; threads.push(t); }
+      else { t = { root: m, parts: [], replies: [], last: m.at }; threads.push(t); }
       byId.set(m.at, t);
     }
     for (const t of threads) {
       const last = t.replies.at(-1);
-      t.last = (last || t.root).at;
-      t.status = last ? (/^No answer:/.test(last.text) ? "failed" : "answered") : AUTO.includes(t.root.to) ? "working" : t.root.to === "all" ? "note" : t.root.to === "antigravity" && Date.now() - t.root.at > 864e5 ? "old" : "waiting";
+      t.last = Math.max((last || t.root).at, t.parts.at(-1)?.at || 0);
+      t.status = last ? (/^No answer:/.test(last.text) ? "failed" : "answered") : AUTO.includes(t.root.to) ? "working" : t.root.to === "all" || isReport(t.root) ? "note" : t.root.to === "antigravity" && Date.now() - t.root.at > 864e5 ? "old" : "waiting";
     }
     threads.sort((a, b) => b.last - a.last);
   }
-  const WORD = { waiting: "Waiting", working: "Working", answered: "Answered", failed: "No answer", note: "Note", old: "Not started" };
+  const WORD = { waiting: "Waiting", working: "Working", answered: "Answered", failed: "No answer", note: "Report", old: "Not started" };
 
   // ---------- the brain and its orbits ----------
   // Everything that moves here is real: pulses are messages that were posted, and the brain is busy while a helper works.
@@ -325,7 +376,7 @@
         n.b.style.opacity = n.z > 0 ? Math.max(0.5, 1 - n.z * 0.24) : 1;
       }
     }
-    function tick(now) { if (document.hidden) last = 0; else { frame(last ? Math.min(now - last, 60) : 16); last = now; } requestAnimationFrame(tick); }
+    function tick(now) { if (document.hidden || cv.hidden) last = 0; else { frame(last ? Math.min(now - last, 60) : 16); last = now; } requestAnimationFrame(tick); }
 
     for (const n of nodes) { n.b.addEventListener("pointerenter", () => { hovered = n; }); n.b.addEventListener("pointerleave", () => { if (hovered === n) hovered = null; }); n.b.addEventListener("focus", () => { hovered = n; }); n.b.addEventListener("blur", () => { hovered = null; }); }
     let px = 0, py = 0, gone = 0;
@@ -345,7 +396,7 @@
   })();
 
   // ---------- the headline is the status ----------
-  let action = null;
+  let action = null, quickTo = "openrouter";
   $("act").onclick = () => action?.();
   function speak() {
     const working = threads.filter((t) => t.status === "working"), mine = threads.filter((t) => t.status === "waiting" && t.root.to === "user");
@@ -355,8 +406,8 @@
     else if (working.length === 1) { const t = working[0], age = Date.now() - t.root.at; a = nameOf(t.root.to); b = "is working."; sub = titleOf(t.root.text) + (age < 60000 ? "" : " (" + span(age) + " so far)"); }
     else if (working.length) { a = working.length + " tasks"; b = "in progress."; sub = working.map((t) => nameOf(t.root.to)).filter((n, i, all) => all.indexOf(n) === i).join(" and ") + " will answer here."; }
     else if (mine.length) { a = mine.length === 1 ? nameOf(mine[0].root.from) : mine.length + " messages"; b = mine.length === 1 ? "wrote to you." : "for you."; sub = titleOf(mine[0].root.text); action = () => show(mine[0].root.at); }
-    else if (threads.length) { a = "Your team"; b = "is ready."; sub = "Choose someone in orbit to hand over the next task."; }
-    else { a = "Hand over"; b = "your first task."; sub = "Choose someone in orbit. OpenRouter and the Antigravity agent answer by themselves."; }
+    else if (threads.length) { a = "Three brains."; b = "One answer."; sub = HINTS[quickTo]; }
+    else { a = "Three brains."; b = "First task?"; sub = HINTS[quickTo]; }
     const say = $("say");
     if (say.textContent !== a + b) {
       const lines = [el("span", "a", a), el("span", "b", b)]; say.replaceChildren(...lines); say.className = bad ? "bad" : "";
@@ -407,19 +458,24 @@
 
   // ---------- the belt ----------
   const titleOf = (text) => (text.replace(/```[\s\S]*?```/g, " ").split("\n").find((l) => l.trim()) || text).replace(/[*`#]/g, "").trim().slice(0, 220);
-  const UNFINISHED = ["waiting", "working", "failed", "old"];
+  const SHOW = { all: () => true, open: (t) => ["waiting", "working", "failed", "old"].includes(t.status), done: (t) => ["answered", "note"].includes(t.status) };
+  const age = (at) => { const days = (new Date().setHours(24, 0, 0, 0) - at) / 864e5; return days <= 1 ? "today" : days <= 3 ? "recent" : days <= 7 ? "week" : ""; };
+  let shown = "all";
   function drawBelt() {
-    const q = $("q").value.trim().toLowerCase(), only = $("open").getAttribute("aria-pressed") === "true", belt = $("belt");
-    const hits = threads.filter((t) => (!only || UNFINISHED.includes(t.status)) && (!q || [t.root, ...t.replies].some((m) => (m.text + " " + nameOf(m.from) + " " + nameOf(m.to)).toLowerCase().includes(q))));
-    const rows = [], lead = threads.find((t) => t.last > read && t.replies.length) || threads.find((t) => t.status === "working"); // the one that matters now is lit
-    for (const t of hits) {
-      const fresh = t.last > read && t.replies.length, hot = t === lead, today = dayName.format(t.last) === dayName.format(Date.now());
-      const b = el("button", "task " + t.status + (hot ? " hot" : "") + (loadedOnce && !seen.has(t.root.at) ? " drop" : ""),
-        el("span", "top", el("b", "", t.status === "answered" ? (fresh ? "New answer" : "Answered in " + span(t.replies[0].at - t.root.at)) : WORD[t.status]), el("span", "", today ? clock.format(t.last) : dayName.format(t.last))),
-        el("span", "what", titleOf(t.root.text)), el("span", "meta", nameOf(t.root.from) + " to " + nameOf(t.root.to)));
-      b.type = "button"; b.dataset.id = t.root.at; b.onclick = () => show(t.root.at); rows.push(el("li", "", b));
+    const q = $("q").value.trim().toLowerCase(), belt = $("belt");
+    for (const b of document.querySelectorAll("[data-show]")) { b.setAttribute("aria-pressed", String(b.dataset.show === shown)); b.querySelector("span").textContent = threads.filter(SHOW[b.dataset.show]).length || ""; }
+    const hits = threads.filter((t) => SHOW[shown](t) && (!q || [t.root, ...t.parts, ...t.replies].some((m) => (m.text + " " + nameOf(m.from) + " " + nameOf(m.to)).toLowerCase().includes(q))));
+    const fresh = (t) => t.last > read && t.replies.length;
+    const lead = hits.find(fresh) || hits.find((t) => t.status === "working") || hits[0], rows = []; // the one that matters now comes first
+    for (const t of lead ? [lead, ...hits.filter((x) => x !== lead)] : []) {
+      const today = age(t.last) === "today", when = el("time", "", today ? clock.format(t.last) : dayName.format(t.last)); when.dateTime = new Date(t.last).toISOString();
+      const state = t.status === "answered" ? (fresh(t) ? "New answer" : "Answered in " + span(t.replies[0].at - t.root.at)) : WORD[t.status] + (t.parts.length ? ", " + (t.parts.length + 1) + " parts" : "");
+      const who = t.status === "note" ? nameOf(t.root.from) : nameOf(t.root.to);
+      const b = el("button", ["task", t.status, age(t.last), loadedOnce && !seen.has(t.root.at) ? "drop" : ""].join(" "),
+        el("span", "what", titleOf(t.root.text)), el("span", "meta", el("i", "mark"), t === lead ? el("b", "", state) : el("span", "", state + ", " + who), t === lead ? el("span", "", who) : "", when));
+      b.type = "button"; b.dataset.id = t.root.at; b.title = nameOf(t.root.from) + " to " + nameOf(t.root.to); b.onclick = () => show(t.root.at); rows.push(el("li", t === lead ? "lead" : "", b));
     }
-    if (!hits.length) rows.push(el("li", "none", q || only ? "Nothing matches. Clear the search or show all tasks." : "No tasks yet."));
+    if (!hits.length) rows.push(el("li", "none", q ? "Nothing matches. Clear the search." : shown === "open" ? "Nothing open. Everything has an answer." : "No tasks yet."));
     const at = belt.scrollLeft, focused = document.activeElement?.dataset?.id;
     belt.replaceChildren(...rows); belt.scrollLeft = at;
     if (focused) belt.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
@@ -427,18 +483,11 @@
       const who = kin(p.dataset.who), n = threads.filter((t) => kin(t.root.to) === who && ["waiting", "working"].includes(t.status)).length;
       p.querySelector("small").textContent = n ? (n === 1 ? "1 open task" : n + " open tasks") : who === "user" ? "" : "Free";
     }
-    const fresh = threads.filter((t) => t.last > read && t.replies.length).length;
-    document.title = (fresh ? "(" + fresh + ") " : "") + "Tri-Brain board";
+    const news = threads.filter(fresh).length;
+    document.title = (news ? "(" + news + ") " : "") + "Tri-Brain board";
   }
   { // fling the row
     const belt = $("belt"); let x = 0, v = 0, from = 0, held = false, glide = 0;
-    belt.addEventListener("pointermove", (e) => { // cards lean toward the pointer
-      const c = e.target.closest(".task"); if (!c || e.pointerType !== "mouse") return;
-      const r = c.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-      c.style.setProperty("--px", fx * 100 + "%"); c.style.setProperty("--py", fy * 100 + "%");
-      if (!calm) { c.style.setProperty("--ry", (fx - 0.5) * 15 + "deg"); c.style.setProperty("--rx", (0.5 - fy) * 13 + "deg"); }
-    });
-    belt.addEventListener("pointerout", (e) => { const c = e.target.closest(".task"); if (c && !c.contains(e.relatedTarget)) for (const v of ["--px", "--py", "--rx", "--ry"]) c.style.removeProperty(v); });
     belt.addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); belt.scrollLeft += e.deltaY; } }, { passive: false });
     belt.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || e.button) return; cancelAnimationFrame(glide); held = true; from = x = e.clientX; v = 0; });
     addEventListener("pointermove", (e) => { if (!held) return; if (Math.abs(e.clientX - from) > 6) belt.classList.add("held"); v = e.clientX - x; belt.scrollLeft -= v; x = e.clientX; });
@@ -458,14 +507,14 @@
     }
     box.append(copy);
     if (m.from !== "user" && HINTS[m.from]) { const r = el("button", "link", "Reply"); r.type = "button"; r.onclick = () => aim(m.from, m.at); box.append(r); }
-    return el("article", "msg" + (m.re || m.at !== current ? " reply" : ""), el("span", "chip", nameOf(m.from)[0]), el("h3", "", nameOf(m.from), el("span", "", "to " + nameOf(m.to) + ", ", when)), box);
+    return el("article", "msg" + (m.re || !threads.some((t) => t.root === m || t.parts.includes(m)) ? " reply" : ""), el("span", "chip", nameOf(m.from)[0]), el("h3", "", nameOf(m.from), el("span", "", "to " + nameOf(m.to) + ", ", when)), box);
   }
   function drawSheet(jump) {
     const pane = $("thread"), t = threads.find((x) => x.root.at === current);
     sheet.classList.toggle("short", !t);
     $("title").textContent = t ? titleOf(t.root.text).slice(0, 90) : "New task";
     if (!t) return;
-    const bottom = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 60, was = pane.scrollTop, parts = [t.root, ...t.replies].map(message);
+    const bottom = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 60, was = pane.scrollTop, parts = [t.root, ...t.parts, ...t.replies].sort((a, b) => a.at - b.at).map(message);
     const note = t.status === "old" ? "This is more than 24 hours old, so the Antigravity app no longer starts it by itself. Send it again if you still need it." : t.status === "working" ? nameOf(t.root.to) + " has been working for " + span(Date.now() - t.root.at) + "." : t.status === "waiting" ? HINTS[t.root.to] || "This is for you." : "";
     if (note || t.status === "failed") {
       const p = el("div", "pending", note);
@@ -525,6 +574,117 @@
     } catch (err) { hint(err.message, true); $("send").disabled = false; }
   };
 
+  // the same from the headline, for a new task
+  for (const who of Object.keys(HINTS)) {
+    const input = el("input"); input.type = "radio"; input.name = "qto"; input.value = who; input.checked = who === quickTo;
+    input.onchange = () => { quickTo = who; speak(); };
+    $("qto").append(el("label", "who", input, nameOf(who)));
+  }
+  $("ask").oninput = () => { const t = $("ask"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; $("askSend").disabled = !t.value.trim(); };
+  $("ask").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("quick").requestSubmit(); } };
+  $("quick").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = $("ask").value.trim();
+    if (!text || $("askSend").disabled) return;
+    $("askSend").disabled = true;
+    try {
+      const r = await api("post", { to: quickTo, text }), data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "The board did not accept it. Try again in a minute.");
+      $("ask").value = ""; $("ask").oninput(); news = null;
+      await load();
+    } catch (err) { compose(quickTo); $("text").value = text; grow(); hint(err.message, true); $("askSend").disabled = false; } // the full form shows what went wrong
+  };
+
+  // ---------- usage ----------
+  // OpenRouter reports its own numbers. Google and Vercel do not, so the server counts what passes through it.
+  const count = (n) => new Intl.NumberFormat().format(n);
+  const inTime = (at) => { const m = Math.max(1, Math.round((at - Date.now()) / 60000)); return (m >= 60 ? Math.floor(m / 60) + " h " : "") + (m % 60) + " min"; };
+  const tile = (cls, title, ...kids) => el("section", "tile " + cls, el("h3", "", title), ...kids);
+  const foot = (...text) => el("p", "foot dim", ...text);
+  function meter(name, used, limit) {
+    const share = Math.min(1, used / limit), bar = el("i", used ? "" : "zero"); bar.style.width = share * 100 + "%";
+    return el("div", "meter" + (share >= 0.8 ? " hot" : ""), el("div", "", el("b", "", name), el("span", "", count(used) + " of " + count(limit))), el("div", "track", bar));
+  }
+  const VENDOR = { openrouter: "OpenRouter", gemini: "Gemini", antigravity: "Antigravity agent" };
+  function drawUsage(d) {
+    const days = d.counts?.days || {}, since = d.counts ? "Counted by your server since " + dayName.format(d.counts.since) + "." : "Your server could not read its counts.";
+    const on = (day, who) => Object.entries(days[day] || {}).filter(([k]) => k.startsWith(who + " ")).map(([k, v]) => ({ model: k.slice(who.length + 1), ok: v[0], failed: v[1], ms: v[2] }));
+    const sum = (rows) => rows.reduce((n, r) => n + r.ok, 0);
+    const or = d.openrouter, tiles = [], limits = [];
+
+    if (or.limit) {
+      limits.push(["OpenRouter", or.used / or.limit]);
+      const dots = el("div", "dots"); dots.setAttribute("role", "img"); dots.setAttribute("aria-label", or.left + " left, " + or.used + " used");
+      if (or.limit <= 100) for (let i = 0; i < or.limit; i++) { const dot = el("i", i < or.left ? "" : "used"); dot.style.animationDelay = i * 9 + "ms"; dots.append(dot); }
+      tiles.push(tile("limeT" + (or.left <= or.limit * 0.2 ? " low" : ""), "OpenRouter free requests", el("p", "big", count(or.left)), el("p", "", "left of " + count(or.limit) + " today"), or.limit <= 100 ? dots : meter("Used", or.used, or.limit), foot("Starts again in " + inTime(or.resetsAt) + ", at " + clock.format(or.resetsAt) + ". All free models share it.")));
+    } else tiles.push(tile("limeT", "OpenRouter free requests", el("p", "mid", or.ready ? "No numbers" : "Not set up"), el("p", "", or.ready ? "OpenRouter did not answer" + (or.error ? ": " + or.error : "") + ". The page asks again in a minute." : "Add OPENROUTER_API_KEY to your server.")));
+
+    const gem = tile("whiteT", "Gemini requests today");
+    if (d.gemini.ready) {
+      const now = on(d.counts?.pacific, "gemini");
+      for (const m of d.gemini.models) { const used = now.find((r) => r.model === m.id)?.ok || 0; limits.push([m.id, used / m.limit]); gem.append(meter(m.id.replace("gemini-", "").replaceAll("-", " "), used, m.limit)); }
+      gem.append(foot("Starts again in " + inTime(d.gemini.resetsAt) + ". Google does not report use, and the limits are approximate."));
+    } else gem.append(el("p", "mid", "Off"), el("p", "", d.private ? "Private mode skips Gemini." : "Add GEMINI_API_KEY to your server."));
+    tiles.push(gem);
+
+    tiles.push(tile("greyT", "Antigravity agent today", el("p", "mid", count(sum(on(d.counts?.pacific, "antigravity")))), el("p", "dim", "tasks started. Google publishes no limit for it.")));
+    tiles.push(tile("darkT", "Money spent", el("p", "mid", or.spent === null ? "Unknown" : "$" + or.spent.toFixed(2)), el("p", "dim", or.spendLimit ? "of the $" + or.spendLimit + " limit on your key. Only free models are used." : "on your OpenRouter key. Only free models are used.")));
+
+    // requests per day
+    const last = [], end = new Date((d.counts?.utc || new Date(d.at).toISOString().slice(0, 10)) + "T12:00:00Z");
+    for (let i = 13; i >= 0; i--) { const at = new Date(end - i * 864e5), day = at.toISOString().slice(0, 10), rows = Object.keys(VENDOR).map((w) => [VENDOR[w], on(day, w)]); last.push({ name: dayName.format(at), rows: rows.map(([n, r]) => [n, sum(r)]), n: rows.reduce((n, [, r]) => n + sum(r), 0), failed: rows.reduce((n, [, r]) => n + r.reduce((x, y) => x + y.failed, 0), 0) }); }
+    const most = Math.max(...last.map((x) => x.n)), step = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000].find((x) => x * 4 >= most) || most, top = step * Math.max(2, Math.ceil(most / step));
+    const plot = el("div", "plot"), tip = el("p", "", ""); tip.id = "tip";
+    for (let v = step; v <= top; v += step) { const g = el("span", "", el("em", "", count(v))); g.style.bottom = (v / top) * 100 + "%"; plot.append(g); }
+    const tell = (x) => { tip.textContent = x.name + ": " + (x.n ? count(x.n) + (x.n === 1 ? " answer" : " answers") + " (" + x.rows.filter(([, n]) => n).map(([n, k]) => n + " " + k).join(", ") + ")" : "no answers") + (x.failed ? ", " + x.failed + " failed" : ""); };
+    last.forEach((x, i) => { const bar = el("i"), c = el("button", "col", bar, el("small", "", i % 3 === 1 ? x.name : "")); bar.style.height = (x.n / top) * 100 + "%"; bar.style.animationDelay = i * 28 + "ms"; c.type = "button"; c.setAttribute("aria-label", x.name + ", " + x.n); c.onpointerenter = c.onfocus = () => tell(x); plot.append(c); });
+    tell(last.at(-1));
+    const table = (heads, rows) => el("table", "", el("thead", "", el("tr", "", ...heads.map((h) => el("th", "", h)))), el("tbody", "", ...rows.map((r) => el("tr", "", ...r.map((c) => el("td", "", String(c)))))));
+    tiles.push(tile("chartT", "Answers per day", plot, tip, el("details", "", el("summary", "", "Show as a table"), table(["Day", ...Object.values(VENDOR), "Failed"], last.map((x) => [x.name, ...x.rows.map(([, n]) => n), x.failed]))), foot(since)));
+
+    // storage
+    const month = (d.counts?.utc || "").slice(0, 7), used = { write: 0, read: 0 };
+    for (const day of Object.keys(days)) if (month && day.startsWith(month)) for (const r of on(day, "storage")) used[r.model] += r.ok;
+    limits.push(["Board storage", Math.max(used.write / 2000, used.read / 10000)]);
+    tiles.push(tile("storeT", "Board storage this month", el("p", "mid", count(Math.max(0, 2000 - used.write))), el("p", "dim", "writes left of 2,000"), meter("Writes and listings", used.write, 2000), meter("Reads", used.read, 10000), foot("Free limits of Vercel. Past them the board closes for 30 days, so watch this one. " + since)));
+
+    // models
+    const models = new Map();
+    for (const x of Object.keys(days).sort().slice(-14)) for (const who of Object.keys(VENDOR)) for (const r of on(x, who)) { const m = models.get(r.model) || { ok: 0, failed: 0, ms: 0 }; m.ok += r.ok; m.failed += r.failed; m.ms += r.ms; models.set(r.model, m); }
+    const resting = new Map(d.resting.map((x) => [x.model, x.until])); for (const m of resting.keys()) if (!models.has(m)) models.set(m, { ok: 0, failed: 0, ms: 0 });
+    const list = [...models].sort((a, b) => b[1].ok - a[1].ok).slice(0, 10).map(([name, m]) => [name, m.ok, m.failed, m.ok && !name.startsWith("antigravity") ? Math.round(m.ms / m.ok / 1000) + " s" : "", resting.has(name) ? "Resting until " + clock.format(resting.get(name)) : "Available"]);
+    tiles.push(tile("modelT", "Models, last 14 days", list.length ? table(["Model", "Answered", "Failed", "Average", "Now"], list) : el("p", "dim", "No model has been asked since counting began. Send a task and it appears here.")));
+
+    // the board's own tasks
+    const mid = (who) => { const t = threads.filter((x) => x.root.to === who && x.status === "answered").map((x) => x.replies[0].at - x.root.at).sort((a, b) => a - b); return t.length ? span(t[Math.floor(t.length / 2)]) : "No answers yet"; };
+    const fact = (n, name) => el("div", "", el("p", "mid", String(n)), el("p", "dim", name)), n = (...s) => threads.filter((t) => s.includes(t.status)).length;
+    tiles.push(tile("workT", "Tasks on the board", el("div", "facts", fact(n("answered"), "answered"), fact(n("waiting", "working"), "open"), fact(n("failed", "old"), "no answer")), table(["Typical time to answer", ""], [["OpenRouter", mid("openrouter")], ["Antigravity agent", mid("antigravity-agent")], ["Antigravity app", mid("antigravity")]])));
+
+    const open = $("mosaic").querySelector("details")?.open; $("mosaic").replaceChildren(...tiles); if (open) $("mosaic").querySelector("details").open = true;
+    const [name, share] = limits.sort((a, b) => b[1] - a[1])[0], bad = share >= 0.8;
+    $("verdict").replaceChildren(bad ? name.replace("gemini-", "Gemini ") + " " : "Plenty ", el("span", "", share >= 1 ? "is used up." : bad ? "is running low." : "left today.")); $("verdict").className = bad ? "bad" : "";
+    $("fresh").textContent = "Updated " + clock.format(d.at) + ". Refreshes every minute.";
+  }
+  let usageTimer;
+  async function loadUsage() {
+    clearTimeout(usageTimer);
+    if (!document.body.classList.contains("usage") || document.hidden) return;
+    try {
+      const r = await api("usage"); if (!r.ok) throw new Error("the server answered " + r.status);
+      drawUsage(await r.json());
+    } catch (e) { $("fresh").textContent = "Could not load the numbers: " + e.message + ". Trying again in a minute."; }
+    usageTimer = setTimeout(loadUsage, 60000);
+  }
+  function view(name) {
+    const usage = name === "usage", was = document.body.classList.contains("usage");
+    document.body.classList.toggle("usage", usage); $("usage").hidden = !usage; $("scene").hidden = usage;
+    $("toBoard").setAttribute("aria-pressed", String(!usage)); $("toUsage").setAttribute("aria-pressed", String(usage));
+    if (usage && !was) { $("mosaic").classList.add("enter"); setTimeout(() => $("mosaic").classList.remove("enter"), 2500); loadUsage(); }
+  }
+  $("toBoard").onclick = () => { history.replaceState(null, "", location.pathname + location.search); view("board"); };
+  $("toUsage").onclick = () => { history.replaceState(null, "", location.pathname + location.search + "#usage"); view("usage"); };
+  addEventListener("hashchange", () => view(location.hash.slice(1)));
+
   // ---------- loading ----------
   async function load() {
     try {
@@ -559,17 +719,18 @@
     await load();
     timer = setTimeout(loop, threads.some((t) => t.status === "working") ? 10000 : idle < 20 ? 15000 : 60000);
   }
-  document.addEventListener("visibilitychange", () => { idle = 0; loop(); });
+  document.addEventListener("visibilitychange", () => { idle = 0; loop(); loadUsage(); });
   for (const p of document.querySelectorAll(".post")) p.onclick = () => compose(p.dataset.who);
   $("newBtn").onclick = () => compose();
   $("q").oninput = drawBelt;
-  $("open").onclick = () => { $("open").setAttribute("aria-pressed", String($("open").getAttribute("aria-pressed") !== "true")); drawBelt(); };
+  for (const b of document.querySelectorAll("[data-show]")) b.onclick = () => { shown = b.dataset.show; $("belt").scrollLeft = 0; drawBelt(); };
   document.addEventListener("keydown", (e) => {
     if (sheet.open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-    if (e.key === "/") { e.preventDefault(); $("q").focus(); }
+    if (e.key === "u") return $(document.body.classList.contains("usage") ? "toBoard" : "toUsage").click();
+    if (e.key === "/" && !document.body.classList.contains("usage")) { e.preventDefault(); $("q").focus(); }
     if (e.key === "n") { e.preventDefault(); compose(); }
   });
-  loop();
+  loop().then(() => view(location.hash.slice(1)));
 })();
 </script>
 </body>

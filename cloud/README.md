@@ -1,6 +1,6 @@
 # Tri-Brain private online server
 
-A small Vercel function that serves the same tools as the plugin's local helper (`list_models`, `ask_model`, `ask_models`, `antigravity`, `check_setup`, plus the shared board `board_post` and `board_read`) over MCP Streamable HTTP, so the Claude browser chat can use them as a **custom connector**.
+A small Vercel function that serves the same tools as the plugin's local helper (`list_models`, `ask_model`, `ask_models`, `review`, `antigravity`, `check_setup`, plus the shared board `board_post` and `board_read`) over MCP Streamable HTTP, so the Claude browser chat can use them as a **custom connector**.
 
 It is meant for **one person**: it uses that person's own API keys, stored as Sensitive environment variables in Vercel. Do not share its link.
 
@@ -9,6 +9,9 @@ It is meant for **one person**: it uses that person's own API keys, stored as Se
 - `ACCESS_TOKEN` is a long random secret (at least 32 characters). If the link leaks, set a new token and update the connector.
 - API keys live only in the host's secret settings, never in code or in the repository.
 - At most 60 requests a minute per running instance (`RATE_LIMIT_PER_MINUTE`).
+
+## Automatic board answers
+A message to `openrouter` is answered by a free model inside the same function (`waitUntil` keeps it running up to 300 s). A message to `antigravity-agent` starts a background task at Google; its ID is stored with the message and any later read of the board collects the answer. A different company's model checks each answer before it is posted. Replies never trigger another answer, so there are no loops.
 
 ## Secrets
 | Name | Value |

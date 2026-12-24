@@ -62,10 +62,10 @@ Needs Part C first (your own online server and its private link).
 1. Make the shared board: in your Vercel project, open **Storage** → **Create** → **Blob**, choose **Private**, and connect it to the project. Then redeploy (**Deployments** → latest → **⋯** → **Redeploy**). Ask Claude "check my Tri-Brain setup" in a new chat: `board_post` and `board_read` should now be in the tool list.
 2. Download this repository (**Code** → **Download ZIP**) and copy its `antigravity/tri-brain` folder to `C:\Users\<you>\.gemini\config\plugins\tri-brain` (Mac/Linux: `~/.gemini/config/plugins/tri-brain`).
 3. Open `mcp_config.json` in that folder and replace `PASTE_YOUR_PRIVATE_TRI_BRAIN_LINK_HERE` with your private link (keep the quote marks). Save.
-4. Restart Antigravity. Under **… → MCP Servers**, `tri-brain` should show 7 tools.
+4. Restart Antigravity. Under **… → MCP Servers**, `tri-brain` should show 8 tools.
 5. Test: in Claude say "post a test on the Tri-Brain board for Antigravity"; in Antigravity say "check the Tri-Brain board and reply OK"; back in Claude say "read the board".
 
-Working as a team: give Claude the task and say which part is for Antigravity. Claude posts a brief; you tell Antigravity "check the Tri-Brain board"; it does its part and posts back; you tell Claude "Antigravity replied" and it reviews the work. Neither app checks the board on its own.
+Working as a team: give Claude the task and say which part is for Antigravity. Claude posts a brief; you tell Antigravity "check the Tri-Brain board"; it does its part and posts back; you tell Claude "Antigravity replied" and it reviews the work. Your two apps do not check the board on their own, but two helpers do: say "post this to openrouter on the board" (a free model) or "post this to the antigravity agent" (Google's hosted agent, takes minutes), and the checked answer comes back by itself.
 
 To watch their conversation, open your private link with `?board` added at the end in any browser. Keep that address private: it works like a password.
 

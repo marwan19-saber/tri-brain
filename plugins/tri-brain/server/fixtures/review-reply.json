@@ -1,0 +1,26 @@
+[
+  {
+    "quote": "    if time.monotonic() > expires:",
+    "problem": "Expired entries remain in the cache after get checks them and returns None, wasting capacity and violating lazy cleanup expectations.",
+    "fix": "    if time.monotonic() > expires:\n            del self.data[key]\n            return None",
+    "severity": "medium"
+  },
+  {
+    "quote": "    if len(self.data) >= self.capacity:",
+    "problem": "When putting an existing key that is already in the cache, capacity check evicts the oldest item even though total size wouldn't exceed capacity.",
+    "fix": "    if key not in self.data and len(self.data) >= self.capacity:",
+    "severity": "high"
+  },
+  {
+    "quote": "    intervals.sort()",
+    "problem": "sort() modifies the input argument intervals in-place, violating the requirement that it must not modify its input.",
+    "fix": "    intervals = sorted(intervals)",
+    "severity": "high"
+  },
+  {
+    "quote": "        if start < out[-1][1]:",
+    "problem": "Fails to merge touching intervals where start == out[-1][1]. Example: merge_intervals([(1, 2), (2, 3)]) returns [(1, 2), (2, 3)] instead of [(1, 3)].",
+    "fix": "        if start <= out[-1][1]:",
+    "severity": "high"
+  }
+]

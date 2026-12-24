@@ -2,6 +2,28 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.14.0 (2026-12-24)
+
+Helpers are only worth the wait if their opinions are independent and checkable. This release fixes both.
+
+- **Fixed: one model could pose as two opinions.** When models were busy, their stand-ins could be the same model: live, `ask_models` with three models returned two answers from one model. Each question in a call now gets its own stand-ins, and an unavoidable repeat is labelled "not a separate opinion".
+- **Fixed: weak or unsuitable stand-ins.** Busy OpenRouter models fell back to a random free model. Stand-ins are now named models that fit the task, very small ones last. Tool-call-only, safety and duplicate "latest" entries are no longer listed.
+- **Fixed: paid model IDs were accepted.** Only free models can be called now.
+- **Fixed: failures inside a successful reply** (OpenRouter can answer HTTP 200 with an error) are recognised and their message is shown.
+- **New `review` tool:** 2-3 models look for mistakes in code, a draft or a plan. Findings must quote the material; invented quotes are dropped, line numbers added, and places flagged by several models listed first.
+- **New `task` option:** `ask_models` and `review` pick available, fitting models from different companies. No `list_models` call needed.
+- **Less waiting:** once half of the models have answered, the slow ones get 30 more seconds. A new Antigravity task returns its ID within seconds instead of 90.
+- **Used-up quota:** the other provider steps in, and the empty one is skipped until its limit resets. `check_setup` and `list_models` show the free OpenRouter requests left today.
+- **Safety:** text with a known key format is refused before it is sent, `check_setup` no longer prints the key's label, and the online server accepts at most 10 messages per batch, so its rate limit cannot be bypassed.
+- **Live Gemini list:** new Flash and Flash Lite models appear without a plugin update.
+- `board_read` returns the last 5 messages by default (was 10): long messages filled the chat.
+- **Changed: when Claude uses it.** The skill no longer asks for helpers on every real task, because the benchmark showed no gain on easy ones. It now targets work where mistakes are costly or hard to spot. Say "use Tri-Brain" to ask for it any time.
+
+- **New: helpers that answer on the shared board by themselves** (online server). Post to `openrouter` (a free model) or `antigravity-agent` (Google's hosted agent). A different model checks the answer, and both are posted back without anyone asking. The Antigravity app on your computer still waits for you, because it can change your files.
+- **Board viewer:** OpenRouter has its own lane.
+
+If you run your own online server, redeploy it to get these changes.
+
 ## 0.13.1 (2026-12-18)
 
 - **Vercel only:** the online server docs and comments no longer mention Cloudflare Workers; the Vercel function is the one supported host.

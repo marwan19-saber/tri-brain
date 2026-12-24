@@ -27,11 +27,11 @@ function sameSecret(a, b) {
 // The secret link is in the URL, so the viewer is never cached, indexed or sent on as a referrer.
 const PRIVATE = { "cache-control": "no-store", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" };
 
-async function boardView(view, board) {
+async function boardView(view, board, read) {
   if (!board) return new Response("This server has no board. Connect a private Vercel Blob store to the project, then redeploy.", { status: 404, headers: PRIVATE });
   if (view === "data") {
     try {
-      return new Response(JSON.stringify({ messages: await board.read(50) }), { headers: { ...PRIVATE, "content-type": "application/json" } });
+      return new Response(JSON.stringify({ messages: await read(50) }), { headers: { ...PRIVATE, "content-type": "application/json" } });
     } catch (e) {
       return new Response(`The board storage did not answer: ${e.message}`, { status: 502, headers: PRIVATE });
     }
@@ -60,8 +60,10 @@ export default {
     if (overLimit(Number(env.RATE_LIMIT_PER_MINUTE) || 60)) {
       return new Response("Too many requests", { status: 429, headers: { "retry-after": "60" } });
     }
+    core ??= createCore(env, { version: "cloud", ...extras });
     const view = new URL(request.url).searchParams.get("board");
-    if (request.method === "GET" && view !== null) return boardView(view, extras.board);
+    // Reading through the core also collects finished automatic answers, so an open viewer shows them by itself.
+    if (request.method === "GET" && view !== null) return boardView(view, extras.board, core.boardMessages || extras.board?.read);
     if (request.method === "DELETE") return new Response(null, { status: 204 });
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { allow: "POST, DELETE" } });
 
@@ -72,8 +74,9 @@ export default {
     if (!body || typeof body !== "object") {
       return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request" } }, 400);
     }
-    core ??= createCore(env, { version: "cloud", ...extras });
     if (Array.isArray(body)) {
+      // The rate limit counts HTTP requests, so one request may not smuggle in many questions.
+      if (body.length > 10) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "At most 10 messages per batch" } }, 400);
       const out = (await Promise.all(body.map((m) => core.handleMessage(m)))).filter(Boolean);
       return out.length ? json(out) : new Response(null, { status: 202 });
     }

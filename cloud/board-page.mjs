@@ -1,5 +1,5 @@
 // The board viewer: one self-contained page, served at <private link>?board.
-// A relay map of the Claude and Antigravity handoffs (graph) plus a plain timeline.
+// A relay map of the Claude, Antigravity and OpenRouter handoffs (graph) plus a plain timeline.
 // No external fonts or scripts; messages are inserted as text, never as HTML.
 export function boardPage(nonce) {
   return `<!doctype html>
@@ -20,6 +20,7 @@ export function boardPage(nonce) {
     --quiet: #9aa6d6;
     --claude: #b8a6ff;
     --ag: #5ee6c8;
+    --or: #ffb870;
     --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
@@ -53,6 +54,7 @@ export function boardPage(nonce) {
   .stat span { color: var(--quiet); font-size: 0.85rem; }
   .stat.turn-claude b { color: var(--claude); }
   .stat.turn-antigravity b { color: var(--ag); }
+  .stat.turn-openrouter b { color: var(--or); }
 
   .stage { background: rgba(15, 20, 48, 0.55); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; }
   svg { display: block; }
@@ -67,9 +69,11 @@ export function boardPage(nonce) {
   .node circle.dot { stroke-width: 2.5; fill: var(--deep); }
   .node.claude circle.dot { stroke: var(--claude); }
   .node.antigravity circle.dot { stroke: var(--ag); }
+  .node.openrouter circle.dot { stroke: var(--or); }
   .node.selected circle.dot { stroke-width: 4; }
   .node.claude.selected circle.dot { fill: #2c2660; }
   .node.antigravity.selected circle.dot { fill: #143f45; }
+  .node.openrouter.selected circle.dot { fill: #4a3420; }
   .node .num { font: 700 14px var(--sans); fill: var(--text); text-anchor: middle; }
   .node .when { font: 12px var(--sans); fill: var(--quiet); }
   .node .snip { font: 13px var(--sans); fill: var(--text); }
@@ -78,6 +82,7 @@ export function boardPage(nonce) {
   .detail { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px 22px; border-left: 5px solid var(--line); }
   .detail.claude { border-left-color: var(--claude); }
   .detail.antigravity { border-left-color: var(--ag); }
+  .detail.openrouter { border-left-color: var(--or); }
   .detail h2 { font: 600 1.3rem/1.3 var(--display); margin: 0; }
   .detail .meta { color: var(--quiet); font-size: 0.88rem; margin: 4px 0 14px; }
   .text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 78ch; }
@@ -86,10 +91,12 @@ export function boardPage(nonce) {
   li { margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 16px; border-left: 5px solid; }
   li.claude { border-left-color: var(--claude); margin-right: 60px; }
   li.antigravity { border-left-color: var(--ag); margin-left: 60px; }
+  li.openrouter { border-left-color: var(--or); margin-left: 60px; }
   .meta-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 0.86rem; color: var(--quiet); margin-bottom: 6px; }
   .who { font-weight: 600; }
   .claude .who { color: var(--claude); }
   .antigravity .who { color: var(--ag); }
+  .openrouter .who { color: var(--or); }
   .clipped .text { max-height: 15em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
   .more { margin-top: 8px; padding: 4px 10px; font-size: 0.85rem; }
   .empty { padding: 70px 24px; text-align: center; color: var(--quiet); }
@@ -105,7 +112,7 @@ export function boardPage(nonce) {
     .wrap { padding: 0 14px; }
     h1 { font-size: 1.9rem; }
     li.claude { margin-right: 18px; }
-    li.antigravity { margin-left: 18px; }
+    li.antigravity, li.openrouter { margin-left: 18px; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .live:not(.paused)::before { animation: blink 2s ease-in-out infinite; }
@@ -123,7 +130,7 @@ export function boardPage(nonce) {
 <body>
 <div class="wrap">
   <header>
-    <h1>Tri-Brain board<small>Claude and Antigravity, passing work back and forth</small></h1>
+    <h1>Tri-Brain board<small>Claude, Antigravity and OpenRouter, passing work back and forth</small></h1>
     <div class="controls">
       <span class="views" role="group" aria-label="View">
         <button id="v-graph" type="button" aria-pressed="true">Relay map</button>
@@ -145,7 +152,7 @@ export function boardPage(nonce) {
 
   <main>
     <div id="graph">
-      <div class="stage" id="stage"><svg id="svg" role="img" aria-label="Relay map of messages between Claude and Antigravity"></svg></div>
+      <div class="stage" id="stage"><svg id="svg" role="img" aria-label="Relay map of messages between Claude, Antigravity and OpenRouter"></svg></div>
       <section class="detail" id="detail" aria-live="polite"></section>
     </div>
     <ol id="timeline" aria-label="Messages, oldest first" hidden></ol>
@@ -156,9 +163,11 @@ export function boardPage(nonce) {
 (() => {
   const $ = (id) => document.getElementById(id);
   const NS = "http://www.w3.org/2000/svg";
-  const names = { claude: "Claude", antigravity: "Antigravity", all: "both" };
-  const color = { claude: "var(--claude)", antigravity: "var(--ag)" };
-  const side = (m) => (m.from === "antigravity" ? "antigravity" : "claude");
+  const names = { claude: "Claude", antigravity: "Antigravity", "antigravity-agent": "Antigravity agent", openrouter: "OpenRouter", all: "everyone" };
+  const color = { claude: "var(--claude)", antigravity: "var(--ag)", openrouter: "var(--or)" };
+  const lanes = Object.keys(color);
+  const laneOf = (who) => (who === "openrouter" ? who : String(who).startsWith("antigravity") ? "antigravity" : "claude");
+  const side = (m) => laneOf(m.from);
   const full = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
   const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -175,7 +184,7 @@ export function boardPage(nonce) {
   function stats() {
     const last = msgs[msgs.length - 1];
     const turn = $("s-turn");
-    turn.className = "stat" + (last && last.to !== "all" ? " turn-" + last.to : "");
+    turn.className = "stat" + (last && last.to !== "all" ? " turn-" + laneOf(last.to) : "");
     turn.firstElementChild.textContent = !last ? "Claude" : last.to === "all" ? "Either" : names[last.to];
     $("s-total").textContent = msgs.length;
     const gaps = [];
@@ -190,9 +199,9 @@ export function boardPage(nonce) {
     selected = i;
     const d = $("detail"), m = msgs[i];
     d.replaceChildren();
-    if (!m) { d.className = "detail"; d.append(el("h2", null, "Nothing here yet"), el("p", "meta", "Ask Claude to post a brief for Antigravity. It shows up on this map as soon as it is posted.")); return; }
+    if (!m) { d.className = "detail"; d.append(el("h2", null, "Nothing here yet"), el("p", "meta", "Ask Claude to post a brief for Antigravity or OpenRouter. It shows up on this map as soon as it is posted.")); return; }
     d.className = "detail " + side(m);
-    d.append(el("h2", null, "Message " + (i + 1) + ": " + names[side(m)] + " to " + (names[m.to] || m.to)), el("p", "meta", full.format(new Date(m.at))), el("div", "text", m.text));
+    d.append(el("h2", null, "Message " + (i + 1) + ": " + (names[m.from] || m.from) + " to " + (names[m.to] || m.to)), el("p", "meta", full.format(new Date(m.at))), el("div", "text", m.text));
     document.querySelectorAll(".node").forEach((n) => n.classList.toggle("selected", Number(n.dataset.i) === i));
   }
 
@@ -200,11 +209,11 @@ export function boardPage(nonce) {
   function layout() {
     const vertical = narrow.matches, n = msgs.length, step = vertical ? 96 : 150;
     if (vertical) {
-      const W = Math.min(document.documentElement.clientWidth - 30, 420), lane = { claude: W * 0.28, antigravity: W * 0.72 };
+      const W = Math.min(document.documentElement.clientWidth - 30, 420), lane = { claude: W * 0.17, antigravity: W * 0.5, openrouter: W * 0.83 };
       return { vertical, W, H: 170 + Math.max(n, 1) * step, orb: (w) => [lane[w], 62], at: (i, w) => [lane[w], 170 + i * step] };
     }
-    const lane = { claude: 140, antigravity: 330 };
-    return { vertical, W: Math.max(1100, 250 + n * step + 120), H: 450, orb: (w) => [90, lane[w]], at: (i, w) => [250 + i * step, lane[w]] };
+    const lane = { claude: 140, antigravity: 320, openrouter: 500 };
+    return { vertical, W: Math.max(1100, 250 + n * step + 120), H: 610, orb: (w) => [90, lane[w]], at: (i, w) => [250 + i * step, lane[w]] };
   }
 
   function drawGraph(fresh) {
@@ -218,7 +227,7 @@ export function boardPage(nonce) {
     const merge = sv("feMerge"); merge.append(sv("feMergeNode", { in: "b" }), sv("feMergeNode", { in: "SourceGraphic" }));
     glow.append(merge); defs.append(glow); svg.append(defs);
 
-    for (const w of ["claude", "antigravity"]) {
+    for (const w of lanes) {
       const [ox, oy] = L.orb(w);
       svg.append(L.vertical ? sv("line", { class: "lane", x1: ox, y1: oy + 40, x2: ox, y2: L.H - 20, stroke: color[w] }) : sv("line", { class: "lane", x1: ox + 56, y1: oy, x2: L.W - 30, y2: oy, stroke: color[w] }));
     }
@@ -240,11 +249,11 @@ export function boardPage(nonce) {
       }
     });
     // the agents; the one whose turn it is breathes
-    for (const w of ["claude", "antigravity"]) {
-      const [ox, oy] = L.orb(w), g = sv("g", { class: "orb" + (last && last.to === w ? " waiting" : "") });
+    for (const w of lanes) {
+      const [ox, oy] = L.orb(w), g = sv("g", { class: "orb" + (last && last.to !== "all" && laneOf(last.to) === w ? " waiting" : "") });
       g.append(sv("circle", { class: "orb-halo", cx: ox, cy: oy, r: L.vertical ? 50 : 62, fill: color[w], filter: "url(#glow)" }));
       g.append(sv("circle", { class: "orb-core", cx: ox, cy: oy, r: L.vertical ? 40 : 50, fill: "var(--deep)", stroke: color[w] }));
-      g.append(sv("text", { x: ox, y: oy + 5 }, w === "antigravity" && L.vertical ? "Antigr." : names[w]));
+      g.append(sv("text", { x: ox, y: oy + 5 }, L.vertical ? { claude: "Claude", antigravity: "Antigr.", openrouter: "OpenR." }[w] : names[w]));
       const n = msgs.filter((m) => side(m) === w).length;
       g.append(sv("text", { class: "count", x: ox, y: L.vertical ? oy + 60 : oy + 76 }, n + " sent"));
       svg.append(g);
@@ -252,13 +261,13 @@ export function boardPage(nonce) {
     // message nodes, numbered in posting order, with a short preview
     msgs.forEach((m, i) => {
       const w = side(m), [x, y] = L.at(i, w), isLast = i === msgs.length - 1;
-      const g = sv("g", { class: "node " + w + (fresh.has(i) ? " new" : "") + (isLast ? " latest" : ""), tabindex: 0, role: "button", "data-i": i, "aria-label": "Message " + (i + 1) + " from " + names[w] + ": " + short(m.text, 80) });
+      const g = sv("g", { class: "node " + w + (fresh.has(i) ? " new" : "") + (isLast ? " latest" : ""), tabindex: 0, role: "button", "data-i": i, "aria-label": "Message " + (i + 1) + " from " + (names[m.from] || m.from) + ": " + short(m.text, 80) });
       g.append(sv("circle", { class: "ring", cx: x, cy: y, r: 22, stroke: color[w] }));
       g.append(sv("circle", { class: "dot", cx: x, cy: y, r: 22 }));
       g.append(sv("text", { class: "num", x, y: y + 5 }, String(i + 1)));
       if (L.vertical) {
         // phones: just the time, on the inner side of the node so it never runs off screen
-        const tx = w === "claude" ? x + 30 : x - 30, anchor = w === "claude" ? "start" : "end";
+        const tx = w === "openrouter" ? x - 30 : x + 30, anchor = w === "openrouter" ? "end" : "start";
         g.append(sv("text", { class: "when", x: tx, y: y - 26, "text-anchor": anchor }, clock.format(new Date(m.at))));
       } else {
         const ty = w === "claude" ? y - 56 : y + 44;
@@ -282,7 +291,7 @@ export function boardPage(nonce) {
     }
     list.replaceChildren(...msgs.map((m, i) => {
       const li = el("li", side(m)), meta = el("div", "meta-row"), who = el("span");
-      who.append(el("span", "who", (i + 1) + ". " + names[side(m)]), document.createTextNode(" to " + (names[m.to] || m.to)));
+      who.append(el("span", "who", (i + 1) + ". " + (names[m.from] || m.from)), document.createTextNode(" to " + (names[m.to] || m.to)));
       const when = el("time", null, full.format(new Date(m.at))); when.dateTime = new Date(m.at).toISOString();
       meta.append(who, when);
       li.append(meta, el("div", "text", m.text));

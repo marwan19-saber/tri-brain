@@ -26,7 +26,7 @@ const init = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 1, method:
 assert.equal(init.result.serverInfo.name, "tri-brain");
 assert.equal((await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
 const tools = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
-assert.deepEqual(tools.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "antigravity", "check_setup"]);
+assert.deepEqual(tools.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "review", "antigravity", "check_setup"]);
 const both = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "ask_models", arguments: { models: ["gemini-3.5-flash-lite", "x/coder:free"], prompt: "capital?" } } })).json();
 assert.match(both.result.content[0].text, /gemini-3\.5-flash-lite \[\d+s\]:\nCanberra[\s\S]*x\/coder:free \[\d+s\]:\nCanberra/);
 const bad = await post(`/mcp/${TOKEN}`, null);
@@ -36,8 +36,14 @@ assert.equal((await bad.json()).error.code, -32600);
 Object.assign(process.env, env);
 const { default: vercel } = await import("./vercel/api/mcp/[token].mjs");
 const vr = await vercel.fetch(new Request(`https://v.example/api/mcp/${TOKEN}`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/list" }) }));
-assert.equal((await vr.json()).result.tools.length, 5);
+assert.equal((await vr.json()).result.tools.length, 6);
 assert.equal((await vercel.fetch(new Request("https://v.example/api/mcp/wrong", { method: "POST", body: "{}" }))).status, 404);
+assert.equal((await post(`/mcp/${TOKEN}`, Array(11).fill({ jsonrpc: "2.0", id: 1, method: "ping" }))).status, 400);
+// late answers need waitUntil: the deployed package must bring it, with time to use it
+const { readFileSync } = await import("node:fs");
+const built = (f) => JSON.parse(readFileSync(new URL(`./vercel/${f}`, import.meta.url), "utf8"));
+assert.ok(built("package.json").dependencies["@vercel/functions"]);
+assert.equal(built("vercel.json").functions["api/mcp/[token].mjs"].maxDuration, 300);
 // rate limit: a leaked link cannot run unlimited requests
 const limited = await worker.fetch(new Request(`https://w.example/mcp/${TOKEN}`, { method: "POST", body: "{}" }), { ...env, RATE_LIMIT_PER_MINUTE: "1" });
 assert.equal(limited.status, 429);
@@ -46,11 +52,53 @@ const { createCore } = await import("../plugins/tri-brain/server/core.mjs");
 const saved = [];
 const boardCore = createCore(env, { board: { post: async (m) => saved.push(m), read: async (n) => saved.slice(-n) } });
 const call = async (name, args) => (await boardCore.handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).result;
-assert.deepEqual(boardCore.TOOLS.map((t) => t.name), ["list_models", "ask_model", "ask_models", "antigravity", "board_post", "board_read", "check_setup"]);
+assert.deepEqual(boardCore.TOOLS.map((t) => t.name), ["list_models", "ask_model", "ask_models", "review", "antigravity", "board_post", "board_read", "check_setup"]);
 assert.match((await call("board_read", {})).content[0].text, /board is empty/);
 assert.match((await call("board_post", { from: "claude", text: "Antigravity: please test the parser." })).content[0].text, /for antigravity/);
 assert.equal((await call("board_post", { from: "someone", text: "x" })).isError, true);
 assert.match((await call("board_read", { limit: 5 })).content[0].text, /claude -> antigravity:\nAntigravity: please test the parser\./);
+// automatic answers: OpenRouter replies by itself, checked by another company's model
+const agent = { polls: 0 };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  if (!String(url).includes("/interactions")) return realFetch(url, init);
+  const done = init.method === "GET" && ++agent.polls > 1;
+  return new Response(JSON.stringify(done ? { id: "t1", status: "completed", output_text: "Researched." } : { id: "t1", status: "in_progress" }));
+};
+const auto = [];
+const slowBoard = { post: async (m) => { auto.push(m); }, read: async (n) => auto.slice(-n) };
+const autoCore = (e = {}) => createCore({ ...env, ...e }, { board: slowBoard });
+const on = async (c, name, args) => (await c.handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).result;
+const a1 = autoCore();
+const direct = (await on(a1, "board_post", { from: "claude", to: "openrouter", text: "Capital of Australia?" })).content[0].text;
+assert.match(direct, /Canberra[\s\S]*Answered by x\/coder:free[\s\S]*Automatic check by gemini-3\.5-flash-lite/);
+assert.deepEqual(auto.map((m) => [m.from, m.to]), [["claude", "openrouter"], ["openrouter", "claude"]]);
+assert.equal(auto[1].re, auto[0].at);
+// the hosted agent: first read finds it working, a later one collects one reply even with two readers
+await wait(3);
+await on(a1, "board_post", { from: "antigravity", to: "antigravity-agent", text: "Research X" });
+assert.match((await on(a1, "board_read", {})).content[0].text, /antigravity-agent is still working/);
+await Promise.all([a1.boardMessages(50), a1.boardMessages(50)]);
+const replies = auto.filter((m) => m.from === "antigravity-agent");
+assert.equal(replies.length, 1);
+assert.equal(replies[0].to, "antigravity");
+assert.match(replies[0].text, /^Researched\.[\s\S]*Automatic check by x\/coder:free/, "Google's answer is checked by another company");
+assert.doesNotMatch((await on(a1, "board_read", {})).content[0].text, /still working/);
+// work that was cut off gets an honest reply instead of waiting for ever; other messages trigger nothing
+auto.length = 0;
+auto.push({ at: Date.now() - 7 * 60000, from: "claude", to: "openrouter", text: "lost" });
+assert.match((await on(a1, "board_read", {})).content[0].text, /openrouter -> claude:\nNo answer: the work was interrupted/);
+const count = auto.length;
+await on(a1, "board_post", { from: "claude", to: "all", text: "note" });
+assert.equal(auto.length, count + 1);
+// not possible: posing as a helper, unknown recipients, secrets, the hosted agent in private mode
+assert.equal((await on(a1, "board_post", { from: "openrouter", text: "x" })).isError, true);
+assert.equal((await on(a1, "board_post", { from: "claude", to: "bob", text: "x" })).isError, true);
+assert.equal((await on(a1, "board_post", { from: "claude", to: "openrouter", text: "ghp_" + "a1".repeat(18) })).isError, true);
+assert.equal((await on(autoCore({ TRI_BRAIN_PRIVATE: "true" }), "board_post", { from: "claude", to: "antigravity-agent", text: "x" })).isError, true);
+assert.equal(auto.length, count + 1);
+globalThis.fetch = realFetch;
 // board viewer: needs a board; page is private, nonce-locked, and its data comes from the board
 const view = (q, extras) => worker.fetch(new Request(`https://w.example/mcp/${TOKEN}?${q}`), { ...env, RATE_LIMIT_PER_MINUTE: "1000" }, extras);
 assert.equal((await view("board")).status, 404);

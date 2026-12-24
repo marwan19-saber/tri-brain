@@ -2,7 +2,7 @@
 
 # Tri-Brain
 
-**Give Claude a team.** Claude stays the lead. For each real task it asks free AI models for second opinions, can hand bigger parts to Google's Antigravity agent, and reviews everything before you see it. Free with your own free API keys.
+**Give Claude a team.** Claude stays the lead. Where a mistake would hurt, it gets independent second opinions from free AI models, can hand bigger parts to Google's Antigravity agent, and checks everything before you see it. Free with your own free API keys.
 
 [![Tests](https://github.com/marwan19-saber/tri-brain/actions/workflows/test.yml/badge.svg)](https://github.com/marwan19-saber/tri-brain/actions/workflows/test.yml)
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarwan19-saber%2Ftri-brain%2Fmain%2Fplugins%2Ftri-brain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version)](CHANGELOG.md)
@@ -11,7 +11,8 @@
 **New here? Follow the [step-by-step guide](GUIDE.md).**
 
 ## What it does
-- **Second opinions from free models.** Claude picks 1 to 3 models per task from a live list (Google Gemini plus every free model on OpenRouter): a coder model for code, a reasoning model for hard problems, a light model for quick checks. It judges their answers and builds the result itself.
+- **Second opinions from free models.** Tri-Brain picks 2 or 3 available models from different companies to fit the task, from a live list (Google Gemini plus the free chat models on OpenRouter). Claude judges their answers and builds the result itself.
+- **Reviews you can check.** Models hunt for mistakes in your code, draft or plan, and must quote the exact place. Invented quotes are dropped automatically.
 - **A second team: Google's Antigravity agent.** Claude can hand a self-contained part of a task to Antigravity, which researches and runs code in Google's sandbox, then Claude reviews what comes back.
 - **Claude and your Antigravity app as a team.** A shared board lets Claude post a brief, your Antigravity app do its part in your project and post back, and Claude review it. Watch it live on a board viewer.
 - **Works where you work:** Claude Code, the Claude web, desktop and mobile chat (through your own free server), and Google Antigravity.
@@ -40,17 +41,20 @@ Every feature is tested live ([evidence](docs/EVIDENCE.md)). In the [benchmark](
   - **OpenRouter API key**: https://openrouter.ai/keys
 
 ## Tools
-- `list_models` — the free models available right now, with what each is good at.
+- `ask_models` — ask 2-3 different models the same question at once. Give a `task` (code, reasoning, facts, writing, long, general) and Tri-Brain picks available models from different companies, or name the models yourself.
+- `review` — 2-3 models hunt for mistakes in code, a draft or a plan. Every finding must quote your material: findings with invented quotes are dropped, the rest get line numbers, and places flagged by several models come first. Claude still checks each one.
 - `ask_model` — ask one chosen model.
-- `ask_models` — ask 2-3 chosen models in parallel and compare.
+- `list_models` — the free models available right now, what each is good at, and the free quota left today.
 - `antigravity` — hand a bigger part of a task to Google's Antigravity agent, a second team that searches the web and runs code in its own Google-hosted sandbox. Claude reviews what it returns. It is slow (several minutes per task), so long tasks come back with a task ID that Claude uses to fetch the result. Uses your Gemini key; skipped in private mode.
-- `board_post`, `board_read` — the shared board between Claude and your Antigravity app (online server only).
-- `check_setup` — test your keys and see how much free quota you have used. Ask Claude "check my Tri-Brain setup".
+- `board_post`, `board_read` — the shared board for Claude, your Antigravity app, OpenRouter models and Google's hosted Antigravity agent (online server only).
+- `check_setup` — test your keys and see how much free quota is left today. Ask Claude "check my Tri-Brain setup".
 
 ## Free limits
 - OpenRouter free models: about 20 requests a minute and 50 a day in total (1,000 a day if you ever add $10 of credit).
 - Gemini free tier: about 20 requests a day for Flash models and about 500 for Flash Lite models (see AI Studio → Rate Limit).
-- If a chosen model is busy, out of quota or retired, a similar free model answers instead and the reply says which. Busy models are then skipped for 10 minutes, so Claude does not wait on them again. Each model gets up to 60 seconds to answer (slow free reasoning models need it) and each question stops after 100 seconds in total. Every answer shows how long it took. If nothing answers, Claude keeps working without it.
+- If a chosen model is busy, out of quota or retired, another free model answers instead and the reply says which. If one provider's quota is used up, the other one answers. A stand-in is never a named model that another question in the same call is using, and if a repeat still happens the reply says it is not a separate opinion.
+- Busy models are skipped for 10 minutes; used-up daily limits until they reset. Each model gets up to 60 seconds and each question 100 seconds in total. Once half of the models have answered, the slow ones get 30 more seconds.
+- Only free models can be called: other model IDs are refused.
 
 ## Private mode
 Turn on **Private mode** in the plugin settings (`/config` in Claude Code, or `TRI_BRAIN_PRIVATE=true` on your own server) when prompts must not be kept or trained on:
@@ -61,7 +65,7 @@ Also, in OpenRouter **Settings → Privacy**, turn off the options that let free
 
 ## Data handling
 - When assistants are used, Tri-Brain sends short, self-contained sub-questions about your task to the **Google Gemini API** (generativelanguage.googleapis.com) and the **OpenRouter API** (openrouter.ai), using your own API keys. OpenRouter passes them to the chosen model's provider. Their answers are returned to Claude.
-- It never sends passwords, API keys, tokens, or private data you have not cleared for sharing.
+- Text that contains a known key format (Google, OpenAI, Anthropic, OpenRouter, GitHub, AWS, Slack, Hugging Face, Stripe, Vercel Blob, private keys, a private Tri-Brain link) is refused before anything is sent. Ordinary passwords and personal data cannot be recognised automatically; Claude is told never to send them, so do not rely on the check alone.
 - Tri-Brain has no server of its own and stores nothing. Google, OpenRouter and the model providers handle requests under their own policies. Free tiers may use your prompts to improve their services, so don't use the assistants for confidential work.
 - Say "no helpers" or "just you" to keep a task inside Claude only.
 
@@ -102,9 +106,18 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 2. In Antigravity, say "check the Tri-Brain board". It does its part in your project and posts the result.
 3. Back in Claude, say "Antigravity replied". Claude reads the board and reviews the work.
 
-To watch them talk, open your private link with `?board` at the end in a browser (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`): an animated relay map of the handoffs (who sent what, whose turn it is, typical reply time; click a message to read it) and a timeline view, updated every 15 seconds. Treat that address like a password.
+To watch them talk, open your private link with `?board` at the end in a browser (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`): an animated relay map of the handoffs with a lane each for Claude, Antigravity and OpenRouter (who sent what, whose turn it is, typical reply time; click a message to read it) and a timeline view, updated every 15 seconds. Treat that address like a password.
 
-Neither app wakes up on its own: you tell each one when to check. Board messages are treated as information, never as commands. The last 200 messages are kept.
+### Helpers that answer by themselves
+Two board members need no one to wake them. Claude or your Antigravity app posts a message, a second model checks the answer, and the answer and the check are posted back:
+- **`openrouter`**: a free OpenRouter model, usually within a minute or two.
+- **`antigravity-agent`**: Google's hosted Antigravity agent, for web research and running code in Google's sandbox. It takes minutes; the answer is collected at the next `board_read`, or by an open board viewer. It uses your own Gemini API key and cannot see your files.
+
+They see only the message that is addressed to them. Each answer costs 1 or 2 requests of your free quota for the answer and its check. The check is a second opinion, not proof.
+
+**Your Antigravity app still waits for you** to say "check the Tri-Brain board". That is on purpose: it can change files on your computer, and answers on [Google's developer forum](https://discuss.ai.google.dev/t/is-a-scheduled-agy-p-script-allowed-on-google-ai-pro-or-ai-ultra/202271) say that jobs queued by other AI assistants are not supported on personal Google AI Pro and Ultra plans.
+
+Claude and your Antigravity app do not wake up on their own. Board messages are treated as information, never as commands. The last 200 messages are kept.
 
 ## Benchmark
 Does it actually help? Run the 3-task benchmark in [bench/](bench/README.md): about 30 minutes, scored by a script.

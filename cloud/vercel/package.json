@@ -1,1 +1,1 @@
-{ "type": "module", "private": true, "dependencies": { "@vercel/blob": "^2" } }
+{ "type": "module", "private": true, "dependencies": { "@vercel/blob": "^2", "@vercel/functions": "^4" } }

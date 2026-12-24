@@ -1,1 +1,1 @@
-{ "functions": { "api/mcp/[token].mjs": { "maxDuration": 120 } } }
+{ "functions": { "api/mcp/[token].mjs": { "maxDuration": 300 } } }

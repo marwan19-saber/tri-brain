@@ -1,5 +1,5 @@
 // Antigravity sidecar with three jobs: it opens a chat when a new message for Antigravity waits on the Tri-Brain board,
-// it shows the board in a side pane, and it reports to the board how much of Antigravity's own quota is left. The agent in the chat does the work, with Antigravity's own permissions.
+// it shows the board in a side pane, and it reports to the board how much is left of the Antigravity and Claude plans. The agent in the chat does the work, with Antigravity's own permissions.
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -83,33 +83,50 @@ function servePane() {
   }).on("error", (e) => log(`no side pane: ${reason(e)}`)).listen(port, "127.0.0.1", () => log("side pane ready"));
 }
 
-// ---------- Antigravity's own quota ----------
-// "agy usage --json" is Google's documented command for it; it costs no quota and shares the app's sign-in.
-async function readQuota() {
-  const exe = process.platform === "win32" ? "agy.exe" : "agy";
-  const places = process.env.TRI_BRAIN_AGY ? [process.env.TRI_BRAIN_AGY] : ["agy", join(homedir(), ".local", "bin", exe), join(process.env.LOCALAPPDATA || homedir(), "agy", "bin", exe)];
-  for (const agy of places) {
-    let out;
-    try { ({ stdout: out } = await promisify(execFile)(agy, ["usage", "--json"], { encoding: "utf8", timeout: 60000, windowsHide: true })); } catch (e) {
-      if (e.code === "ENOENT") continue; // not here
-      log(`could not read the quota: agy ended with ${e.code ?? e.signal}`);
-      return { windows: [], note: "failed" };
+// ---------- what is left of the plans ----------
+// Both numbers come from the vendors' own commands, which use the sign-in on this computer. Neither costs quota.
+const win = process.platform === "win32", home = (...p) => join(homedir(), ...p);
+async function ask(places, args) { // the first of these programs that exists; null when none does
+  for (const exe of places) {
+    try { return (await promisify(execFile)(exe, args, { cwd: homedir(), encoding: "utf8", timeout: 60000, windowsHide: true, maxBuffer: 1e7 })).stdout; } catch (e) {
+      if (e.code !== "ENOENT") throw new Error(`it ended with ${e.code ?? e.signal}`);
     }
-    const data = JSON.parse(out), groups = (data.command?.data || data.data || data).groups || [];
-    return { windows: groups.flatMap((g) => {
-      const weekly = g.buckets.find((b) => b.window === "weekly");
-      // a used-up week switches the 5-hour limit off and leaves an old number in it
-      return g.buckets.map((b) => [b, b.disabled ? { ...weekly, remaining_fraction: 0 } : b])
-        .filter(([, b]) => typeof b.remaining_fraction === "number")
-        .map(([b, now]) => ({ name: `${g.name.replace(/ models$/i, "")}, ${b.window === "weekly" ? "week" : "5 hours"}`, left: Math.min(1, Math.max(0, now.remaining_fraction)), resetsAt: Date.parse(now.reset_time) || null }));
-    }) };
   }
-  return { windows: [], note: "no-cli" };
+  return null;
 }
-async function reportQuota() {
-  const report = await readQuota().catch(() => ({ windows: [], note: "failed" }));
-  const res = await fetch(`${boardLink()}?board=meter`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ service: "antigravity", ...report }), signal: AbortSignal.timeout(60000) });
-  log(res.ok ? `quota reported${report.note ? ` (${report.note})` : ""}` : `the board did not take the quota: HTTP ${res.status}`);
+const share = (n) => Math.min(1, Math.max(0, n));
+
+async function antigravityLeft() { // Google's "agy usage --json", from version 1.5.22
+  const exe = win ? "agy.exe" : "agy", out = await ask(process.env.TRI_BRAIN_AGY ? [process.env.TRI_BRAIN_AGY] : ["agy", home(".local", "bin", exe), join(process.env.LOCALAPPDATA || homedir(), "agy", "bin", exe)], ["usage", "--json"]);
+  if (out === null) return { windows: [], note: "no-cli" };
+  const data = JSON.parse(out);
+  return { windows: ((data.command?.data || data.data || data).groups || []).flatMap((g) => {
+    const weekly = g.buckets.find((b) => b.window === "weekly");
+    // a used-up week switches the 5-hour limit off and leaves an old number in it
+    return g.buckets.map((b) => [b, b.disabled ? { ...weekly, remaining_fraction: 0 } : b])
+      .filter(([, b]) => typeof b.remaining_fraction === "number")
+      .map(([b, now]) => ({ name: `${g.name.replace(/ models$/i, "")}, ${b.window === "weekly" ? "week" : "5 hours"}`, left: share(now.remaining_fraction), resetsAt: Date.parse(now.reset_time) || null }));
+  }) };
+}
+
+async function claudeLeft() { // Claude Code's own /usage: answered without a model, so it uses no tokens
+  const exe = win ? "claude.exe" : "claude", out = await ask(process.env.TRI_BRAIN_CLAUDE ? [process.env.TRI_BRAIN_CLAUDE] : ["claude", home(".local", "bin", exe)], ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--no-session-persistence"]);
+  if (out === null) return { windows: [], note: "no-cli" };
+  const report = out.split("\n").filter((l) => l.includes('"usage_report"')).map((l) => JSON.parse(l).usage_report).find(Boolean);
+  if (!report?.rate_limits?.limits?.length) return { windows: [], note: "signed-out" };
+  return { windows: report.rate_limits.limits.map((l) => {
+    const only = l.scope?.model?.display_name || l.scope?.surface?.display_name;
+    return { name: (l.group === "session" || l.kind === "session" ? "5 hours" : "week") + (only ? `, ${only}` : ""), left: share(1 - l.percent / 100), resetsAt: Date.parse(l.resets_at) || null };
+  }).slice(0, 8) };
+}
+
+async function reportLimits() {
+  for (const [service, read] of [["antigravity", antigravityLeft], ["claude", claudeLeft]]) {
+    const report = await read().catch((e) => { log(`${service}: could not read the limits: ${e.message.slice(0, 120)}`); return { windows: [], note: "failed" }; });
+    if (service === "claude" && !report.windows.length) { log(`claude: no limits (${report.note})`); continue; } // never replaces numbers that the person typed in
+    const res = await fetch(`${boardLink()}?board=meter`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ service, ...report }), signal: AbortSignal.timeout(60000) });
+    log(res.ok ? `${service}: limits reported${report.note ? ` (${report.note})` : ""}` : `${service}: the board did not take the limits: HTTP ${res.status}`);
+  }
 }
 
 async function check() {
@@ -129,7 +146,7 @@ servePane();
 const self = fileURLToPath(import.meta.url), version = statSync(self).mtimeMs;
 let failures = 0;
 for (;;) {
-  await reportQuota().catch((e) => log(`could not report the quota: ${reason(e)}`));
+  await reportLimits().catch((e) => log(`could not report the limits: ${reason(e)}`));
   try { await check(); failures = 0; } catch (e) { failures++; log(`could not check: ${reason(e)}`); }
   // quick retries at first, then the normal pace, so a long outage does not hammer the board
   const until = Date.now() + (failures && failures <= 5 ? RETRY_MS : EVERY_MS);

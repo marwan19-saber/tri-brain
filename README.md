@@ -17,7 +17,7 @@
 - **Claude and your Antigravity app as a team.** A shared board lets Claude post a brief, your Antigravity app do its part in your project and post back, and Claude review it. Watch it live on a board viewer.
 - **Works where you work:** Claude Code, the Claude web, desktop and mobile chat (through your own free server), and Google Antigravity.
 
-<p align="center"><img src="docs/images/board.png" alt="The Tri-Brain board: a brain of light points between four services with quota rings, their limits beside it, and tasks with their answers below" width="820"></p>
+<p align="center"><img src="docs/images/board.png" alt="The Tri-Brain board: a brain of light points on a glowing platform, wired to four services, with dials for their limits, a chart, tasks and models around it" width="820"></p>
 
 ## Quick start (Claude Code)
 
@@ -106,9 +106,9 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 2. In Antigravity, say "check the Tri-Brain board". It does its part in your project and posts the result.
 3. Back in Claude, say "Antigravity replied". Claude reads the board and reviews the work.
 
-**The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). Your team orbits a brain made of light points, which you can turn with the mouse. Every message passes through it as a pulse, and it lights up while a helper works. The headline tells you what is going on. Click a task card to open it, or click someone in orbit to hand them a task. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
+**The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). In the middle a brain of light points, which you can turn with the mouse, is wired to your four services. Every message runs along a wire, and the wire crackles while a helper works. The headline tells you what is going on. Click a task card to open it, or click someone in orbit to hand them a task. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
 
-**Limits.** The board shows what is left of every limit on one scale: OpenRouter (as OpenRouter reports it), Gemini (counted by your server), Antigravity (reported by the board helper through Google's `agy usage --json`; install the Antigravity CLI once) and Claude (you enter the two percentages from your usage page). **Details** adds answers per day, storage and how each model does.
+**Limits.** The board shows what is left of every limit on one scale: OpenRouter (as OpenRouter reports it), Gemini (counted by your server), Antigravity (reported by the board helper through Google's `agy usage --json`; install the Antigravity CLI once) and Claude (reported by the same helper through Claude Code's `/usage`, which uses no tokens; or type the percentages in). **Details** adds answers per day, storage and how each model does.
 
 <p align="center"><img src="docs/images/usage.png" alt="The details page: answers per day, storage, models and answer times" width="820"></p>
 

@@ -2,6 +2,13 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.20.0 (2026-12-24)
+
+- **The board is a control room in dark blue neon.** The brain stands on a platform of light, wired to your four services; a wire crackles in orange while that service works. Each service has a dial with what is left, a mark for even use, and all its limits. Below: answers per day, tasks with their answers, and how each model does. Totals run along the top.
+- **Claude's plan limits update by themselves:** the board helper asks Claude Code's own `/usage` every 10 minutes. It uses no tokens and reads no credentials; it needs Claude Code installed and signed in on the computer that runs Antigravity. Typing the numbers in still works.
+
+If you run your own online server, redeploy it, and update the Antigravity plugin's `watch.mjs`.
+
 ## 0.19.0 (2026-12-24)
 
 - **The board is one control view now**, redesigned after a review by Google's hosted Antigravity agent. Tasks go in at the top, the brain shows who is working, every limit is beside it, and each task card shows its answer. Colour only carries meaning: lime is working or new, amber is getting low, red is failed or nearly used up.

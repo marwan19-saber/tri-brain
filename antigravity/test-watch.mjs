@@ -28,14 +28,19 @@ const agy = join(dir, "agy-stand-in.mjs"); // the form of Google's command, with
 writeFileSync(agy, `#!${process.execPath}\nif (process.argv.slice(2).join(" ") !== "usage --json") process.exit(2); console.log(${JSON.stringify(JSON.stringify({ status: "SUCCESS", command: { name: "usage", data: { groups: [
   { name: "Gemini Models", buckets: [{ id: "gemini-weekly", window: "weekly", remaining_fraction: 0.88, reset_time: "2026-12-30T08:00:00Z" }, { id: "gemini-5h", window: "5h", remaining_fraction: 1 }] },
   { name: "Claude and GPT models", buckets: [{ id: "3p-weekly", window: "weekly", remaining_fraction: 0, reset_time: "2026-12-29T08:00:00Z" }, { id: "3p-5h", window: "5h", remaining_fraction: 0.98, disabled: true }] }] } } }))})`, { mode: 0o755 });
-const run = () => spawn(process.execPath, ["watch.mjs"], { cwd: join(dir, "sidecars/board-watch"), env: { ...process.env, ANTIGRAVITY_AGENTAPI_EXE: exe, ANTIGRAVITY_EXECUTABLE_DATA_DIR: join(dir, "data"), TRI_BRAIN_WATCH_MS: "50", TRI_BRAIN_WATCH_TEST: "1", TRI_BRAIN_AGY: agy, ANTIGRAVITY_SIDECAR_WEB_PORT: "18473", ANTIGRAVITY_SIDECAR_UI_TOKEN: "pane-token" } });
+const claude = join(dir, "claude-stand-in.mjs"); // Claude Code's stream, with a line before the report
+writeFileSync(claude, `#!${process.execPath}\nif (!process.argv.includes("/usage")) process.exit(2); console.log('{"type":"system"}'); console.log(${JSON.stringify(JSON.stringify({ type: "assistant", usage_report: { session: {}, rate_limits: { limits: [
+  { kind: "session", group: "session", percent: 42, resets_at: "2026-12-24T18:00:00Z" }, { kind: "weekly_all", group: "weekly", percent: 12.5, resets_at: null }, { kind: "weekly_scoped", group: "weekly", percent: 130, resets_at: null, scope: { model: { display_name: "Fable" } } }] } } }))})`, { mode: 0o755 });
+const run = () => spawn(process.execPath, ["watch.mjs"], { cwd: join(dir, "sidecars/board-watch"), env: { ...process.env, ANTIGRAVITY_AGENTAPI_EXE: exe, ANTIGRAVITY_EXECUTABLE_DATA_DIR: join(dir, "data"), TRI_BRAIN_WATCH_MS: "50", TRI_BRAIN_WATCH_TEST: "1", TRI_BRAIN_AGY: agy, TRI_BRAIN_CLAUDE: claude, ANTIGRAVITY_SIDECAR_WEB_PORT: "18473", ANTIGRAVITY_SIDECAR_UI_TOKEN: "pane-token" } });
 const chats = () => (existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
 const rounds = async (n) => { const goal = asked + n; while (asked < goal) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 200)); };
 let out = "";
 let p = run(); p.stdout.on("data", (d) => (out += d));
 await rounds(2);
 assert.equal(chats().length, 0, "an empty board opens no chat");
-assert.deepEqual(JSON.parse(got.find(([, url]) => url.endsWith("=meter"))[2]), { service: "antigravity", windows: [
+const told = (service) => got.filter(([, url]) => url.endsWith("=meter")).map(([, , b]) => JSON.parse(b)).find((x) => x.service === service);
+assert.deepEqual(told("claude"), { service: "claude", windows: [{ name: "5 hours", left: 1 - 42 / 100, resetsAt: Date.parse("2026-12-24T18:00:00Z") }, { name: "week", left: 0.875, resetsAt: null }, { name: "week, Fable", left: 0, resetsAt: null }] });
+assert.deepEqual(told("antigravity"), { service: "antigravity", windows: [
   { name: "Gemini, week", left: 0.88, resetsAt: Date.parse("2026-12-30T08:00:00Z") }, { name: "Gemini, 5 hours", left: 1, resetsAt: null },
   { name: "Claude and GPT, week", left: 0, resetsAt: Date.parse("2026-12-29T08:00:00Z") }, { name: "Claude and GPT, 5 hours", left: 0, resetsAt: Date.parse("2026-12-29T08:00:00Z") }] });
 reply = "id: 111\nfrom: claude\nReview this\n\n---\n\nid: 222\nfrom: claude\nAnd this";

@@ -28,7 +28,7 @@ assert.equal((await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", method: "notificatio
 const tools = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
 assert.deepEqual(tools.result.tools.map((t) => t.name), ["list_models", "ask_model", "ask_models", "review", "antigravity", "check_setup"]);
 const both = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "ask_models", arguments: { models: ["gemini-3.5-flash-lite", "x/coder:free"], prompt: "capital?" } } })).json();
-assert.match(both.result.content[0].text, /gemini-3\.5-flash-lite \[\d+s\]:\nCanberra[\s\S]*x\/coder:free \[\d+s\]:\nCanberra/);
+assert.match(both.result.content[0].text, /gemini-3\.5-flash-lite \[\d+s\], x\/coder:free \[\d+s\] gave the same answer:\nCanberra/);
 const bad = await post(`/mcp/${TOKEN}`, null);
 assert.equal(bad.status, 400);
 assert.equal((await bad.json()).error.code, -32600);
@@ -56,6 +56,12 @@ assert.deepEqual(boardCore.TOOLS.map((t) => t.name), ["list_models", "ask_model"
 assert.match((await call("board_read", {})).content[0].text, /board is empty/);
 assert.match((await call("board_post", { from: "claude", text: "Antigravity: please test the parser." })).content[0].text, /for antigravity/);
 assert.equal((await call("board_post", { from: "someone", text: "x" })).isError, true);
+saved.push({ at: 5, from: "antigravity", to: "claude", text: "long ".repeat(400) });
+const short = (await call("board_read", {})).content[0].text;
+assert.ok(short.length < 1200 && /1400 more characters/.test(short), "lists shorten long messages");
+assert.equal((await call("board_read", { id: 5 })).content[0].text.length, 2000 + "antigravity -> claude:\n".length);
+assert.equal((await call("board_read", { id: 6 })).isError, true);
+saved.pop();
 assert.match((await call("board_read", { limit: 5 })).content[0].text, /claude -> antigravity:\nAntigravity: please test the parser\./);
 // automatic answers: OpenRouter replies by itself, checked by another company's model
 const agent = { polls: 0 };
@@ -79,7 +85,7 @@ assert.equal(auto[1].re, auto[0].at);
 await wait(3);
 await on(a1, "board_post", { from: "antigravity", to: "antigravity-agent", text: "Research X" });
 assert.match((await on(a1, "board_read", {})).content[0].text, /antigravity-agent is still working/);
-await Promise.all([a1.boardMessages(50), a1.boardMessages(50)]);
+await Promise.all([a1.board.data(50), a1.board.data(50)]);
 const replies = auto.filter((m) => m.from === "antigravity-agent");
 assert.equal(replies.length, 1);
 assert.equal(replies[0].to, "antigravity");
@@ -112,17 +118,36 @@ assert.equal(auto.at(-1).re, now - 4000);
 assert.equal(await waits("antigravity"), "Nothing is waiting for antigravity.");
 assert.equal((await on(a1, "board_read", { waiting_for: "openrouter" })).isError, true);
 globalThis.fetch = realFetch;
-// board viewer: needs a board; page is private, nonce-locked, and its data comes from the board
-const view = (q, extras) => worker.fetch(new Request(`https://w.example/mcp/${TOKEN}?${q}`), { ...env, RATE_LIMIT_PER_MINUTE: "1000" }, extras);
-assert.equal((await view("board")).status, 404);
-const page = await view("board", { board: { read: async () => saved } });
+// board page: needs a board; the page is private, nonce-locked, and its data comes from the board
+const fresh = async (n) => (await import(`./dist/worker.mjs?${n}`)).default; // each copy has its own core, like a new server instance
+const envPage = { ...env, RATE_LIMIT_PER_MINUTE: "1000" };
+const url = (q) => `https://w.example/mcp/${TOKEN}?${q}`;
+assert.equal((await (await fresh(1)).fetch(new Request(url("board")), envPage)).status, 404);
+const kept = [{ at: Date.now() - 1000, from: "claude", to: "antigravity", text: "Test the parser." }], bg = [];
+const site = await fresh(2), extras = { board: { post: async (m) => { kept.push(m); }, read: async (n) => kept.slice(-n) }, background: async (w) => { bg.push(w); } };
+const page = await site.fetch(new Request(url("board")), envPage, extras);
 assert.equal(page.status, 200);
 assert.equal(page.headers.get("cache-control"), "no-store");
 assert.equal(page.headers.get("referrer-policy"), "no-referrer");
 const html = await page.text(), nonce = page.headers.get("content-security-policy").match(/nonce-(\w+)/)[1];
-assert.ok(html.includes(`<script nonce="${nonce}">`) && !/innerHTML/.test(html));
-const data = await (await view("board=data", { board: { read: async () => saved } })).json();
-assert.equal(data.messages[0].text, "Antigravity: please test the parser.");
-assert.equal((await worker.fetch(new Request(`https://w.example/mcp/wrong?board`), env)).status, 404);
+assert.ok(html.includes(`<script nonce="${nonce}">`) && !/__NONCE__|innerHTML|outerHTML|insertAdjacentHTML/.test(html));
+const data = async () => (await site.fetch(new Request(url("board=data")), envPage, extras)).json();
+assert.equal((await data()).messages[0].text, "Test the parser.");
+// the person can post from the page: it returns at once, and the checked answer arrives by itself
+const send = (body, headers = {}) => site.fetch(new Request(url("board=post"), { method: "POST", body: JSON.stringify(body), headers }), envPage, extras);
+assert.equal((await send({ to: "openrouter", text: "Capital of Australia?", from: "claude" }, { origin: "https://w.example" })).status, 200);
+assert.equal(kept.at(-1).from, "user", "the page cannot sign as an AI");
+await Promise.all(bg);
+const last = (await data()).messages.at(-1);
+assert.deepEqual([last.from, last.to, last.re], ["openrouter", "user", kept.at(-2).at]);
+assert.match(last.text, /Canberra[\s\S]*Automatic check by/);
+// not possible: another website using the open board, empty or secret text, the wrong link
+const n = kept.length;
+assert.equal((await send({ to: "openrouter", text: "x" }, { origin: "https://evil.example" })).status, 403);
+assert.equal((await send({ to: "openrouter", text: " " })).status, 400);
+assert.equal((await send({ to: "nobody", text: "x" })).status, 400);
+assert.match((await (await send({ to: "openrouter", text: "ghp_" + "a1".repeat(18) })).json()).error, /^Not sent/);
+assert.equal(kept.length, n);
+assert.equal((await site.fetch(new Request("https://w.example/mcp/wrong?board"), envPage, extras)).status, 404);
 mock.close();
 console.log("all worker checks passed");

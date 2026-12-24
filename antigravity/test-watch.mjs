@@ -6,9 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 
+const got = [];
 let reply = "Nothing is waiting for antigravity.", asked = 0;
 const board = createServer((req, res) => {
   let body = ""; req.on("data", (c) => (body += c)); req.on("end", () => {
+    if (req.url.includes("?board")) { got.push([req.method, req.url, body]); return res.end(req.url.endsWith("=data") ? '{"messages":[]}' : "PAGE"); }
     assert.deepEqual(JSON.parse(body).params, { name: "board_read", arguments: { waiting_for: "antigravity" } });
     asked++;
     if (reply === null) { res.statusCode = 500; return res.end("no"); }
@@ -22,7 +24,7 @@ const link = `http://127.0.0.1:${board.address().port}/mcp/secret-link`;
 writeFileSync(join(dir, "mcp_config.json"), "\uFEFF" + JSON.stringify({ mcpServers: { "tri-brain": { url: link } } }));
 const calls = join(dir, "calls.jsonl"), exe = join(dir, "agentapi-stand-in.mjs");
 writeFileSync(exe, `#!${process.execPath}\nimport { appendFileSync } from "node:fs"; appendFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)) + "\\n");`, { mode: 0o755 });
-const run = () => spawn(process.execPath, ["watch.mjs"], { cwd: join(dir, "sidecars/board-watch"), env: { ...process.env, ANTIGRAVITY_AGENTAPI_EXE: exe, ANTIGRAVITY_EXECUTABLE_DATA_DIR: join(dir, "data"), TRI_BRAIN_WATCH_MS: "50", TRI_BRAIN_WATCH_TEST: "1" } });
+const run = () => spawn(process.execPath, ["watch.mjs"], { cwd: join(dir, "sidecars/board-watch"), env: { ...process.env, ANTIGRAVITY_AGENTAPI_EXE: exe, ANTIGRAVITY_EXECUTABLE_DATA_DIR: join(dir, "data"), TRI_BRAIN_WATCH_MS: "50", TRI_BRAIN_WATCH_TEST: "1", ANTIGRAVITY_SIDECAR_WEB_PORT: "18473", ANTIGRAVITY_SIDECAR_UI_TOKEN: "pane-token" } });
 const chats = () => (existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
 const rounds = async (n) => { const goal = asked + n; while (asked < goal) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 200)); };
 let out = "";
@@ -32,8 +34,19 @@ assert.equal(chats().length, 0, "an empty board opens no chat");
 reply = "id: 111\nfrom: claude\nReview this\n\n---\n\nid: 222\nfrom: claude\nAnd this";
 await rounds(4);
 assert.equal(chats().length, 1, "one chat for everything that waits, and never a second one");
-assert.deepEqual(chats()[0].slice(0, 2), ["agentapi", "new-conversation"]);
-assert.match(chats()[0][2], /waiting_for "antigravity"/);
+assert.deepEqual(chats()[0].slice(0, 4), ["agentapi", "new-conversation", "--model", "flash"]);
+assert.match(chats()[0][4], /waiting_for "antigravity"/);
+// the side pane: the page is open, data and posting need Antigravity's token, and the private link never reaches the pane
+const pane = (q, o = {}) => fetch(`http://127.0.0.1:18473/${q}`, o), key = { "x-sidecar-token": "pane-token" };
+const first = await pane("?token=pane-token");
+assert.equal(await first.text(), "PAGE");
+assert.doesNotMatch(JSON.stringify([...first.headers]), /secret-link/);
+assert.equal((await pane("?board=data")).status, 401);
+assert.equal((await pane("?board=post", { method: "POST", body: "{}" })).status, 401);
+assert.deepEqual(await (await pane("?board=data", { headers: key })).json(), { messages: [] });
+assert.equal((await pane("?board=post", { method: "POST", body: '{"to":"claude"}', headers: key })).status, 200);
+assert.deepEqual(got.at(-1), ["POST", "/mcp/secret-link?board=post", '{"to":"claude"}']);
+assert.equal((await pane("?board=other", { headers: key })).status, 404);
 reply = null; await rounds(2); // the board is down: keep going
 reply = "id: 333\nfrom: claude\nNew one"; await rounds(3);
 assert.equal(chats().length, 2);

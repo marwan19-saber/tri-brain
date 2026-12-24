@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<title>Tri-Brain board</title>
+<style nonce="__NONCE__">
+  :root {
+    --cobalt: #2f3cf0; --ink: #0e1140; --paper: #f5f6ff; --soft: #dfe3ff; --quiet: #555b91;
+    --claude: #ff6f4f; --ag: #b9f03a; --or: #ffc93c; --user: #ff93d4; --bad: #d4203f;
+    --display: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+    --belt: 214px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: var(--cobalt); color: var(--ink); font: 15px/1.55 var(--sans); }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  dialog :focus-visible { outline-color: var(--cobalt); }
+  .claude { --c: var(--claude); } .antigravity { --c: var(--ag); } .openrouter { --c: var(--or); } .user { --c: var(--user); } .all { --c: var(--soft); }
+
+  #stage { position: fixed; inset: 0 0 var(--belt); }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  header { position: fixed; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 16px 22px; pointer-events: none; }
+  header > * { pointer-events: auto; }
+  h1 { font: 800 1.3rem/1 var(--display); letter-spacing: -0.01em; margin: 0; color: #fff; }
+  #quota { color: #d5d9ff; font-size: 0.88rem; margin-left: auto; }
+  .pill { background: var(--paper); border: 2.5px solid var(--ink); border-radius: 99px; padding: 7px 17px; font-weight: 650; transition: transform 0.12s; }
+  .pill:hover { transform: translateY(-2px) rotate(-1deg); } .pill:active { transform: translateY(1px); }
+  .pill.go { background: var(--ag); } .pill[aria-pressed="true"] { background: var(--or); }
+  .pill:disabled { background: var(--soft); color: var(--quiet); cursor: default; transform: none; }
+
+  /* The four around Triko. Each keeps its own colour and outline everywhere on the page. */
+  .post { position: absolute; transform: translate(-50%, -50%); background: none; border: 0; padding: 0; color: #fff; text-align: center; font: 700 0.98rem/1.25 var(--display); z-index: 1; }
+  .post .face { display: grid; grid-auto-flow: column; place-content: center; gap: 15px; width: 84px; height: 84px; margin: 0 auto 9px; background: var(--c); border: 4px solid var(--ink); transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
+  .post .face i { width: 9px; height: 14px; border-radius: 9px; background: var(--ink); }
+  .post.user .face { border-radius: 50%; } .post.claude .face { border-radius: 30px 30px 30px 10px; } .post.antigravity .face { border-radius: 50% 50% 22px 22px; } .post.openrouter .face { border-radius: 22px 40px 22px 40px; }
+  .post:hover .face, .post.near .face { transform: scale(1.13) rotate(-5deg); }
+  .post small { display: block; font: 500 0.83rem/1.3 var(--sans); color: #d5d9ff; }
+  .p-claude, .p-antigravity { display: flex; flex-direction: column-reverse; align-items: center; } .p-claude .face, .p-antigravity .face { margin: 8px 0 0; } .post small { order: 1; } .p-user small, .p-openrouter small { order: 0; }
+  .p-user { left: 13%; top: 70%; } .p-claude { left: 23%; top: 29%; } .p-antigravity { left: 77%; top: 29%; } .p-openrouter { left: 87%; top: 70%; }
+
+  #say { position: absolute; left: 50%; top: 11%; transform: translateX(-50%); max-width: min(360px, 44vw); background: #fff; border: 3px solid var(--ink); border-radius: 20px; padding: 10px 18px; text-align: center; font-weight: 600; line-height: 1.4; }
+  #say::after { content: ""; position: absolute; left: 50%; bottom: -12px; width: 18px; height: 18px; margin-left: -9px; background: #fff; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  #say button { display: block; margin: 6px auto 2px; background: var(--ink); color: #fff; border: 0; border-radius: 99px; padding: 5px 15px; font-weight: 650; position: relative; z-index: 1; }
+
+  /* The belt */
+  #line { position: fixed; inset: auto 0 0; height: var(--belt); background: var(--ink); z-index: 1; }
+  .tools { position: absolute; left: 22px; top: -20px; display: flex; gap: 9px; z-index: 2; }
+  .tools input { width: 190px; font-weight: 500; } .tools input::placeholder { color: var(--quiet); opacity: 1; }
+  #belt { list-style: none; margin: 0; padding: 34px 22px 30px; height: 100%; display: flex; gap: 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #6f78ff transparent; cursor: grab;
+    background: repeating-linear-gradient(100deg, transparent 0 46px, rgba(255, 255, 255, 0.07) 46px 52px) var(--roll, 0) 0; }
+  #belt.held { cursor: grabbing; } #belt.held .parcel { pointer-events: none; }
+  .day { flex: none; align-self: center; writing-mode: vertical-rl; transform: rotate(180deg); color: #aab1ff; font: 700 0.9rem/1 var(--display); }
+  .parcel { position: relative; display: flex; flex-direction: column; width: 238px; height: 100%; text-align: left; background: var(--paper); border: 0; border-radius: 12px; padding: 12px 15px 11px; overflow: hidden; transition: transform 0.22s cubic-bezier(0.3, 1.7, 0.5, 1); }
+  .parcel::before { content: ""; position: absolute; inset: 0 26px auto auto; width: 30px; height: 100%; background: var(--c); }
+  .parcel > * { position: relative; }
+  .parcel:hover { transform: translateY(-9px) rotate(-1.2deg); }
+  .parcel .what { margin-bottom: auto; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; line-height: 1.36; margin-right: 50px; }
+  .parcel .meta { font-size: 0.82rem; color: var(--quiet); margin-right: 50px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stamp { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; font: 700 0.8rem/1 var(--display); margin-bottom: 8px; padding: 5px 10px; border-radius: 99px; background: var(--soft); }
+  .stamp.answered { background: var(--ink); color: #fff; } .stamp.failed { background: var(--bad); color: #fff; }
+  .stamp.working::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 2.5px solid var(--ink); border-right-color: transparent; }
+  .fresh .stamp.answered { background: var(--cobalt); }
+  .parcel.drop { animation: drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .none { align-self: center; color: #d5d9ff; padding: 0 10px; }
+
+  /* A parcel opens into a letter */
+  dialog { border: 0; padding: 0; color: inherit; background: var(--paper); width: min(800px, 100vw - 28px); max-width: none; height: min(88dvh, 900px); max-height: none; border-radius: 22px; overflow: hidden; }
+  dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { background: rgba(14, 17, 64, 0.55); }
+  dialog.short { height: fit-content; } .short #thread { display: none; }
+  .top { display: flex; align-items: center; gap: 14px; padding: 15px 18px 15px 26px; background: var(--c); }
+  .top h2 { font: 800 1.12rem/1.3 var(--display); margin: 0; flex: 1; overflow-wrap: anywhere; }
+  #thread { flex: 1; overflow-y: auto; padding: 22px 26px 10px; }
+  .msg { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 14px; margin-bottom: 26px; }
+  .chip { width: 34px; height: 34px; border: 3px solid var(--ink); background: var(--c); border-radius: 12px 12px 12px 4px; grid-row: 1 / 3; }
+  .user > .chip { border-radius: 50%; }
+  .msg h3 { font: 750 1rem/1.4 var(--display); margin: 0; } .msg h3 span { font: 400 0.86rem var(--sans); color: var(--quiet); margin-left: 7px; }
+  .link { background: none; border: 0; padding: 3px 0; margin: 8px 16px 0 0; color: var(--quiet); font-size: 0.88rem; text-decoration: underline; text-underline-offset: 3px; } .link:hover { color: var(--ink); }
+  .body { overflow-wrap: anywhere; } .body p, .body ul, .body ol { margin: 0 0 0.7em; } .body > :last-child { margin-bottom: 0; }
+  .body ul, .body ol { padding-left: 1.4em; } .body h3 { font: 700 1rem/1.4 var(--sans); margin: 1em 0 0.3em; }
+  .body code { font: 0.9em var(--mono); background: var(--soft); border-radius: 5px; padding: 1px 5px; }
+  .code { position: relative; margin: 0 0 0.85em; } .code pre { margin: 0; background: var(--ink); color: #eef0ff; border-radius: 12px; padding: 13px 15px; overflow-x: auto; }
+  .code pre code { background: none; padding: 0; font-size: 0.87rem; line-height: 1.5; }
+  .code button { position: absolute; top: 8px; right: 8px; background: var(--paper); border: 0; border-radius: 99px; padding: 3px 11px; font-size: 0.8rem; }
+  .check { margin-top: 13px; border: 2.5px dashed var(--ink); border-radius: 14px; padding: 11px 15px; font-size: 0.94rem; } .check strong { display: block; } .check > span { color: var(--quiet); font-size: 0.86rem; }
+  .pending { color: var(--quiet); margin: 0 0 22px 48px; } .pending .pill { display: block; margin-top: 10px; color: var(--ink); }
+
+  #compose { padding: 14px 26px max(18px, env(safe-area-inset-bottom)); background: var(--soft); }
+  fieldset { border: 0; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; } legend { float: left; padding: 6px 4px 0 0; font-weight: 650; }
+  .who { display: inline-flex; align-items: center; gap: 8px; background: var(--paper); border: 2.5px solid transparent; border-radius: 99px; padding: 4px 13px 4px 7px; cursor: pointer; font-size: 0.92rem; }
+  .who span { width: 17px; height: 17px; border-radius: 50%; background: var(--c); border: 2.5px solid var(--ink); }
+  .who input { position: absolute; opacity: 0; pointer-events: none; } .who:has(input:checked) { border-color: var(--ink); background: var(--c); } .who:has(input:focus-visible) { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+  .write { display: flex; gap: 11px; align-items: flex-end; }
+  textarea { flex: 1; min-width: 0; resize: none; min-height: 50px; max-height: 32vh; background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 11px 15px; } .short textarea { min-height: 122px; }
+  textarea::placeholder { color: var(--quiet); opacity: 1; }
+  #hint { margin: 8px 0 0; color: var(--quiet); font-size: 0.88rem; min-height: 1.5em; } #hint.bad { color: var(--bad); font-weight: 600; }
+
+  @media (max-width: 760px), (max-height: 620px) {
+    :root { --belt: 178px; }
+    header { padding: 12px 14px; } h1 { font-size: 1.1rem; }
+    .post .face { width: 58px; height: 58px; gap: 10px; margin-bottom: 5px; border-width: 3px; } .post .face i { width: 7px; height: 11px; } .post { font-size: 0.86rem; } .post small { display: none; }
+    .p-user { left: 16%; top: 80%; } .p-claude { left: 16%; top: 40%; } .p-antigravity { left: 84%; top: 40%; } .p-openrouter { left: 84%; top: 80%; }
+    #say { top: 12%; max-width: 86vw; font-size: 0.93rem; padding: 8px 15px; }
+    .tools { left: 14px; } .tools input { width: 130px; } #belt { padding: 30px 14px 22px; gap: 12px; } .parcel { width: 208px; padding: 10px 13px; } .parcel .what { -webkit-line-clamp: 2; }
+    input, textarea { font-size: 16px; }
+  }
+  @media (max-width: 760px) { #quota { display: none; } #newBtn { margin-left: auto; } dialog { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; } dialog.short { margin-top: auto; border-radius: 22px 22px 0 0; } #thread, #compose { padding-inline: 16px; } .top { padding-left: 16px; } legend { width: 100%; } }
+  @keyframes drop { from { transform: translateY(-190px) rotate(9deg); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .stamp.working::before { animation: spin 0.9s linear infinite; } @keyframes spin { to { transform: rotate(1turn); } }
+    .post .face i { animation: blink 5.2s infinite; } .post.claude i { animation-delay: -1.3s; } .post.antigravity i { animation-delay: -2.9s; } .post.openrouter i { animation-delay: -4s; }
+    @keyframes blink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .parcel.drop { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tri-Brain board</h1>
+  <span id="quota"></span>
+  <button id="newBtn" class="pill go" type="button">New task</button>
+</header>
+<section id="stage" aria-label="Triko and the team">
+  <canvas id="scene" role="img" aria-label="Triko, the Tri-Brain mascot, connected to You, Claude, Antigravity and OpenRouter"></canvas>
+  <button class="post user p-user" type="button" data-who="user"><span class="face"><i></i><i></i></span>You<small></small></button>
+  <button class="post claude p-claude" type="button" data-who="claude"><span class="face"><i></i><i></i></span>Claude<small></small></button>
+  <button class="post antigravity p-antigravity" type="button" data-who="antigravity-agent"><span class="face"><i></i><i></i></span>Antigravity<small></small></button>
+  <button class="post openrouter p-openrouter" type="button" data-who="openrouter"><span class="face"><i></i><i></i></span>OpenRouter<small></small></button>
+  <div id="say" role="status">Opening the workshop</div>
+</section>
+<section id="line" aria-label="Tasks, newest first">
+  <div class="tools">
+    <input id="q" class="pill" type="search" placeholder="Search tasks" aria-label="Search tasks">
+    <button id="open" class="pill" type="button" aria-pressed="false">Unfinished</button>
+  </div>
+  <ol id="belt"></ol>
+</section>
+<dialog id="sheet" aria-labelledby="title">
+  <div class="top" id="top"><h2 id="title"></h2><button id="close" class="pill" type="button">Close</button></div>
+  <div id="thread"></div>
+  <form id="compose">
+    <fieldset id="to"><legend>Give it to</legend></fieldset>
+    <div class="write">
+      <textarea id="text" rows="1" maxlength="20000" placeholder="What should they do?" aria-label="Task"></textarea>
+      <button id="send" class="pill go" type="submit" disabled>Send</button>
+    </div>
+    <p id="hint" role="status"></p>
+  </form>
+</dialog>
+<script nonce="__NONCE__">
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const NAMES = { user: "You", claude: "Claude", antigravity: "Antigravity app", "antigravity-agent": "Antigravity agent", openrouter: "OpenRouter", all: "Everyone" };
+  const HINTS = {
+    openrouter: "A free model answers in a minute or two, and a second model checks it. It sees only this message.",
+    "antigravity-agent": "Google's hosted agent researches the web and runs code in its own sandbox. Usually 5 to 10 minutes.",
+    antigravity: "The app on your computer opens a chat within 10 minutes while it is running. It asks you before it changes files.",
+    claude: "Claude sees this the next time you ask it to check the board.",
+  };
+  const AUTO = ["openrouter", "antigravity-agent"];
+  const kin = (who) => (String(who).startsWith("antigravity") ? "antigravity" : NAMES[who] ? who : "all");
+  const nameOf = (who) => NAMES[who] || String(who);
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  const dayName = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+  const span = (ms) => { const m = Math.round(ms / 60000); return m < 1 ? "under a minute" : m < 60 ? m + " min" : m < 2880 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + " days"; };
+  // Inside Antigravity's side pane the page's own helper asks for this token; on the web there is none.
+  const paneToken = window.__ANTIGRAVITY_SIDECAR_CONFIG__?.token ?? new URLSearchParams(location.search).get("token");
+  const api = (view, body) => {
+    const url = new URL("?board=" + view, document.baseURI);
+    const headers = { "content-type": "application/json", ...(paneToken ? { "x-sidecar-token": paneToken } : {}) };
+    return fetch(url, { cache: "no-store", headers, ...(body ? { method: "POST", body: JSON.stringify(body) } : {}) });
+  };
+
+  let msgs = [], threads = [], current = null, to = "openrouter", replyTo = null, loadedOnce = false, down = "";
+  let read = Number(store.get("tb-read")) || 0, seen = new Set(), signature = "", idle = 0, news = null, typingAt = 0;
+
+  // ---------- messages into handoffs ----------
+  // A handoff is a request with everything that answers it. Older messages carry no link to their request,
+  // so they join the latest open request between the same two.
+  function group() {
+    threads = [];
+    const byId = new Map();
+    for (const m of msgs) {
+      let t = m.re && byId.get(m.re);
+      if (!t && !AUTO.includes(m.to)) t = [...threads].reverse().find((x) => x.root.from === m.to && x.root.to === m.from);
+      if (t) t.replies.push(m);
+      else { t = { root: m, replies: [] }; threads.push(t); }
+      byId.set(m.at, t);
+    }
+    for (const t of threads) {
+      const last = t.replies.at(-1);
+      t.last = (last || t.root).at;
+      t.status = last ? (/^No answer:/.test(last.text) ? "failed" : "answered") : AUTO.includes(t.root.to) ? "working" : t.root.to === "all" ? "note" : t.root.to === "antigravity" && Date.now() - t.root.at > 864e5 ? "old" : "waiting";
+    }
+    threads.sort((a, b) => b.last - a.last);
+  }
+  const WORD = { waiting: "Waiting", working: "Working", answered: "Answered", failed: "No answer", note: "Note", old: "Not started" };
+
+  // ---------- Triko and the cables ----------
+  // Everything here shows real state: cables carry the messages that were posted, the mood is the board's status.
+  const scene = (() => {
+    const cv = $("scene"), g = cv.getContext("2d"), INK = "#0e1140";
+    const TINT = { user: "#ff93d4", claude: "#ff6f4f", antigravity: "#b9f03a", openrouter: "#ffc93c", all: "#dfe3ff" };
+    const LOBE = ["claude", "antigravity", "openrouter"];
+    let W = 0, H = 0, size = 0, home = { x: 0, y: 0 }, posts = {}, mood = "idle", busy = [], frame = 0, last = 0, moodUntil = 0;
+    const m = { x: 0, y: 0, vx: 0, vy: 0, sq: 0, vs: 0, held: false, puff: [0, 0, 0], look: { x: 0, y: 0 }, awake: performance.now() };
+    const mouse = { x: -1e4, y: -1e4, at: -1e6 }, parcels = [], bits = [];
+
+    function fit() {
+      const box = $("stage").getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+      W = box.width; H = box.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      size = Math.max(88, Math.min(W * 0.3, H * 0.43, 270)); home = { x: W / 2, y: H * 0.61 };
+      if (!m.x) { m.x = home.x; m.y = home.y; }
+      for (const b of document.querySelectorAll(".post")) {
+        const r = b.querySelector(".face").getBoundingClientRect(), p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        posts[kin(b.dataset.who)] = { ...p, b, r: r.width / 2, mid: { x: (p.x + home.x) / 2, y: (p.y + home.y) / 2 + 40, vx: 0, vy: 0 } };
+      }
+      if (calm) draw(performance.now());
+    }
+    const kick = (v) => { m.vs += v; };
+    const wake = () => { m.awake = performance.now(); };
+    function spark(x, y, who) {
+      if (calm) return;
+      for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 6; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, r: 3 + Math.random() * 6, spin: Math.random() * 6, life: 1, c: i % 3 ? TINT[who] : "#fff" }); }
+    }
+    // A message flies along the cables: sender, Triko, receiver.
+    function carry(from, dest, wait = 0, done) {
+      if (calm || !posts[kin(from)] || !posts[kin(dest)]) return done?.();
+      parcels.push({ from: kin(from), dest: kin(dest), t: -wait, done }); wake();
+    }
+    const along = (p, t) => { const u = 1 - t, c = p.mid, e = { x: m.x, y: m.y + size * 0.1 }; return { x: u * u * p.x + 2 * u * t * c.x + t * t * e.x, y: u * u * p.y + 2 * u * t * c.y + t * t * e.y }; };
+
+    function step(dt, now) {
+      const k = Math.min(dt / 16.7, 2.5);
+      if (!m.held) { m.vx += (home.x - m.x) * 0.055 * k; m.vy += (home.y - m.y) * 0.055 * k; m.vx *= 0.84 ** k; m.vy *= 0.84 ** k; m.x += m.vx * k; m.y += m.vy * k; }
+      m.vs += -m.sq * 0.16 * k; m.vs *= 0.86 ** k; m.sq = Math.max(-0.35, Math.min(0.35, m.sq + m.vs * k));
+      for (const who in posts) {
+        const p = posts[who], c = p.mid, sag = 26 + Math.hypot(p.x - m.x, p.y - m.y) * 0.13;
+        c.vx += ((p.x + m.x) / 2 - c.x) * 0.045 * k; c.vy += ((p.y + m.y) / 2 + sag - c.y) * 0.045 * k;
+        const dx = c.x - mouse.x, dy = c.y - mouse.y, d = Math.hypot(dx, dy); // the cables shy away from the pointer
+        if (d < 110 && d > 1) { c.vx += (dx / d) * (110 - d) * 0.035 * k; c.vy += (dy / d) * (110 - d) * 0.035 * k; }
+        c.vx *= 0.9 ** k; c.vy *= 0.9 ** k; c.x += c.vx * k; c.y += c.vy * k;
+      }
+      for (let i = parcels.length - 1; i >= 0; i--) {
+        const p = parcels[i], was = p.t; p.t += dt / 820;
+        if (was < 1 && p.t >= 1) { kick(0.13); m.puff[LOBE.indexOf(p.dest)] = 1; }
+        if (p.t >= 2) { const s = posts[p.dest]; parcels.splice(i, 1); s.mid.vy += 14; if (!calm) s.b.querySelector(".face").animate([{ transform: "scale(1.28, 0.8)" }, { transform: "scale(0.92, 1.1)" }, { transform: "none" }], { duration: 420, easing: "ease-out" }); p.done?.(); }
+      }
+      for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.vy += 0.26 * k; b.x += b.vx * k; b.y += b.vy * k; b.spin += 0.12 * k; b.life -= 0.016 * k; if (b.life <= 0) bits.splice(i, 1); }
+      LOBE.forEach((who, i) => { const goal = busy.includes(who) ? 0.55 + 0.45 * Math.sin(now / 190) : 0; m.puff[i] += (goal - m.puff[i]) * 0.09 * k; });
+      const eye = now - mouse.at < 5000 ? mouse : busy.length ? posts[busy[Math.floor(now / 2600) % busy.length]] : { x: m.x + Math.sin(now / 2300) * 200, y: m.y + Math.cos(now / 3100) * 70 };
+      const ex = eye.x - m.x, ey = eye.y - m.y, ed = Math.max(Math.hypot(ex, ey), 1), pull = Math.min(ed / 140, 1);
+      m.look.x += ((ex / ed) * pull - m.look.x) * 0.13 * k; m.look.y += ((ey / ed) * pull - m.look.y) * 0.13 * k;
+    }
+
+    const oval = (x, y, rx, ry, fill, line = 0) => { g.beginPath(); g.ellipse(x, y, rx, Math.max(ry, 0.3), 0, 0, 6.2832); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } };
+    const path = (pts, width, color = INK) => { g.beginPath(); g.moveTo(pts[0], pts[1]); g.bezierCurveTo(...pts.slice(2)); g.lineWidth = width; g.strokeStyle = color; g.stroke(); };
+    function draw(now) {
+      g.clearRect(0, 0, W, H); g.lineCap = g.lineJoin = "round";
+      // rings on the floor: they spread while someone works
+      for (let i = 0; i < 4; i++) { const f = busy.length && !calm ? (i + (now / 1500) % 1) / 4 : (i + 0.6) / 4; g.beginPath(); g.ellipse(home.x, home.y + size * 0.42, size * (0.55 + f * 2.1), size * (0.16 + f * 0.62), 0, 0, 6.2832); g.lineWidth = 3; g.strokeStyle = `rgba(255,255,255,${0.2 * (1 - f)})`; g.stroke(); }
+      for (const who in posts) {
+        const p = posts[who]; g.beginPath(); g.moveTo(p.x, p.y); g.quadraticCurveTo(p.mid.x, p.mid.y, m.x, m.y + size * 0.1);
+        g.lineWidth = 12; g.strokeStyle = INK; g.stroke(); g.lineWidth = 5.5; g.strokeStyle = TINT[who]; g.stroke();
+        if (busy.includes(who) && !calm) for (let i = 0; i < 3; i++) { const t = (now / 1700 + i / 3) % 1, q = along(p, i % 2 ? t : 1 - t); oval(q.x, q.y, 5.5, 5.5, "#fff", 3); }
+      }
+      triko(now);
+      for (const p of parcels) {
+        if (p.t < 0) continue;
+        const first = p.t < 1, f = first ? p.t : p.t - 1, t = f < 0.5 ? 2 * f * f : 1 - (2 - 2 * f) ** 2 / 2, q = along(posts[first ? p.from : p.dest], first ? t : 1 - t);
+        g.save(); g.translate(q.x, q.y - 12); g.rotate(Math.sin(now / 90) * 0.13); g.fillStyle = TINT[first ? p.from : p.dest]; g.strokeStyle = INK; g.lineWidth = 3.5; g.beginPath(); g.roundRect(-19, -13, 38, 26, 5); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-17, -10); g.lineTo(0, 4); g.lineTo(17, -10); g.stroke(); g.restore();
+      }
+      for (const b of bits) { g.save(); g.globalAlpha = Math.min(1, b.life * 2); g.translate(b.x, b.y); g.rotate(b.spin); g.fillStyle = b.c; g.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); g.restore(); }
+    }
+    // Triko: one body, three lobes in the helpers' colours.
+    function triko(now) {
+      const u = size / 100, asleep = mood === "sleep", glad = mood === "happy", low = mood === "sad", think = mood === "think", t = calm ? 0 : now;
+      const breath = Math.sin(t / (asleep ? 1100 : 620)) * 0.018, hop = glad && !calm ? Math.abs(Math.sin(t / 170)) * 13 : 0, sway = Math.max(-0.3, Math.min(0.3, m.vx * 0.012)) + (think ? Math.sin(t / 430) * 0.05 : 0);
+      oval(home.x + (m.x - home.x) * 0.8, home.y + size * 0.52, size * (0.36 - hop * 0.006), size * 0.07, "rgba(14,17,64,0.35)");
+      g.save(); g.translate(m.x, m.y - hop * u); g.rotate(sway); g.scale(u * (1 + m.sq + breath), u * (1 - m.sq - breath));
+      const L = m.look.x, V = m.look.y;
+      oval(-17, 45, 12, 7.5, "#fff", 4); oval(17, 45, 12, 7.5, "#fff", 4);
+      const hand = glad ? [[-56, -22], [56, -22]] : think ? [[-50, 30], [25, 27]] : low || asleep ? [[-43, 38], [43, 38]] : [[-50, 27 + Math.sin(t / 500) * 3], [50, 27 - Math.sin(t / 500) * 3]];
+      const arm = (i) => { const s = i ? 1 : -1, h = hand[i]; path([s * 34, 14, s * 47, 16, (s * 47 + h[0]) / 2, h[1] + 9, h[0], h[1]], 11); path([s * 34, 14, s * 47, 16, (s * 47 + h[0]) / 2, h[1] + 9, h[0], h[1]], 4.5, "#fff"); oval(h[0], h[1], 6.5, 6.5, "#fff", 4); };
+      arm(0); if (!think) arm(1);
+      const lobes = [[-27, -19, 23], [27, -19, 23], [0, -31, 26]], order = [0, 2, 1];
+      lobes.forEach(([x, y, r], i) => {
+        const who = order[i], grow = r * (1 + m.puff[who] * 0.2 + Math.sin(t / 700 + i * 2) * 0.012), ox = x * (1 + m.puff[who] * 0.08) - L * 1.6, oy = y - m.puff[who] * 5 - V + (low ? 4 : 0);
+        oval(ox, oy, grow, grow, TINT[LOBE[who]], 4.5);
+        g.save(); g.translate(ox, oy - r * 0.18); g.rotate(x * 0.016); path([-r * 0.5, 0, -r * 0.35, -r * 0.62, -r * 0.05, r * 0.42, r * 0.1, -r * 0.12], 3); path([r * 0.1, -r * 0.12, r * 0.22, -r * 0.5, r * 0.5, -r * 0.3, r * 0.46, r * 0.06], 3); g.restore();
+      });
+      // the face plate covers the lower half of the lobes
+      oval(0, 14, 39, 32, "#fff", 4.5);
+      oval(-25 + L * 3, 21 + V * 2, 5.5, 3.6, "#ffb3e0"); oval(25 + L * 3, 21 + V * 2, 5.5, 3.6, "#ffb3e0");
+      const ex = 13.5, fx = L * 6, fy = 9 + V * 5, blink = !calm && now % 4300 < 130 ? 0.1 : 1;
+      if (asleep) for (const s of [-1, 1]) path([s * ex - 6, 11, s * ex - 3, 16, s * ex + 3, 16, s * ex + 6, 11], 3.6);
+      else if (glad) for (const s of [-1, 1]) path([s * ex - 6.5 + fx, fy + 3, s * ex - 3 + fx, fy - 7, s * ex + 3 + fx, fy - 7, s * ex + 6.5 + fx, fy + 3], 4);
+      else for (const s of [-1, 1]) { oval(s * ex + fx, fy, 6.4, 9 * blink, INK); if (blink === 1) { oval(s * ex + fx + 2, fy - 3.6, 2.3, 2.7, "#fff"); oval(s * ex + fx - 2, fy + 3.4, 1.2, 1.3, "#fff"); } if (low) path([s * (ex + 7) + fx, fy - 11, s * (ex + 3) + fx, fy - 14, s * ex + fx, fy - 15, s * (ex - 5) + fx, fy - 16], 3); }
+      const mx = L * 5, my = 25 + V * 3;
+      if (glad) { g.beginPath(); g.moveTo(mx - 9, my - 3); g.quadraticCurveTo(mx, my + 15, mx + 9, my - 3); g.closePath(); g.fillStyle = "#ff5f8f"; g.fill(); g.lineWidth = 3.4; g.strokeStyle = INK; g.stroke(); }
+      else if (think) oval(mx, my, 3.4, 4, INK); else if (asleep) oval(0, 26, 3 + breath * 60, 2.6 + breath * 60, INK);
+      else path(low ? [mx - 7, my + 3, mx - 3, my - 3, mx + 3, my - 3, mx + 7, my + 3] : [mx - 7, my - 2, mx - 3, my + 4, mx + 3, my + 4, mx + 7, my - 2], 3.4);
+      if (think) arm(1);
+      if (asleep) for (let i = 0; i < 3; i++) { const f = (t / 2600 + i / 3) % 1; g.globalAlpha = 1 - f; g.fillStyle = "#fff"; g.font = `800 ${9 + f * 11}px ui-rounded, system-ui, sans-serif`; g.fillText("z", 34 + f * 24 + Math.sin(f * 9) * 4, -30 - f * 42); }
+      g.restore();
+    }
+    function tick(now) {
+      if (document.hidden) { last = 0; return requestAnimationFrame(tick); }
+      const dt = last ? Math.min(now - last, 60) : 16; last = now;
+      settle(now); step(dt, now);
+      if (mood !== "sleep" || parcels.length || frame++ % 3 === 0) draw(now); // asleep: a third of the drawing
+      requestAnimationFrame(tick);
+    }
+    function settle(now) {
+      if (now < moodUntil) return;
+      mood = busy.length ? "think" : down ? "sad" : now - Math.max(m.awake, mouse.at, typingAt) > 45000 ? "sleep" : "idle";
+    }
+    const feel = (what, ms) => { mood = what; moodUntil = performance.now() + ms; wake(); if (calm) draw(performance.now()); };
+
+    // Poke Triko, or carry it to somebody to hand them a task.
+    const over = (e) => Math.hypot(e.clientX - m.x, e.clientY - m.y) < size * 0.5;
+    const near = () => Object.entries(posts).find(([who, p]) => who !== "user" && Math.hypot(p.x - m.x, p.y - m.y) < p.r + size * 0.42);
+    let start = null;
+    addEventListener("pointermove", (e) => {
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.at = performance.now();
+      if (m.held) { const nx = e.clientX - start.dx, ny = Math.min(e.clientY - start.dy, H - size * 0.3); m.vx = (nx - m.x) * 0.6; m.vy = (ny - m.y) * 0.6; m.x = nx; m.y = ny; const n = near(); for (const w in posts) posts[w].b.classList.toggle("near", n?.[0] === w); }
+      else if (e.target === cv) cv.style.cursor = over(e) ? "grab" : "";
+    });
+    cv.addEventListener("pointerdown", (e) => { if (!over(e)) return; cv.setPointerCapture(e.pointerId); m.held = true; start = { dx: e.clientX - m.x, dy: e.clientY - m.y, x: e.clientX, y: e.clientY }; kick(-0.09); cv.style.cursor = "grabbing"; });
+    const drop = (e) => {
+      if (!m.held) return;
+      const n = near(), moved = Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8; m.held = false; cv.style.cursor = "";
+      for (const w in posts) posts[w].b.classList.remove("near");
+      if (n) { kick(0.2); return compose(n[1].b.dataset.who); }
+      if (!moved) { kick(0.24); feel("happy", 1100); spark(m.x, m.y - size * 0.4, LOBE[Math.floor(Math.random() * 3)]); }
+    };
+    cv.addEventListener("pointerup", drop); cv.addEventListener("pointercancel", drop);
+    new ResizeObserver(fit).observe($("stage")); fit();
+    if (!calm) requestAnimationFrame(tick);
+    return { carry, feel, wake, spark: (who) => { const p = posts[kin(who)]; if (p) spark(p.x, p.y, kin(who)); }, busy(list) { busy = list; if (calm) { settle(performance.now()); draw(performance.now()); } } };
+  })();
+
+  // ---------- what Triko says ----------
+  function speak() {
+    const say = $("say"), working = threads.filter((t) => t.status === "working"), mine = threads.filter((t) => t.status === "waiting" && t.root.to === "user");
+    let line, act;
+    if (down) line = "I can't reach the board: " + down + ". Trying again.";
+    else if (news) { line = (/^No answer/.test(news.m.text) ? nameOf(news.m.from) + " could not answer." : nameOf(news.m.from) + " answered."); act = ["Open it", () => show(news.t.root.at)]; }
+    else if (working.length) line = working.length === 1 ? nameOf(working[0].root.to) + " is on it. " + (Date.now() - working[0].root.at < 60000 ? "Just started." : span(Date.now() - working[0].root.at) + " so far.") : working.length + " tasks are being worked on.";
+    else if (mine.length) { line = mine.length === 1 ? nameOf(mine[0].root.from) + " left you something." : mine.length + " things are waiting for you."; act = ["Open it", () => show(mine[0].root.at)]; }
+    else line = threads.length ? "All quiet. Drag me to someone to give them a task." : "Nothing here yet. Drag me to someone to give them a task.";
+    const key = line + Boolean(act);
+    if (say.dataset.key === key) return;
+    say.dataset.key = key; say.replaceChildren(line);
+    if (act) { const b = el("button", "", act[0]); b.type = "button"; b.onclick = act[1]; say.append(b); }
+    if (!calm && loadedOnce) say.animate([{ transform: "translateX(-50%) scale(0.86)" }, { transform: "translateX(-50%) scale(1.04)" }, { transform: "translateX(-50%)" }], { duration: 300, easing: "ease-out" });
+  }
+
+  // ---------- text ----------
+  // Messages come from AI models: everything is added as text nodes, so nothing in them can run or load.
+  function inline(parent, text) {
+    for (const part of text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
+      if (/^`.+`$/.test(part)) parent.append(el("code", "", part.slice(1, -1)));
+      else if (/^\*\*.+\*\*$/.test(part)) parent.append(el("strong", "", part.slice(2, -2)));
+      else if (part) parent.append(part);
+    }
+    return parent;
+  }
+  function rich(text) {
+    const out = el("div", "body");
+    text.split(/^```[^\n]*\n([\s\S]*?)(?:^```[ \t]*$|$(?![\s\S]))/m).forEach((chunk, i) => {
+      if (i % 2) {
+        const copy = el("button", "", "Copy"); copy.type = "button"; copy.onclick = () => clip(chunk, copy);
+        return out.append(el("div", "code", el("pre", "", el("code", "", chunk.replace(/\n$/, ""))), copy));
+      }
+      let list = null, para = null;
+      for (const line of chunk.split("\n")) {
+        const item = line.match(/^\s*([-*]|\d+[.)])\s+(.*)/), head = line.match(/^#{1,6}\s+(.*)/);
+        if (!line.trim()) { list = para = null; }
+        else if (head) { list = para = null; out.append(inline(el("h3"), head[1].replace(/\*\*/g, ""))); }
+        else if (item) {
+          const tag = /\d/.test(item[1]) ? "ol" : "ul"; para = null;
+          if (!list || list.localName !== tag) { list = el(tag); if (tag === "ol") list.start = parseInt(item[1], 10); out.append(list); }
+          list.append(inline(el("li"), item[2]));
+        } else if (list && /^\s/.test(line)) { list.lastChild.append(el("br")); inline(list.lastChild, line.trim()); }
+        else { list = null; if (para) para.append(el("br")); else out.append((para = el("p"))); inline(para, line); }
+      }
+    });
+    return out;
+  }
+  async function clip(text, button) {
+    const was = button.textContent;
+    try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; } catch { button.textContent = "Select the text and press Ctrl+C"; }
+    setTimeout(() => { button.textContent = was; }, 1600);
+  }
+
+
+  // ---------- the belt ----------
+  const titleOf = (text) => (text.replace(/```[\s\S]*?```/g, " ").split("\n").find((l) => l.trim()) || text).replace(/[*`#]/g, "").trim().slice(0, 220);
+  const UNFINISHED = ["waiting", "working", "failed", "old"];
+  const stampOf = (t) => el("span", "stamp " + t.status, t.status === "answered" ? "Answered in " + span(t.replies[0].at - t.root.at) : WORD[t.status]);
+  function drawBelt() {
+    const q = $("q").value.trim().toLowerCase(), only = $("open").getAttribute("aria-pressed") === "true", belt = $("belt");
+    const hits = threads.filter((t) => (!only || UNFINISHED.includes(t.status)) && (!q || [t.root, ...t.replies].some((m) => (m.text + " " + nameOf(m.from) + " " + nameOf(m.to)).toLowerCase().includes(q))));
+    let day = ""; const rows = [];
+    for (const t of hits) {
+      const d = dayName.format(t.last); if (d !== day) { day = d; rows.push(el("li", "day", d === dayName.format(Date.now()) ? "Today" : d)); }
+      const b = el("button", "parcel " + kin(t.root.to) + (t.last > read && t.replies.length ? " fresh" : "") + (loadedOnce && !seen.has(t.root.at) ? " drop" : ""), stampOf(t), el("span", "what", titleOf(t.root.text)), el("span", "meta", nameOf(t.root.from) + " to " + nameOf(t.root.to)));
+      b.title = clock.format(t.last); b.type = "button"; b.dataset.id = t.root.at; b.onclick = () => show(t.root.at); rows.push(el("li", "", b));
+    }
+    if (!hits.length) rows.push(el("li", "none", q || only ? "Nothing matches. Clear the search or show all tasks." : "The belt is empty. Your first task will ride along here."));
+    const at = belt.scrollLeft, focused = document.activeElement?.dataset?.id;
+    belt.replaceChildren(...rows); belt.scrollLeft = at;
+    if (focused) belt.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    for (const p of document.querySelectorAll(".post")) {
+      const who = kin(p.dataset.who), n = threads.filter((t) => kin(t.root.to) === who && ["waiting", "working"].includes(t.status)).length;
+      p.querySelector("small").textContent = n ? (n === 1 ? "1 open task" : n + " open tasks") : "";
+    }
+    const fresh = threads.filter((t) => t.last > read && t.replies.length).length;
+    document.title = (fresh ? "(" + fresh + ") " : "") + "Tri-Brain board";
+  }
+  { // fling the belt
+    const belt = $("belt"); let x = 0, v = 0, from = 0, held = false, glide = 0;
+    belt.addEventListener("scroll", () => belt.style.setProperty("--roll", -belt.scrollLeft + "px"), { passive: true });
+    belt.addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); belt.scrollLeft += e.deltaY; } }, { passive: false });
+    belt.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || e.button) return; cancelAnimationFrame(glide); held = true; from = x = e.clientX; v = 0; });
+    addEventListener("pointermove", (e) => { if (!held) return; if (Math.abs(e.clientX - from) > 6) belt.classList.add("held"); v = e.clientX - x; belt.scrollLeft -= v; x = e.clientX; });
+    addEventListener("pointerup", () => { if (!held) return; held = false; const go = () => { belt.scrollLeft -= v; v *= 0.94; if (Math.abs(v) > 0.4) glide = requestAnimationFrame(go); }; if (!calm) go(); setTimeout(() => belt.classList.remove("held"), 0); });
+  }
+
+  // ---------- the letter ----------
+  const sheet = $("sheet");
+  function message(m) {
+    const [answer, check] = AUTO.includes(m.from) ? m.text.split(/\n\n?(?=Automatic check)/) : [m.text];
+    const when = el("time", "", clock.format(m.at)); when.dateTime = new Date(m.at).toISOString(); when.title = new Date(m.at).toLocaleString();
+    const copy = el("button", "link", "Copy"); copy.type = "button"; copy.onclick = () => clip(m.text, copy);
+    const box = el("div", "", rich(answer));
+    if (check) {
+      const [head, ...rest] = check.split("\n"), said = rest.join("\n").trim() || head;
+      box.append(el("div", "check", el("strong", "", /No (mistakes found|findings)/.test(said) ? "Checked: no mistakes found" : /nothing( independent)? has checked/.test(check) ? "Not checked" : "Checked: look at these points"), rich(said), el("span", "", rest.length ? head.replace(/^Automatic check by /, "Checked by ").replace(/:$/, "") : "")));
+    }
+    box.append(copy);
+    if (m.from !== "user" && HINTS[m.from]) { const r = el("button", "link", "Reply"); r.type = "button"; r.onclick = () => aim(m.from, m.at); box.append(r); }
+    return el("article", "msg " + kin(m.from), el("span", "chip"), el("h3", "", nameOf(m.from), el("span", "", "to " + nameOf(m.to) + ", ", when)), box);
+  }
+  function drawSheet(jump) {
+    const pane = $("thread"), t = threads.find((x) => x.root.at === current);
+    sheet.classList.toggle("short", !t);
+    $("top").className = "top " + (t ? kin(t.root.to) : kin(to)); $("title").textContent = t ? titleOf(t.root.text).slice(0, 90) : "New task";
+    if (!t) return;
+    const bottom = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 60, was = pane.scrollTop, parts = [t.root, ...t.replies].map(message);
+    const note = t.status === "old" ? "This is more than 24 hours old, so the Antigravity app no longer starts it by itself. Send it again if you still need it." : t.status === "working" ? nameOf(t.root.to) + " has been working for " + span(Date.now() - t.root.at) + "." : t.status === "waiting" ? HINTS[t.root.to] || "This is for you." : "";
+    if (note || t.status === "failed") {
+      const p = el("div", "pending", note);
+      if (t.status === "old" || (t.status === "failed" && t.root.from === "user")) { const again = el("button", "pill", "Send again"); again.type = "button"; again.onclick = () => { aim(t.root.to); $("text").value = t.root.text; grow(); }; p.append(again); }
+      parts.push(p);
+    }
+    pane.replaceChildren(...parts); pane.scrollTop = jump ? 0 : bottom ? pane.scrollHeight : was;
+  }
+  function rise(source) {
+    if (!sheet.open) sheet.showModal();
+    if (calm) return;
+    const a = source?.getBoundingClientRect(), b = sheet.getBoundingClientRect();
+    const first = a?.width ? `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width}, ${a.height / b.height}) rotate(-5deg)` : "translateY(60px) scale(0.9)";
+    sheet.animate([{ transform: first, opacity: 0.6 }, { transform: "scale(1.02) rotate(0.6deg)", opacity: 1, offset: 0.72 }, { transform: "none" }], { duration: 440, easing: "cubic-bezier(0.2, 0.9, 0.3, 1)" });
+  }
+  function show(id) {
+    const t = threads.find((x) => x.root.at === id); if (!t) return;
+    current = id; replyTo = null; news = null;
+    read = Math.max(read, ...msgs.map((m) => m.at)); store.set("tb-read", read);
+    pick(HINTS[t.root.to] ? t.root.to : HINTS[t.root.from] ? t.root.from : to);
+    drawSheet(true); hint(); rise(document.querySelector(`.parcel[data-id="${id}"]`)); $("close").focus({ preventScroll: true }); drawBelt(); speak();
+  }
+  function compose(who) {
+    current = null; replyTo = null; pick(who === "user" ? to : who); drawSheet(); hint();
+    rise(document.querySelector(`.post.${kin(who || "user")} .face`)); $("text").focus();
+  }
+  function shut() { sheet.close(); scene.wake(); }
+  $("close").onclick = shut;
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) shut(); });
+
+  // ---------- writing ----------
+  for (const who of Object.keys(HINTS)) {
+    const input = el("input"); input.type = "radio"; input.name = "to"; input.value = who;
+    input.onchange = () => { to = who; replyTo = null; hint(); if (current === null) drawSheet(); };
+    $("to").append(el("label", "who " + kin(who), input, el("span"), nameOf(who)));
+  }
+  function pick(who) { to = who; document.querySelector(`input[name="to"][value="${who}"]`).checked = true; }
+  function hint(text, bad) { $("hint").textContent = text || (replyTo ? "Replying to " + nameOf(to) + ". " : "") + HINTS[to]; $("hint").classList.toggle("bad", Boolean(bad)); }
+  function grow() { const t = $("text"); t.style.height = "auto"; t.style.height = t.scrollHeight + 5 + "px"; $("send").disabled = !t.value.trim(); typingAt = performance.now(); }
+  function aim(who, id) { pick(who); replyTo = id || null; hint(); $("text").focus(); }
+  $("text").oninput = grow;
+  $("text").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("compose").requestSubmit(); } };
+  $("compose").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = $("text").value.trim(), dest = to;
+    if (!text || $("send").disabled) return;
+    $("send").disabled = true; hint("Sending");
+    try {
+      // The helpers see one message only, so a reply takes the answer it is about along.
+      const about = replyTo && AUTO.includes(dest) ? msgs.find((m) => m.at === replyTo) : null;
+      const full = about ? text + "\n\nYour earlier answer, for context:\n" + about.text.split(/\n\n?(?=Automatic check)/)[0].slice(0, 6000) : text;
+      const r = await api("post", { to: dest, text: full, ...(replyTo && !AUTO.includes(dest) ? { reply_to: replyTo } : {}) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "The board did not accept it. Try again in a minute.");
+      $("text").value = ""; grow(); replyTo = null; shut();
+      await load();
+    } catch (err) { hint(err.message, true); $("send").disabled = false; }
+  };
+
+  // ---------- loading ----------
+  async function load() {
+    try {
+      const r = await api("data");
+      if (r.status === 429) throw new Error("too many requests");
+      if (!r.ok) throw new Error((await r.text()).slice(0, 120) || "HTTP " + r.status);
+      const data = await r.json(), sig = data.messages.map((m) => m.at).join();
+      down = ""; msgs = data.messages; group();
+      const changed = sig !== signature, arrived = loadedOnce ? msgs.filter((m) => !seen.has(m.at)) : msgs.slice(-3);
+      idle = changed ? 0 : idle + 1; signature = sig;
+      if (!loadedOnce && !read) { read = Math.max(0, ...msgs.map((m) => m.at)); store.set("tb-read", read); }
+      arrived.forEach((m, i) => {
+        const t = threads.find((x) => x.replies.includes(m)), live = loadedOnce;
+        scene.carry(m.from, m.to, i * 0.55 + (live ? 0 : 0.5), () => {
+          if (!live || !t || m.from === "user") return;
+          if (/^No answer/.test(m.text)) scene.feel("sad", 5000); else { scene.feel("happy", 4200); scene.spark(m.to); }
+        });
+        if (live && t && m.from !== "user" && !(sheet.open && current === t.root.at)) news = { t, m };
+      });
+      drawBelt();
+      if (sheet.open && current && (changed || threads.some((t) => t.root.at === current && t.status === "working"))) drawSheet();
+      msgs.forEach((m) => seen.add(m.at));
+      scene.busy([...new Set(threads.filter((t) => t.status === "working").map((t) => kin(t.root.to)))]);
+      $("quota").textContent = data.quota || ""; speak(); loadedOnce = true;
+    } catch (e) { down = String(e.message).replace(/\.$/, ""); speak(); }
+  }
+  // Every load costs the free storage quota: none while the page is hidden, and slower when nothing happens.
+  let timer;
+  async function loop() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    await load();
+    timer = setTimeout(loop, threads.some((t) => t.status === "working") ? 10000 : idle < 20 ? 15000 : 60000);
+  }
+  document.addEventListener("visibilitychange", () => { idle = 0; loop(); });
+  for (const p of document.querySelectorAll(".post")) p.onclick = () => compose(p.dataset.who);
+  $("newBtn").onclick = () => compose();
+  $("q").oninput = drawBelt;
+  $("open").onclick = () => { $("open").setAttribute("aria-pressed", String($("open").getAttribute("aria-pressed") !== "true")); drawBelt(); };
+  document.addEventListener("keydown", (e) => {
+    if (sheet.open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.key === "/") { e.preventDefault(); $("q").focus(); }
+    if (e.key === "n") { e.preventDefault(); compose(); }
+  });
+  loop();
+})();
+</script>
+</body>
+</html>

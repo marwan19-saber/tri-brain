@@ -5,11 +5,22 @@
   ],
   "restart_policy": "always",
   "display_name": "Tri-Brain board",
-  "description": "While Antigravity is open, checks the Tri-Brain board every 10 minutes. When Claude has left a new message, it opens a chat here in which the agent answers on the board.",
+  "description": "Shows the Tri-Brain board in a side pane. While Antigravity is open, checks the board every 10 minutes and opens a chat when a new task is waiting.",
   "agent_permissions": {
     "access_grants": [
       "mcp(tri-brain_tri-brain/board_read)",
       "mcp(tri-brain_tri-brain/board_post)"
+    ]
+  },
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Tri-Brain board",
+    "views": [
+      {
+        "title": "Tri-Brain board",
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE"
+      }
     ]
   }
 }

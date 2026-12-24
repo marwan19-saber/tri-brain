@@ -27,11 +27,23 @@ function sameSecret(a, b) {
 // The secret link is in the URL, so the viewer is never cached, indexed or sent on as a referrer.
 const PRIVATE = { "cache-control": "no-store", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" };
 
-async function boardView(view, board, read) {
+async function boardView(request, view, board) {
   if (!board) return new Response("This server has no board. Connect a private Vercel Blob store to the project, then redeploy.", { status: 404, headers: PRIVATE });
+  const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...PRIVATE, "content-type": "application/json" } });
+  if (request.method === "POST") {
+    // Other websites cannot use the person's open board: browsers always name the page a POST came from.
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) return reply({ error: "Not allowed from another site." }, 403);
+    try {
+      const { to, text, task, reply_to } = await request.json();
+      return reply({ ok: await board.post({ to, text, task, reply_to }) });
+    } catch (e) {
+      return reply({ error: e.message }, 400);
+    }
+  }
   if (view === "data") {
     try {
-      return new Response(JSON.stringify({ messages: await read(50) }), { headers: { ...PRIVATE, "content-type": "application/json" } });
+      return reply(await board.data(50));
     } catch (e) {
       return new Response(`The board storage did not answer: ${e.message}`, { status: 502, headers: PRIVATE });
     }
@@ -63,7 +75,7 @@ export default {
     core ??= createCore(env, { version: "cloud", ...extras });
     const view = new URL(request.url).searchParams.get("board");
     // Reading through the core also collects finished automatic answers, so an open viewer shows them by itself.
-    if (request.method === "GET" && view !== null) return boardView(view, extras.board, core.boardMessages || extras.board?.read);
+    if (view !== null && (request.method === "GET" || (request.method === "POST" && view === "post"))) return boardView(request, view, core.board);
     if (request.method === "DELETE") return new Response(null, { status: 204 });
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { allow: "POST, DELETE" } });
 

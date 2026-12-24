@@ -1,6 +1,10 @@
 {
   "name": "tri-brain",
-  "author": { "name": "marwan19-saber", "url": "https://github.com/marwan19-saber" },
+  "author": {
+    "name": "marwan19-saber",
+    "url": "https://github.com/marwan19-saber"
+  },
   "homepage": "https://github.com/marwan19-saber/tri-brain",
-  "repository": "https://github.com/marwan19-saber/tri-brain"
+  "repository": "https://github.com/marwan19-saber/tri-brain",
+  "description": "Second opinions from free AI models, and a shared task board with Claude."
 }

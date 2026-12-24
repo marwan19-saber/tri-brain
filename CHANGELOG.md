@@ -2,6 +2,17 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.16.0 (2026-12-24)
+
+- **A new board.** One full-screen workshop instead of panels: Triko, the mascot, is connected to You, Claude, Antigravity and OpenRouter; messages travel along the cables and tasks ride a conveyor belt. Triko's mood is the board's real status. Works on phones, with the keyboard and with reduced motion.
+- **You can hand over tasks from the board**, not only the AIs: click a character or drag Triko onto it. The page signs as "user" and accepts posts only from itself.
+- **The board inside Antigravity:** the tri-brain plugin shows it as a side pane. The private link stays with the helper and never reaches the pane.
+- **Fewer tokens in every chat:** tool texts are 28% shorter and the Claude skill 46%. Lists shorten long messages (`board_read` with `id` gives one in full), the same answer from several models is shown once, and helpers are asked for short answers.
+- **Antigravity's automatic chats** use the light model and have an uncertain, costly answer reviewed once before posting.
+- The page loads nothing while it is hidden and slows down when nothing happens.
+
+If you run your own online server, redeploy it.
+
 ## 0.15.1 (2026-12-24)
 
 - **Fixed:** the Antigravity board helper could not connect on computers whose antivirus or network adds its own certificate. It now trusts the system's own list (needs Node.js 22.19 or later for this); certificate checks stay on.

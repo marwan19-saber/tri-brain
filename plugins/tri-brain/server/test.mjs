@@ -55,6 +55,7 @@ const mock = createServer((req, res) => {
     if (u.includes(":generateContent")) {
       if (/gemini-3\.8-flash/.test(u) && u.startsWith("/busy")) { res.statusCode = 503; return res.end(JSON.stringify({ error: { message: "high demand" } })); }
       const model = u.match(/models\/([^:]+):/)[1];
+      if (json.contents[0].parts[0].text === "same") return res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Canberra!" }] } }] }));
       if (u.startsWith("/spent")) {
         res.statusCode = 429;
         return res.end(JSON.stringify({ error: { message: "quota", details: [{ violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] }] } }));
@@ -69,6 +70,7 @@ const mock = createServer((req, res) => {
         return res.end(JSON.stringify({ error: { code: 429, message: "Rate limit exceeded: free-models-per-day" } }));
       }
       if (json.messages.at(-1).content === "slow" && json.models[0] === "acme/big-reasoner:free") return; // never answers
+      if (json.messages.at(-1).content === "same") return res.end(JSON.stringify({ model: json.models[0], choices: [{ message: { content: "canberra" } }] }));
       if (json.messages.at(-1).content === "err200") return res.end(JSON.stringify({ error: { code: 502, message: "upstream broke" } }));
       if (/MATERIAL/.test(json.messages.at(-1).content)) return res.end(JSON.stringify({ model: json.models[0], choices: [{ message: { content: reviewB }, finish_reason: "stop" }] }));
       const used = json.models[0] === "retired/model:free" ? json.models[1] : json.models[0] === "openrouter/free" ? "some/free-model:free" : json.models[0];
@@ -144,6 +146,12 @@ assert.match(both.content[0].text, /gemini-3\.6-flash \[\d+s\]:\nCanberra[\s\S]*
 const mixed = (await s.call("ask_models", { models: ["gemini-3.6-flash", "qwen/qwen-coder:free"], prompt: "fail" })).result;
 assert.equal(mixed.isError, undefined);
 assert.match(mixed.content[0].text, /qwen\/qwen-coder:free:\n\[error\] HTTP 401: bad key/);
+
+// the same answer from two models is shown once, with both names
+assert.match((await s.call("ask_models", { models: ["gemini-3.6-flash", "nvidia/nemotron-ultra:free"], prompt: "same" })).result.content[0].text, /^gemini-3\.6-flash \[\d+s\], nvidia\/nemotron-ultra:free \[\d+s\] gave the same answer:\nCanberra!?$/);
+
+// tool texts are loaded into every chat: keep them small (about 4 characters a token)
+assert.ok(JSON.stringify(list.result.tools).length < 4400, `tool texts: ${JSON.stringify(list.result.tools).length} characters`);
 
 // check_setup: both services OK, no AI quota used
 const cs = (await s.call("check_setup", {})).result.content[0].text;

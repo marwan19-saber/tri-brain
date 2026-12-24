@@ -161,6 +161,15 @@ assert.doesNotMatch(JSON.stringify(numbers), /secret-label/, "the key's label ca
 await site2.fetch(new Request(url(""), { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask_models", arguments: { models: ["gemini-3.5-flash-lite", "x/coder:free"], prompt: "capital?" } } }) }), envPage, withUsage);
 assert.deepEqual(seen.sort(), [["gemini", "gemini-3.5-flash-lite", true], ["openrouter", "x/coder", true]]);
 
+// plan limits reported from outside: only the known services, only well-formed numbers, only from the page itself or the helper
+const told = []; counting.meter = async (...a) => { told.push(a); };
+const report = (body, headers = {}) => site2.fetch(new Request(url("board=meter"), { method: "POST", body: JSON.stringify(body), headers }), envPage, withUsage);
+assert.equal((await report({ service: "claude", windows: [{ name: "week", left: 0.4, resetsAt: 5, extra: "dropped" }] })).status, 200);
+assert.deepEqual([told[0][0], told[0][1].windows], ["claude", [{ name: "week", left: 0.4, resetsAt: 5 }]]);
+for (const bad of [{ service: "x", windows: [] }, { service: "claude", windows: [{ name: "week", left: 40 }] }, { service: "claude", windows: [{ name: "", left: 1 }] }, { service: "claude", windows: Array(9).fill({ name: "w", left: 1 }) }]) assert.equal((await report(bad)).status, 400);
+assert.equal((await report({ service: "claude", windows: [] }, { origin: "https://evil.example" })).status, 403);
+assert.equal(told.length, 1);
+
 // board storage: reads come from the cache, a new message is seen at once, and counts survive a lost cache
 const { vercelBoard, vercelUsage } = await import("./board-vercel.mjs");
 const files = new Map(), calls = { put: 0, list: 0, get: 0 };
@@ -192,6 +201,7 @@ meter.count("gemini", "g", true, 100); meter.count("gemini", "g", false, 9); awa
 let state = await meter.read();
 assert.deepEqual(state.days[state.pacific]["gemini g"], [1, 1, 100]);
 assert.ok(state.days[state.utc]["storage write"][0] >= calls.list + calls.put - 1);
+await meter.meter("claude", { at: 7, windows: [] }); assert.equal((await meter.read()).meters.claude.at, 7);
 const later = vercelUsage(envBlob, { blob, cache: memory() }); // the cache forgot: the copy in the store carries on
 later.count("gemini", "g", true, 50); state = await later.read();
 assert.ok(state.days[state.pacific]["gemini g"][0] >= 2);

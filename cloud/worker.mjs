@@ -35,6 +35,7 @@ async function boardView(request, view, board) {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin) return reply({ error: "Not allowed from another site." }, 403);
     try {
+      if (view === "meter") return reply({ ok: await board.meter(await request.json()) });
       const { to, text, task, reply_to } = await request.json();
       return reply({ ok: await board.post({ to, text, task, reply_to }) });
     } catch (e) {
@@ -75,7 +76,7 @@ export default {
     core ??= createCore(env, { version: "cloud", ...extras });
     const view = new URL(request.url).searchParams.get("board");
     // Reading through the core also collects finished automatic answers, so an open viewer shows them by itself.
-    if (view !== null && (request.method === "GET" || (request.method === "POST" && view === "post"))) return boardView(request, view, core.board);
+    if (view !== null && (request.method === "GET" || (request.method === "POST" && ["post", "meter"].includes(view)))) return boardView(request, view, core.board);
     if (request.method === "DELETE") return new Response(null, { status: 204 });
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { allow: "POST, DELETE" } });
 

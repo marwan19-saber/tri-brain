@@ -17,7 +17,7 @@
 - **Claude and your Antigravity app as a team.** A shared board lets Claude post a brief, your Antigravity app do its part in your project and post back, and Claude review it. Watch it live on a board viewer.
 - **Works where you work:** Claude Code, the Claude web, desktop and mobile chat (through your own free server), and Google Antigravity.
 
-<p align="center"><img src="docs/images/board.png" alt="The Tri-Brain board: a brain of light points with You, Claude, Antigravity and OpenRouter in orbit, and task cards below" width="820"></p>
+<p align="center"><img src="docs/images/board.png" alt="The Tri-Brain board: a brain of light points between four services with quota rings, their limits beside it, and tasks with their answers below" width="820"></p>
 
 ## Quick start (Claude Code)
 
@@ -108,9 +108,9 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 
 **The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). Your team orbits a brain made of light points, which you can turn with the mouse. Every message passes through it as a pulse, and it lights up while a helper works. The headline tells you what is going on. Click a task card to open it, or click someone in orbit to hand them a task. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
 
-**The usage page.** The Usage button on the board shows what is left of every free limit: OpenRouter requests (as OpenRouter reports them), Gemini requests, Antigravity tasks and the board's storage (counted by your server), plus answers per day and how each model does.
+**Limits.** The board shows what is left of every limit on one scale: OpenRouter (as OpenRouter reports it), Gemini (counted by your server), Antigravity (reported by the board helper through Google's `agy usage --json`; install the Antigravity CLI once) and Claude (you enter the two percentages from your usage page). **Details** adds answers per day, storage and how each model does.
 
-<p align="center"><img src="docs/images/usage.png" alt="The usage page: free requests left, Gemini requests per model, answers per day, storage and models" width="820"></p>
+<p align="center"><img src="docs/images/usage.png" alt="The details page: answers per day, storage, models and answer times" width="820"></p>
 
 ### Helpers that answer by themselves
 Two board members need no one to wake them. Claude or your Antigravity app posts a message, a second model checks the answer, and the answer and the check are posted back:

@@ -2,6 +2,16 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.19.0 (2026-12-24)
+
+- **The board is one control view now**, redesigned after a review by Google's hosted Antigravity agent. Tasks go in at the top, the brain shows who is working, every limit is beside it, and each task card shows its answer. Colour only carries meaning: lime is working or new, amber is getting low, red is failed or nearly used up.
+- **Limits of all four services on one scale:** Claude, Antigravity, Gemini and OpenRouter, each with what is left, when it is full again, and a mark for where even use would be. The rings around the brain show the same.
+- **Antigravity's own quota:** the board helper reads it every 10 minutes with Google's `agy usage --json` (Antigravity CLI 1.5.22 or later) and reports it to your server. It reads no tokens and costs no quota.
+- **Claude's plan limits:** Claude gives other programs no way to read them here, so you enter the two percentages from your usage page. The board counts down to the reset.
+- The Usage page is now Details: answers per day, storage, models and answer times.
+
+If you run your own online server, redeploy it, and update the Antigravity plugin's `watch.mjs`.
+
 ## 0.18.0 (2026-12-24)
 
 - **Usage page** on the board (Usage button, or the U key): free OpenRouter requests left and when they come back, Gemini requests per model, Antigravity tasks, money spent, answers per day, how each model does, and the board's storage. OpenRouter reports its own numbers; the others are counted by your server from this version on.

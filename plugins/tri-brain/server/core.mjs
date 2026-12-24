@@ -229,9 +229,20 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
         resetsAt: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
       },
       gemini: { ready: geminiReady(), models: geminiModels.map((m) => ({ id: m.id, limit: m.id.endsWith("-lite") ? 500 : 20 })), resetsAt: pacificMidnight() },
+      reported: counts?.meters || {},
       resting: [...busyUntil].filter(([, until]) => until > Date.now()).map(([model, until]) => ({ model, until })),
       counts,
     };
+  }
+
+  // Plan limits that only the user's own computer or the person can see: { service, windows: [{ name, left: 0..1, resetsAt }], note }.
+  async function boardMeter(args) {
+    if (!["claude", "antigravity"].includes(args?.service)) throw new Error("'service' must be 'claude' or 'antigravity'.");
+    if (!usage) throw new Error("This server keeps no usage numbers.");
+    const windows = Array.isArray(args.windows) ? args.windows : [];
+    if (windows.length > 8 || windows.some((w) => typeof w?.name !== "string" || !w.name || w.name.length > 60 || !(w.left >= 0 && w.left <= 1) || !(w.resetsAt == null || Number.isSafeInteger(w.resetsAt)))) throw new Error("The usage numbers have the wrong form.");
+    await usage.meter(args.service, { at: Date.now(), windows: windows.map(({ name, left, resetsAt }) => ({ name, left, resetsAt: resetsAt ?? null })), ...(["no-cli", "failed"].includes(args.note) ? { note: args.note } : {}) });
+    return "Saved.";
   }
 
   // ---------- automatic board answers ----------
@@ -987,5 +998,5 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     }
   }
 
-  return { handleMessage, TOOLS, VERSION, board: board ? { data: boardData, usage: boardUsage, post: (args) => boardPost(args, true) } : null };
+  return { handleMessage, TOOLS, VERSION, board: board ? { data: boardData, usage: boardUsage, meter: boardMeter, post: (args) => boardPost(args, true) } : null };
 }

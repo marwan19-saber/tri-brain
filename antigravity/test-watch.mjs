@@ -24,13 +24,20 @@ const link = `http://127.0.0.1:${board.address().port}/mcp/secret-link`;
 writeFileSync(join(dir, "mcp_config.json"), "\uFEFF" + JSON.stringify({ mcpServers: { "tri-brain": { url: link } } }));
 const calls = join(dir, "calls.jsonl"), exe = join(dir, "agentapi-stand-in.mjs");
 writeFileSync(exe, `#!${process.execPath}\nimport { appendFileSync } from "node:fs"; appendFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)) + "\\n");`, { mode: 0o755 });
-const run = () => spawn(process.execPath, ["watch.mjs"], { cwd: join(dir, "sidecars/board-watch"), env: { ...process.env, ANTIGRAVITY_AGENTAPI_EXE: exe, ANTIGRAVITY_EXECUTABLE_DATA_DIR: join(dir, "data"), TRI_BRAIN_WATCH_MS: "50", TRI_BRAIN_WATCH_TEST: "1", ANTIGRAVITY_SIDECAR_WEB_PORT: "18473", ANTIGRAVITY_SIDECAR_UI_TOKEN: "pane-token" } });
+const agy = join(dir, "agy-stand-in.mjs"); // the form of Google's command, with a used-up week in the second group
+writeFileSync(agy, `#!${process.execPath}\nif (process.argv.slice(2).join(" ") !== "usage --json") process.exit(2); console.log(${JSON.stringify(JSON.stringify({ status: "SUCCESS", command: { name: "usage", data: { groups: [
+  { name: "Gemini Models", buckets: [{ id: "gemini-weekly", window: "weekly", remaining_fraction: 0.88, reset_time: "2026-12-30T08:00:00Z" }, { id: "gemini-5h", window: "5h", remaining_fraction: 1 }] },
+  { name: "Claude and GPT models", buckets: [{ id: "3p-weekly", window: "weekly", remaining_fraction: 0, reset_time: "2026-12-29T08:00:00Z" }, { id: "3p-5h", window: "5h", remaining_fraction: 0.98, disabled: true }] }] } } }))})`, { mode: 0o755 });
+const run = () => spawn(process.execPath, ["watch.mjs"], { cwd: join(dir, "sidecars/board-watch"), env: { ...process.env, ANTIGRAVITY_AGENTAPI_EXE: exe, ANTIGRAVITY_EXECUTABLE_DATA_DIR: join(dir, "data"), TRI_BRAIN_WATCH_MS: "50", TRI_BRAIN_WATCH_TEST: "1", TRI_BRAIN_AGY: agy, ANTIGRAVITY_SIDECAR_WEB_PORT: "18473", ANTIGRAVITY_SIDECAR_UI_TOKEN: "pane-token" } });
 const chats = () => (existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
 const rounds = async (n) => { const goal = asked + n; while (asked < goal) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 200)); };
 let out = "";
 let p = run(); p.stdout.on("data", (d) => (out += d));
 await rounds(2);
 assert.equal(chats().length, 0, "an empty board opens no chat");
+assert.deepEqual(JSON.parse(got.find(([, url]) => url.endsWith("=meter"))[2]), { service: "antigravity", windows: [
+  { name: "Gemini, week", left: 0.88, resetsAt: Date.parse("2026-12-30T08:00:00Z") }, { name: "Gemini, 5 hours", left: 1, resetsAt: null },
+  { name: "Claude and GPT, week", left: 0, resetsAt: Date.parse("2026-12-29T08:00:00Z") }, { name: "Claude and GPT, 5 hours", left: 0, resetsAt: Date.parse("2026-12-29T08:00:00Z") }] });
 reply = "id: 111\nfrom: claude\nReview this\n\n---\n\nid: 222\nfrom: claude\nAnd this";
 await rounds(4);
 assert.equal(chats().length, 1, "one chat for everything that waits, and never a second one");
@@ -47,7 +54,7 @@ assert.equal((await pane("?board=usage", { headers: key })).status, 200);
 assert.equal((await pane("?board=post", { method: "POST", body: "{}" })).status, 401);
 assert.deepEqual(await (await pane("?board=data", { headers: key })).json(), { messages: [] });
 assert.equal((await pane("?board=post", { method: "POST", body: '{"to":"claude"}', headers: key })).status, 200);
-assert.deepEqual(got.at(-1), ["POST", "/mcp/secret-link?board=post", '{"to":"claude"}']);
+assert.deepEqual(got.findLast(([, url]) => url.endsWith("=post")), ["POST", "/mcp/secret-link?board=post", '{"to":"claude"}']);
 assert.equal((await pane("?board=other", { headers: key })).status, 404);
 reply = null; await rounds(2); // the board is down: keep going
 reply = "id: 333\nfrom: claude\nNew one"; await rounds(3);

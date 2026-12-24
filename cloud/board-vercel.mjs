@@ -60,7 +60,7 @@ const runtimeCache = async (env) => (env.BLOB_READ_WRITE_TOKEN ? (await import("
 const COPY = "usage/counts.json", COPY_EVERY = 6 * HOUR * 1000, DAYS = 35;
 
 export function vercelUsage(env, { blob = library(env), cache = runtimeCache(env) } = {}) {
-  let waiting = [], last = Promise.resolve();
+  let waiting = [], meters = {}, last = Promise.resolve();
   // Google's day changes at midnight Pacific time, everyone else's here at midnight UTC.
   const day = (who) => new Date().toLocaleDateString("en-CA", { timeZone: who === "gemini" || who === "antigravity" ? "America/Los_Angeles" : "UTC" });
   function count(who, model, ok, ms) { if (env.BLOB_READ_WRITE_TOKEN) waiting.push([day(who), `${who} ${model}`, ok, ms]); }
@@ -75,29 +75,31 @@ export function vercelUsage(env, { blob = library(env), cache = runtimeCache(env
   async function save() {
     if (!env.BLOB_READ_WRITE_TOKEN) return { since: Date.now(), days: {} };
     const state = await load();
-    if (!waiting.length) return state;
+    if (!waiting.length && !Object.keys(meters).length) return state;
     const copy = Date.now() - state.copied > COPY_EVERY;
     if (copy) count("storage", "write", true, 0);
-    const adding = waiting; waiting = [];
+    const adding = waiting, reports = meters; waiting = []; meters = {};
     try {
       for (const [date, key, ok, ms] of adding) {
         const row = ((state.days[date] ??= {})[key] ??= [0, 0, 0]); // answered, failed, milliseconds of the answered ones
         row[ok ? 0 : 1]++;
         if (ok) row[2] += ms;
       }
+      state.meters = { ...state.meters, ...reports }; // what a plan has left, as last reported
       for (const old of Object.keys(state.days).sort().slice(0, -DAYS)) delete state.days[old];
       if (copy) {
         state.copied = Date.now();
         await (await blob).put(COPY, JSON.stringify(state), { access: "private", contentType: "application/json", allowOverwrite: true });
       }
       await (await cache).set("usage", state, { ttl: 30 * 24 * HOUR });
-    } catch (e) { waiting = [...adding, ...waiting]; throw e; }
+    } catch (e) { waiting = [...adding, ...waiting]; meters = { ...reports, ...meters }; throw e; }
     return state;
   }
   const turn = () => (last = last.catch(() => {}).then(save)); // one at a time
   return {
     count,
-    read: async () => { const { since, days } = await turn(); return { since, days, utc: day("storage"), pacific: day("gemini") }; },
+    meter: (service, report) => { meters[service] = report; return turn(); },
+    read: async () => { const { since, days, meters: kept } = await turn(); return { since, days, meters: kept, utc: day("storage"), pacific: day("gemini") }; },
     flush: () => (waiting.length ? turn().catch(() => {}) : Promise.resolve()), // counting must never break an answer
   };
 }

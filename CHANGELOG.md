@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.24.4 (2026-12-28)
+
+- A server that updates itself really looks once an hour (before, it could take two), and a new deployment never starts with an older download. This part is in the deployed file itself, so copies made with 0.24.0 to 0.24.3 keep the slower rhythm.
+
 ## 0.24.3 (2026-12-28)
 
 - The guide says which of a project's addresses to use.

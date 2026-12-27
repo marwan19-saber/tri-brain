@@ -1339,7 +1339,7 @@ const worker = {
     if (overLimit(Number(env.RATE_LIMIT_PER_MINUTE) || 60, owner ? minutes.tools : minutes.page)) {
       return new Response("Too many requests", { status: 429, headers: { "retry-after": "60" } });
     }
-    core ??= createCore(env, { version: "0.24.3", ...extras });
+    core ??= createCore(env, { version: "0.24.4", ...extras });
     const view = new URL(request.url).searchParams.get("board");
     if (!owner) return view === null || !["GET", "POST"].includes(request.method) ? new Response("Not found", { status: 404 }) : doorView(request, view, core.board, door); // this address has no tools
     // Browsers say where a request comes from. The board helper on the owner's computer does not, and goes on with the token.

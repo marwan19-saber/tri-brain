@@ -132,7 +132,7 @@ async function reportLimits() {
 
 async function check() {
   let started = existsSync(startedFile) ? JSON.parse(readFileSync(startedFile, "utf8")) : {};
-  if (Array.isArray(started)) started = Object.fromEntries(started.map((id) => [id, [Date.now(), 1]])); // the form before 0.25.1
+  if (Array.isArray(started)) started = Object.fromEntries(started.map((id) => [id, [id, 1]])); // the form before 0.25.1; an id is the time of its message
   const fresh = (await waitingIds()).filter((id) => { const [at, chats] = started[id] || [0, 0]; return !chats || (chats < 2 && Date.now() - at > AGAIN_MS); });
   if (!fresh.length) return;
   startChat();

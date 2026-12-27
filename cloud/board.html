@@ -477,7 +477,7 @@
   const SHOW = { all: () => true, open: (t) => ["waiting", "working"].includes(t.status), failed: (t) => ["failed", "old"].includes(t.status), done: (t) => ["answered", "note"].includes(t.status) };
   let shown = "all";
   // The first lines of an answer, without markup; the automatic check has its own place in the opened task.
-  const gist = (text) => text.replace(/^### Where they differ\n+/, "").split(/\n\n?(?=Answered by |Automatic check|Compared by |### Answer from )/)[0].split(/^```[^\n]*$/m).map((part, i) => (i % 2 ? part : part.replace(/\*\*(?=\S)([^*\n]+)\*\*/g, "$1").replace(/^#+ |`/gm, ""))).join("").trim().slice(0, 420); // code stays as it is
+  const gist = (text) => text.replace(/^### Where they differ\n+(?:(?:They agree|All gave the same answer)\.?\s[\s\S]*?### Answer from [^\n]*\n+)?/, (all) => (all.includes("### Answer") ? "The models agree: " : "")).split(/\n\n?(?=Answered by |Automatic check|Compared by |### Answer from )/)[0].split(/^```[^\n]*$/m).map((part, i) => (i % 2 ? part : part.replace(/\*\*(?=\S)([^*\n]+)\*\*/g, "$1").replace(/^#+ |`/gm, ""))).join("").trim().slice(0, 420); // code stays as it is
   function drawBelt() {
     const q = $("q").value.trim().toLowerCase(), belt = $("belt"), fresh = (t) => t.said?.at > read;
     for (const b of document.querySelectorAll("[data-show]")) { b.setAttribute("aria-pressed", String(b.dataset.show === shown)); b.querySelector("span").textContent = threads.filter(SHOW[b.dataset.show]).length || ""; }
@@ -530,7 +530,7 @@
       if (parts[i] === "Where they differ") {
         const [said, foot] = text.split(/\n\n(?=Compared by )/), same = /^(They agree|All gave the same answer)\.?$/i.test(said.trim());
         if (foot) for (const q of said.matchAll(/`([^`\n]{2,120})`/g)) quotes.push(q[1]);
-        box.append(el("div", "check", el("strong", "", same ? "The models agree" : foot ? "Where they differ" : "Not compared"), rich(same ? "Their answers say the same thing. That is a good sign, not proof." : said), el("span", "", foot || "")));
+        box.append(el("div", "check", el("strong", "", same ? "The models agree" : foot ? "Where they differ" : "Not compared"), rich(same ? "Their answers say the same thing." : said), el("span", "", foot || "")));
       } else row.append(el("section", "", el("h4", "", by[1], el("span", "", by[2] || "")), rich(text)));
     }
     for (const q of quotes) for (const s of row.children) highlight(s.lastChild, q);

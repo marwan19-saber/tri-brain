@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.21.1 (2026-12-27)
+
+- When the compared models agree, the task card shows their answer instead of only "They agree".
+
 ## 0.21.0 (2026-12-27)
 
 - **Compare 3 models:** a new choice in the board's task box. Three free models answer the same question side by side; what differs is listed first and marked in the answers. Uses about 2 OpenRouter requests and 2 Gemini requests.

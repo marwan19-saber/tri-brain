@@ -5,7 +5,7 @@
   ],
   "restart_policy": "always",
   "display_name": "Tri-Brain board",
-  "description": "Shows the Tri-Brain board in a side pane. While Antigravity is open, checks the board every 10 minutes and opens a chat when a new task is waiting.",
+  "description": "Shows the Tri-Brain board in a side pane. While Antigravity is open, checks the board every 30 seconds and opens a chat when a new task is waiting.",
   "agent_permissions": {
     "access_grants": [
       "mcp(tri-brain_tri-brain/board_read)",

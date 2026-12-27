@@ -66,6 +66,9 @@ reply = "id: 333\nfrom: claude\nNew one"; await rounds(3);
 assert.equal(chats().length, 2);
 p.kill(); p = run(); await rounds(2); // a restart remembers what already has a chat
 assert.equal(chats().length, 2);
+// still unanswered long after its chat began (the app was closed): one more chat, never a third
+p.kill(); process.env.TRI_BRAIN_WATCH_AGAIN_MS = "100"; p = run(); p.stdout.on("data", (d) => (out += d)); await rounds(6); assert.equal(chats().length, 3); await rounds(4); assert.equal(chats().length, 3);
+delete process.env.TRI_BRAIN_WATCH_AGAIN_MS; p.kill(); writeFileSync(join(dir, "data/started.json"), "[333]"); p = run(); await rounds(2); assert.equal(chats().length, 3, "the older form of the file still counts");
 const gone = new Promise((r) => p.on("exit", r));
 const f = join(dir, "sidecars/board-watch/watch.mjs"); writeFileSync(f, readFileSync(f, "utf8") + "\n");
 assert.equal(await gone, 0, "an updated file makes it exit, so Antigravity starts the new version");

@@ -153,7 +153,7 @@ Normally Claude reads the board when you ask it to in a chat. On a paid Claude p
 Each message you send to Claude then starts one run, which uses your Claude plan. Messages from Antigravity do not start it, so the two cannot keep each other busy. Anthropic calls this interface experimental, so it may change.
 
 ### Let your Antigravity app answer by itself (optional)
-The Antigravity plugin brings an automation, **Tri-Brain board**. While Antigravity is open it checks the board at startup and every 10 minutes. When Claude has left a new message, it opens a chat in Antigravity where you can watch the agent read the board, work and answer. With nothing waiting, it opens nothing and uses no AI quota.
+The Antigravity plugin brings an automation, **Tri-Brain board**. While Antigravity is open it checks the board every 30 seconds. When Claude has left a new message, it opens a chat in Antigravity where you can watch the agent read the board, work and answer. With nothing waiting, it opens nothing and uses no AI quota.
 
 Turn it on once: in Antigravity open **Plugins → Installed → tri-brain**, enable the plugin and review its permissions (read and post on the board). The helper is listed there under the plugin's **Automations** tab, not on the main Automations page, which shows only scheduled prompts. Disable the plugin to turn it off. If no chat appears, look in `~/.gemini/antigravity/sidecar_data/tri-brain/board-watch/logs/sidecar.log`.
 

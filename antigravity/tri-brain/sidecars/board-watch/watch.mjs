@@ -13,11 +13,12 @@ import { promisify } from "node:util";
 // Checking stays on; this only trusts what the computer already trusts. Older Node versions lack the call and skip it.
 tls.setDefaultCACertificates?.([...tls.getCACertificates("default"), ...tls.getCACertificates("system")]);
 
-const EVERY_MS = Number(process.env.TRI_BRAIN_WATCH_MS || 10 * 60 * 1000);
-const RETRY_MS = Math.min(EVERY_MS, 30 * 1000); // after a failure, such as a network that is not up yet at startup
+const EVERY_MS = Number(process.env.TRI_BRAIN_WATCH_MS || 30 * 1000); // a look at the board costs no AI quota, only one small request
+const LIMITS_MS = Math.max(EVERY_MS, 10 * 60 * 1000); // the plan limits change slowly
+const AGAIN_MS = Number(process.env.TRI_BRAIN_WATCH_AGAIN_MS || 15 * 60 * 1000); // still no answer this long after its chat began: the app was closed, or the chat got stuck
 const here = fileURLToPath(new URL(".", import.meta.url));
 const dataDir = process.env.ANTIGRAVITY_EXECUTABLE_DATA_DIR || here;
-const startedFile = join(dataDir, "started.json"); // messages that already have a chat, so none is started twice
+const startedFile = join(dataDir, "started.json"); // { id: [when its last chat began, how many chats] }, so a message gets one chat, and one more if the first never answered
 
 const PROMPT = [
   "Check the Tri-Brain board and answer what is waiting for you.",
@@ -130,12 +131,14 @@ async function reportLimits() {
 }
 
 async function check() {
-  const started = existsSync(startedFile) ? JSON.parse(readFileSync(startedFile, "utf8")) : [];
-  const fresh = (await waitingIds()).filter((id) => !started.includes(id));
-  if (!fresh.length) return log("nothing new");
+  let started = existsSync(startedFile) ? JSON.parse(readFileSync(startedFile, "utf8")) : {};
+  if (Array.isArray(started)) started = Object.fromEntries(started.map((id) => [id, [Date.now(), 1]])); // the form before 0.25.1
+  const fresh = (await waitingIds()).filter((id) => { const [at, chats] = started[id] || [0, 0]; return !chats || (chats < 2 && Date.now() - at > AGAIN_MS); });
+  if (!fresh.length) return;
   startChat();
   mkdirSync(dataDir, { recursive: true });
-  writeFileSync(startedFile, JSON.stringify([...started, ...fresh].slice(-200)));
+  for (const id of fresh) started[id] = [Date.now(), (started[id]?.[1] || 0) + 1];
+  writeFileSync(startedFile, JSON.stringify(Object.fromEntries(Object.entries(started).slice(-200)))); // ids are times, so the newest come last
   log(`started a chat for ${fresh.length} message(s)`);
 }
 
@@ -144,12 +147,13 @@ const reason = (e) => [e.message, e.cause?.code, e.cause?.message].filter(Boolea
 
 servePane();
 const self = fileURLToPath(import.meta.url), version = statSync(self).mtimeMs;
-let failures = 0;
+let failures = 0, limitsAt = 0;
+log(`checking the board every ${EVERY_MS / 1000} seconds`);
 for (;;) {
-  await reportLimits().catch((e) => log(`could not report the limits: ${reason(e)}`));
-  try { await check(); failures = 0; } catch (e) { failures++; log(`could not check: ${reason(e)}`); }
-  // quick retries at first, then the normal pace, so a long outage does not hammer the board
-  const until = Date.now() + (failures && failures <= 5 ? RETRY_MS : EVERY_MS);
+  try { await check(); if (failures) log("the board answers again"); failures = 0; } catch (e) { failures++; log(`could not check: ${reason(e)}`); }
+  if (Date.now() - limitsAt >= LIMITS_MS) { limitsAt = Date.now(); reportLimits().catch((e) => log(`could not report the limits: ${reason(e)}`)); } // beside the checks: it can take a minute
+  // quick at first, then slowly, so a long outage does not hammer the board
+  const until = Date.now() + EVERY_MS * (failures > 5 ? 4 : 1);
   while (Date.now() < until) {
     await new Promise((r) => setTimeout(r, Math.min(until - Date.now(), 15000)));
     if (statSync(self).mtimeMs !== version) { log("updated: restarting"); process.exit(0); } // Antigravity starts the new version

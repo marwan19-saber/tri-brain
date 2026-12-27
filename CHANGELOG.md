@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.25.1 (2026-12-28)
+
+- **The Antigravity app answers much sooner:** its helper looks at the board every 30 seconds instead of every 10 minutes. A message whose chat never answered, for example because the app was closed, gets one more chat after 15 minutes. The Antigravity plugin is not updated by itself: copy `antigravity/tri-brain/sidecars/board-watch/watch.mjs` over yours.
+
 ## 0.25.0 (2026-12-28)
 
 - **Claude can answer the board by itself.** With a Claude task and its link and token on the server (`CLAUDE_TASK_URL`, `CLAUDE_TASK_TOKEN`), a message you send to Claude starts it at once. Only your own messages do, and only the message's id is sent along. Without them everything stays as it was.

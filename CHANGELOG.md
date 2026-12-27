@@ -2,6 +2,17 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.22.0 (2026-12-27)
+
+- **A new board.** Conversations stand side by side with their answers in full, so nothing opens in a popup any more. You reply right under each one, and a half-written reply survives new messages. Bars at the bottom are a map of every conversation.
+- **Every helper has a colour and a part of the brain:** OpenRouter lime, Gemini lilac, Antigravity blue, Claude peach. A part lights up while its helper works.
+- **What is left** stands on the buttons where you choose a helper. The four gauges are gone; the full numbers are on the Usage page.
+- Comparisons fit beside the task box, and findings of the second model read as advice instead of raw output.
+- On a phone a conversation opens over the whole screen and the back button closes it. Arabic and Hebrew read from the right.
+- New logo and app icon. Fonts: Bricolage Grotesque and Instrument Sans (SIL Open Font License), built into the page.
+
+If you run your own online server, redeploy it.
+
 ## 0.21.1 (2026-12-27)
 
 - When the compared models agree, the task card shows their answer instead of only "They agree".

@@ -64,7 +64,7 @@ async function boardView(request, view, board) {
   // The board as an app: a manifest, its icon, and the small worker that phones need to show an alert.
   if (view === "manifest") {
     return new Response(JSON.stringify({
-      id: "tri-brain-board", name: "Tri-Brain", short_name: "Tri-Brain", start_url: "?board", scope: new URL(request.url).pathname, display: "standalone", background_color: "#030712", theme_color: "#030712",
+      id: "tri-brain-board", name: "Tri-Brain", short_name: "Tri-Brain", start_url: "?board", scope: new URL(request.url).pathname, display: "standalone", background_color: "#080808", theme_color: "#080808",
       icons: ["any", "maskable"].map((purpose) => ({ src: "?board=icon", sizes: "512x512", type: "image/png", purpose })),
     }), { headers: { ...PRIVATE, "content-type": "application/manifest+json" } });
   }

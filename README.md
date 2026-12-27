@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.png" alt="Tri-Brain: Claude leads a team of free AI models and Google's Antigravity agent, then checks their work" width="820"></p>
+<p align="center"><img src="docs/images/banner-v2.png" alt="Tri-Brain: Claude leads a team of free AI models and Google's Antigravity agent, then checks their work" width="820"></p>
 
 # Tri-Brain
 
@@ -18,7 +18,7 @@
 - **A live board you can use yourself.** Type a task, choose who gets it and read the checked answer. It also shows what is left of your Claude, Antigravity, OpenRouter and Gemini limits (needs your own free server).
 - **Works where you work:** Claude Code, the Claude web, desktop and mobile chat (through your own free server), and Google Antigravity.
 
-<p align="center"><img src="docs/images/board.png" alt="The Tri-Brain board: a brain of light points on a glowing platform, wired to four services, with dials for their limits, a chart, tasks and models around it" width="820"></p>
+<p align="center"><img src="docs/images/board-v2.png" alt="The Tri-Brain board: a brain whose parts are the helpers, a box for a new task with a coloured button for each helper, and conversations side by side" width="820"></p>
 
 ## Quick start (Claude Code)
 
@@ -107,15 +107,15 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 2. In Antigravity, say "check the Tri-Brain board". It does its part in your project and posts the result.
 3. Back in Claude, say "Antigravity replied". Claude reads the board and reviews the work.
 
-**The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). In the middle a brain of light points, which you can turn with the mouse, is wired to your four services. Every message runs along a wire, and the wire crackles while a helper works. The headline tells you what is going on. Type a task in the box under the brain, choose OpenRouter, the Antigravity agent, the Antigravity app or Claude, and press Send. **Compare 3 models** shows three answers side by side with the differences marked. Attach text files with the paper clip or drop them on the page. What you write in an opened task continues that conversation. A failed task has a **Try again** button. Click a task card to open it, or click one of the services to hand it a task. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
+**The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). Each helper has its own colour and its own part of the brain, which you can turn with the mouse: the left half is OpenRouter, the right half Gemini, the cerebellum Antigravity and the stem Claude. A part lights up and its wire crackles while that helper works. Write a task, choose who gets it and press Send. Every conversation stands beside it, newest first, with its answers in full; the coloured bars at the bottom are a map of all of them. Keys: `n` new task, `←` `→` move, `r` reply, `/` search, `u` usage. **Compare 3 models** shows three answers side by side with the differences marked. Attach text files with the paper clip or drop them on the page. What you write under a conversation continues it. A failed task has a **Try again** button. In Antigravity the same board opens as a side pane from the tri-brain plugin. Treat the address like a password.
 
 **Alerts and the app.** Press **Alerts** to be told when an answer is ready while the board is open in the background. **Install app** (in Chrome or Edge) gives the board its own window without the address bar; on an iPhone use Share → Add to Home Screen. On Android, Chrome may send the app's address, which contains your private link, to Google to build the app. If you do not want that, keep using the board in the browser.
 
-<p align="center"><img src="docs/images/compare.png" alt="Three models answer the same question side by side; what differs is listed first and marked in each answer" width="820"></p>
+<p align="center"><img src="docs/images/compare-v2.png" alt="Three models answer the same question side by side; what differs is listed first and marked in each answer" width="820"></p>
 
-**Limits.** The board shows what is left of every limit on one scale: OpenRouter (as OpenRouter reports it), Gemini (counted by your server), Antigravity (reported by the board helper through Google's `agy usage --json`; install the Antigravity CLI once) and Claude (reported by the same helper through Claude Code's `/usage`, which uses no tokens; or type the percentages in). **Details** adds answers per day, storage and how each model does.
+**Limits.** The board shows what is left of every limit on one scale: OpenRouter (as OpenRouter reports it), Gemini (counted by your server), Antigravity (reported by the board helper through Google's `agy usage --json`; install the Antigravity CLI once) and Claude (reported by the same helper through Claude Code's `/usage`, which uses no tokens; or type the percentages in). **Usage** also shows answers per day, storage and how each model does.
 
-<p align="center"><img src="docs/images/usage.png" alt="The details page: answers per day, storage, models and answer times" width="820"></p>
+<p align="center"><img src="docs/images/usage-v2.png" alt="The usage page: what is left of each service, answers per day, storage and models" width="820"></p>
 
 ### Helpers that answer by themselves
 Two board members need no one to wake them. Claude or your Antigravity app posts a message, a second model checks the answer, and the answer and the check are posted back:

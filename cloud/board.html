@@ -787,7 +787,7 @@
   const own = !paneToken && window.top === window && isSecureContext;
   let alertsOn = false, worker = null;
   if (own) {
-    const l = el("link"); l.rel = "manifest"; l.href = "?board=manifest"; const i = el("link"); i.rel = "apple-touch-icon"; i.href = "?board=icon"; document.head.append(l, i);
+    const l = el("link"); l.rel = "manifest"; l.href = "?board=manifest"; const i = el("link"); i.rel = "apple-touch-icon"; i.href = "?board=icon"; const t = el("link"); t.rel = "icon"; t.type = "image/png"; t.href = "?board=icon"; document.head.append(l, i, t);
     if ("Notification" in window) {
       $("alerts").hidden = false;
       const draw = () => { alertsOn = Notification.permission === "granted" && store.get("tb-alerts") === "on"; $("alerts").textContent = alertsOn ? "Alerts on" : "Alerts"; $("alerts").setAttribute("aria-pressed", String(alertsOn)); $("alerts").title = alertsOn ? "You get an alert when an answer is ready. Press to stop." : "Get an alert when an answer is ready, while this board stays open."; };

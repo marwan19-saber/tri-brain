@@ -67,7 +67,7 @@ Needs Part C first (your own online server and its private link).
 
 Working as a team: give Claude the task and say which part is for Antigravity. Claude posts a brief; you tell Antigravity "check the Tri-Brain board"; it does its part and posts back; you tell Claude "Antigravity replied" and it reviews the work. To let Antigravity check by itself, enable the plugin under **Plugins → Installed → tri-brain** in Antigravity: its **Tri-Brain board** helper opens a chat whenever Claude has left something new. Two helpers always answer by themselves: say "post this to openrouter on the board" (a free model) or "post this to the antigravity agent" (Google's hosted agent, takes minutes), and the checked answer comes back by itself.
 
-To watch their conversation, open your private link with `?board` added at the end in any browser. Keep that address private: it works like a password.
+To watch their conversation, open your private link with `?board` added at the end in any browser, and choose a passcode. Other devices then need only the new address and the passcode. Keep the private link itself secret: it works like a password.
 
 ## Daily use
 
@@ -76,6 +76,7 @@ To watch their conversation, open your private link with `?board` added at the e
 - For private or confidential work, add **"just you"** so Claude works alone, or turn on Private mode. Free AI services may keep what you send them.
 - Free limits: about 50 questions a day on OpenRouter, about 500 on Gemini Flash Lite. Tri-Brain uses 1-3 per task.
 - Updates:
+  - Claude app: **Plugins → Add → Add marketplace**, enter `marwan19-saber/tri-brain` and turn on **Sync automatically**
   - Claude Code: read [CHANGELOG.md](CHANGELOG.md), then `claude plugin update tri-brain@marwan-plugins`
   - Browser chat: delete your Vercel project and redo Part C.
 

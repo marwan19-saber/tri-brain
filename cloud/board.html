@@ -74,6 +74,9 @@
   .busy { display: grid; gap: 11px; } .busy p { color: var(--soft); } .busy p b { font: 600 1.5rem/1.2 var(--display); color: var(--c); font-variant-numeric: tabular-nums; margin-right: 8px; } .busy u { display: block; height: 11px; border-radius: 6px; background: linear-gradient(90deg, var(--raise2) 35%, var(--c) 50%, var(--raise2) 65%) 100% 0 / 300% 100%; opacity: 0.55; } .busy u:nth-of-type(2) { width: 86%; } .busy u:nth-of-type(3) { width: 58%; }
   .reply textarea { display: block; width: 100%; resize: none; background: none; border: 0; outline: 0; } .reply:focus-within { box-shadow: 0 0 0 2px var(--c); } .reply { margin: 0 8px 8px; padding: 2px; border-radius: 14px; background: color-mix(in srgb, var(--text) 7%, transparent); } .reply textarea { padding: 10px 14px; min-height: 44px; max-height: 30vh; } .reply .foot { display: none; } .reply:focus-within .foot, .reply.on .foot { display: flex; } .reply select { height: 40px; max-width: 170px; border: 0; border-radius: 10px; background: var(--raise); padding: 0 8px; } .reply select option { background: var(--raise); } .reply .foot .hint { font-size: 0.8rem; }
   .again { margin-top: 14px; }
+  .shot { display: block; width: fit-content; max-width: 100%; margin-bottom: 10px; } .shot img { display: block; max-width: 100%; max-height: 260px; border-radius: 12px; } .files img { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; margin: 0 9px 0 -7px; }
+  .body a { color: inherit; text-decoration-color: var(--c); text-underline-offset: 3px; text-decoration-thickness: 2px; } .body a small { color: var(--soft); font-size: 0.82em; }
+  .ran { margin-top: 14px; padding: 6px 16px; border-radius: 12px; background: var(--raise2); font-size: 0.95rem; } .ran summary { min-height: 32px; padding: 5px 0; font-weight: 600; cursor: pointer; } .ran summary.no { color: var(--bad); } .ran .code { margin: 8px 0; } .ran > span { display: block; padding-bottom: 8px; font-size: 0.875rem; color: var(--soft); }
   #none { height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 350px; color: var(--soft); padding: 0 20px; } #none b { display: block; font: 600 1.4rem/1.2 var(--display); color: var(--text); margin-bottom: 6px; }
 
   /* every conversation as one bar: colour says who, light says what is on screen */
@@ -90,6 +93,8 @@
   .col { min-width: 0; } .plot { display: flex; align-items: flex-end; gap: clamp(4px, 1vw, 12px); height: 210px; margin-top: 18px; } .col { flex: 1; height: 100%; background: none; border: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 3px; border-radius: 8px; } .col i { display: block; background: var(--c); border-radius: 4px; } .col b { font-weight: 600; font-variant-numeric: tabular-nums; } .col small { color: var(--soft); font-size: 0.8rem; white-space: nowrap; margin-top: 4px; } .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; font-size: 0.875rem; color: var(--soft); } .key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: var(--c); }
   .tile table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; } .tile th { text-align: left; font-weight: 400; color: var(--soft); font-size: 0.875rem; padding: 6px 10px 6px 0; } .tile td { border-top: 1px solid var(--line); padding: 10px 10px 10px 0; overflow-wrap: anywhere; } .tile td:not(:first-child), .tile th:not(:first-child) { text-align: right; white-space: nowrap; }
   .meter { margin-top: 18px; } .meter div:first-child { display: flex; justify-content: space-between; gap: 12px; } .meter b { font-weight: 600; }
+
+  #devices { margin-top: 12px; } #devices ul { list-style: none; margin: 10px 0 0; padding: 0; } #devices li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); } #devices li:first-child { border: 0; } #devices b { font-weight: 600; } #devices small { display: block; color: var(--soft); font-size: 0.875rem; }
 
   dialog { border: 0; padding: 0; color: inherit; background: var(--raise); width: min(560px, 100vw - 28px); max-height: 88dvh; border-radius: 20px; overflow: auto; } dialog::backdrop { background: color-mix(in srgb, var(--shade) 78%, transparent); }
   .bar { display: flex; align-items: center; gap: 16px; padding: 20px 20px 8px 26px; } .bar h2 { font: 600 1.4rem/1.2 var(--display); flex: 1; } #plan .in { padding: 8px 26px 26px; } #plan p { margin-bottom: 14px; } #plan ol { margin: 0 0 14px; padding-left: 1.3em; } #plan li { margin-bottom: 9px; } #plan .code { margin-top: 8px; } #plan .code pre { white-space: pre-wrap; overflow-wrap: anywhere; } #plan a { color: var(--openrouter); }
@@ -140,12 +145,12 @@
       <textarea id="ask" rows="2" maxlength="20000" placeholder="Write a question or a task" aria-label="New task" dir="auto"></textarea>
       <div class="files"></div>
       <fieldset id="pick"><legend class="sr">Who should answer?</legend></fieldset>
-      <div class="foot"><button class="icon" type="button" aria-label="Attach a text file" title="Attach a text file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.400 3.400 0 0 1 4.800 4.800l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.600-7.600"/></svg></button><p class="hint" role="status"></p><button id="askSend" class="btn go" type="submit" disabled>Send</button></div>
+      <div class="foot"><button class="icon" type="button" aria-label="Attach a picture or a text file" title="Attach a picture or a text file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.400 3.400 0 0 1 4.800 4.800l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.600-7.600"/></svg></button><p class="hint" role="status"></p><button id="askSend" class="btn go" type="submit" disabled>Send</button></div>
     </form>
   </section>
 </main>
 <nav id="map" aria-label="All conversations"></nav>
-<main id="usage" aria-label="Usage" tabindex="0"><h1>What is left</h1><p id="fresh" role="status">Loading the numbers</p><div id="left"></div><div id="mosaic"></div></main>
+<main id="usage" aria-label="Usage" tabindex="0"><h1>What is left</h1><p id="fresh" role="status">Loading the numbers</p><div id="left"></div><div id="mosaic"></div><section id="devices" class="tile" hidden><h2>Signed-in devices</h2><ul></ul><p class="foot">A device stays signed in for 180 days. Lost one? Sign it out here.</p></section></main>
 </div>
 <p id="tip" hidden></p>
 <input id="file" type="file" multiple hidden>
@@ -214,8 +219,16 @@
 
   // ---------- text ----------
   // Messages come from AI models: everything is added as text nodes, so nothing in them can run or load.
+  // Links open apart from the board, only to https pages, and show where they go.
+  function anchor(text, url) {
+    let at; try { at = new URL(url); } catch { return text; }
+    const a = el("a", "", text); a.href = at.href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = at.href; if (!text.includes(at.hostname)) a.append(el("small", "", " " + at.hostname.replace(/^www\./, ""))); return a;
+  }
   function inline(parent, text) {
-    for (const part of text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
+    for (const part of text.split(/(`[^`\n]+`|\[[^\]\n]+\]\(https:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*\)|https:\/\/[^\s<>()"'`\]*]+[^\s<>()"'`\]*.,;:!?]|\*\*[^*\n]+\*\*)/)) {
+      const md = part.match(/^\[([^\]]+)\]\((https:.+)\)$/);
+      if (md) { parent.append(anchor(md[1], md[2])); continue; }
+      if (/^https:\/\/\S+$/.test(part)) { parent.append(anchor(part, part)); continue; }
       if (/^`.+`$/.test(part)) parent.append(el("code", "", part.slice(1, -1)));
       else if (/^\*\*.+\*\*$/.test(part)) parent.append(el("strong", "", part.slice(2, -2)));
       else if (part) parent.append(part);
@@ -448,16 +461,25 @@
     const [main, check] = AUTO.includes(m.from) ? m.text.split(/\n\n?(?=Automatic check)/) : [m.text], [answer, by] = AUTO.includes(m.from) ? main.split(/\n\n(?=Answered by [^\n]*$)/) : [main];
     const parts = m.from === "compare" ? answer.split(/^### (Where they differ|Answer from .+|Did not answer)$/m) : [];
     const no = /^No answer:/.test(answer);
-    if (parts.length > 2) versus(parts, box); else box.append(rich(no ? answer.replace(/^No answer: ?(HTTP \d+: ?)?/, "").replace(/ ?(Post the message again( later)?|Try again later)\.?$/, "").replace(/^./, (c) => c.toUpperCase()) : answer));
+    if (m.img) { const a = el("a", "shot"), i = el("img"); i.src = a.href = "?board=picture&id=" + m.at; i.alt = "The picture in this message"; i.loading = "lazy"; a.target = "_blank"; i.onerror = () => a.replaceWith(el("p", "dim", "The picture cannot be shown here.")); a.append(i); box.append(a); }
+    if (parts.length > 2) versus(parts, box); else if (!(m === t.root && m.img && titleOf(m.text) === m.text.trim())) box.append(rich(no ? answer.replace(/^No answer: ?(HTTP \d+: ?)?/, "").replace(/ ?(Post the message again( later)?|Try again later)\.?$/, "").replace(/^./, (c) => c.toUpperCase()) : answer));
     const under = el("div", "under");
     if (by) { const l = by.replace(/^Answered by /, "").replace(/\.$/, "").match(/^(\S+)(.*?)(?: \[(\d+)s\])?$/), s = el("span", "", shortModel(l[1]) + (l[3] ? ", " + l[3] + " s" : "")); s.title = l[1] + l[2]; under.append(s); }
     if (check) {
-      const [head, ...rest] = check.split("\n"), said = rest.join("\n").trim() || head, who = shortModel(head.replace(/^Automatic check by /, "").split(" ")[0].replace(/:$/, ""));
+      const [judged, ran] = check.split(/\n\n(?=Test run in )/), [head, ...rest] = judged.split("\n"), said = rest.join("\n").trim() || head, who = shortModel(head.replace(/^Automatic check by /, "").split(" ")[0].replace(/:$/, ""));
       if (/No (mistakes found|findings)/.test(said)) { const s = el("span", "ok", who + " found no mistakes"); s.title = "A second model looked for mistakes. That is weak evidence, not proof."; under.append(s); }
-      else if (/nothing( independent)? has checked/.test(check)) under.append(el("span", "", "Not checked by a second model"));
+      else if (/nothing( independent)? has checked/.test(judged)) under.append(el("span", "", "Not checked by a second model"));
       else box.append(el("div", "points", el("strong", "", "Look at this"), findings(said.replace(/^Leads to check, not facts\.[^\n]*\n/, "")), el("span", "", "Found by " + who + ". They can be wrong.")));
+      const [, how, printed] = ran?.match(/^Test run in [^,]+, (finished|stopped with an error):\n(`{3,}\n[\s\S]*)$/) || [];
+      if (printed) { const failed = how !== "finished" || /\bFAIL\b/.test(printed), passed = (printed.match(/\bPASS\b/g) || []).length, d = el("details", "ran", el("summary", failed ? "no" : "", failed ? "The code was run: a test failed" : "The code was run" + (passed ? ": " + passed + (passed === 1 ? " test passed" : " tests passed") : "")), rich(printed), el("span", "", "Printed by Google's Python sandbox. The tests are the second model's own.")); d.open = failed; box.append(d); }
     }
-    if (!mine && !no) { const copy = el("button", "link", "Copy"); copy.type = "button"; copy.onclick = () => clip(main.replace(/\n\nAnswered by [^\n]*$/, ""), copy); under.append(copy); }
+    if (!mine && !no) { const copy = el("button", "link", "Copy"); copy.type = "button"; copy.onclick = () => clip(main.replace(/\n\nAnswered by [^\n]*$/, ""), copy); under.append(copy);
+      if (own && AUTO.includes(m.from) && m.from !== "antigravity-agent" && ![t.root, ...t.replies].some((x) => x.img)) {
+        const b = el("button", "link", "Check on the web"); b.type = "button"; b.title = "The Antigravity agent searches the web, runs the code and answers here with its sources. It takes minutes.";
+        b.onclick = async () => { b.disabled = true; b.textContent = "Sending"; try { await postTask({ to: "antigravity-agent", verify: true, reply_to: m.at }); scene.carry("antigravity-agent"); news = null; await load(); } catch (e) { b.textContent = e.message; } };
+        under.append(b);
+      }
+    }
     if (under.childNodes.length) box.append(under);
     return box;
   }
@@ -467,7 +489,7 @@
     const b = el("button", "btn go again", "Try again"), said = el("p", "hint bad"); b.type = "button"; b.style.setProperty("--c", "var(--text)");
     b.onclick = async (e) => {
       e.stopPropagation(); b.disabled = true; b.textContent = "Sending";
-      try { await postTask({ to: t.q.to, text: t.q.text, reply_to: (t.said || t.q).at }); scene.carry(t.q.to); news = null; if (shown) shown = null; await load(); } catch (err) { b.textContent = "Try again"; b.disabled = false; said.textContent = err.message; }
+      try { await postTask({ to: t.q.to, ...(t.q.to === "antigravity-agent" && t.q.text === "Check this on the web" ? { verify: true, reply_to: t.q.re } : { text: t.q.text, reply_to: (t.said || t.q).at }) }); scene.carry(t.q.to); news = null; if (shown) shown = null; await load(); } catch (err) { b.textContent = "Try again"; b.disabled = false; said.textContent = err.message; }
     };
     return el("div", "", b, said);
   }
@@ -479,9 +501,9 @@
     pick.onchange = () => { f.style.setProperty("--c", `var(--${hue(pick.value)})`); text.placeholder = "Continue with " + (pick.value === "compare" ? "three models" : nameOf(pick.value)); hint.textContent = AUTO.includes(pick.value) ? "Sees this conversation" : ""; hint.classList.remove("bad"); };
     f.append(text, el("div", "files"), el("div", "foot", clipper, pick, hint, send));
     f.aim = (who) => { if (f.classList.contains("on")) return; pick.value = HINTS[who] ? who : "openrouter"; pick.onchange(); };
-    writer(f, text, send, hint, async (body) => {
+    writer(f, text, send, hint, async (body, image) => {
       const now = threads.find((x) => x.root.at === t.root.at) || t;
-      await postTask({ to: pick.value, text: body, reply_to: (now.said && !/^No answer:/.test(now.said.text) ? now.said : now.status === "note" ? now.root : now.q).at }); // the server gives the helper the conversation before it
+      await postTask({ to: pick.value, text: body, image, reply_to: (now.said && !/^No answer:/.test(now.said.text) ? now.said : now.status === "note" ? now.root : now.q).at }); // the server gives the helper the conversation before it
       f.classList.remove("on"); scene.carry(pick.value);
     });
     return f;
@@ -503,7 +525,7 @@
     c.el.style.setProperty("--c", `var(--${hueOf(t)})`); c.title.textContent = title; c.title.dir = "auto";
     const from = nameOf(t.root.from), to = nameOf(t.q.to);
     c.meta.replaceChildren(el("i"), el("b", "", { failed: "No answer from " + to, old: "Not started by " + to, note: from + " reported", waiting: t.root.to === "user" ? from + " wrote to you" : "Waiting for " + to }[t.status] || to), stamp(t.said?.at || t.q.at), ...(fresh(t) ? [el("span", "new", "New")] : []));
-    const turns = all.filter((m) => m !== t.root || whole || t.root.from !== "user").filter((m) => !(m === t.root && !whole)).map((m) => turn(m, t));
+    const turns = all.filter((m) => m !== t.root || whole || m.img).map((m) => turn(m, t));
     if (t.status === "working") { const b = el("div", "turn busy", el("p", "", el("b", "", timer(Date.now() - t.q.at)), nameOf(t.q.to) + isAre(t.q.to) + " thinking"), el("u"), el("u"), el("u")); b.dataset.since = t.q.at; b.style.setProperty("--c", `var(--${kin(t.q.to)})`); turns.push(b); }
     else if (t.status === "waiting") turns.push(el("p", "dim", HINTS[t.q.to] || ""));
     else if (t.status === "old") turns.push(el("p", "dim", "This is more than 24 hours old, so the Antigravity app no longer starts it by itself."));
@@ -587,19 +609,37 @@
     if (!r.ok) throw new Error(data.error || "The board did not accept it. Try again in a minute.");
   }
   const LIMIT = 20000, filesOf = new WeakMap();
-  const packed = (text, files) => [text, ...files.map((f) => { const fence = "`".repeat(Math.max(3, ...[...f.text.matchAll(/`+/g)].map((x) => x[0].length + 1))); return "File: " + f.name + "\n" + fence + "\n" + f.text.replace(/\n?$/, "\n") + fence; })].join("\n\n");
+  const packed = (text, files) => [text, ...files.filter((f) => !f.image).map((f) => { const fence = "`".repeat(Math.max(3, ...[...f.text.matchAll(/`+/g)].map((x) => x[0].length + 1))); return "File: " + f.name + "\n" + fence + "\n" + f.text.replace(/\n?$/, "\n") + fence; })].join("\n\n");
   function drawFiles(form) {
     const files = filesOf.get(form);
-    form.querySelector(".files").replaceChildren(...files.map((f) => { const x = el("button", "", "\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Remove " + f.name); x.onclick = () => { files.splice(files.indexOf(f), 1); drawFiles(form); }; return el("span", "", f.name, x); }));
+    form.querySelector("textarea").dispatchEvent(new Event("input"));
+    form.querySelector(".files").replaceChildren(...files.map((f) => { const x = el("button", "", "\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Remove " + f.name); x.onclick = () => { files.splice(files.indexOf(f), 1); drawFiles(form); }; const s = el("span", "", f.name, x); if (f.image) { const i = el("img"); i.src = f.view; i.alt = ""; s.prepend(i); } return s; }));
     form.classList.toggle("on", Boolean(files.length || form.querySelector("textarea").value));
+  }
+  // Pictures are made small here, so they send quickly on a phone. This also drops the place and camera data in them.
+  async function picture(file) {
+    const from = await createImageBitmap(file), side = Math.max(from.width, from.height);
+    for (const [most, quality] of [[1600, 0.85], [1280, 0.75], [900, 0.65]]) {
+      const k = Math.min(1, most / side), c = el("canvas"); c.width = Math.max(1, Math.round(from.width * k)); c.height = Math.max(1, Math.round(from.height * k));
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(from, 0, 0, c.width, c.height);
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", quality)); if (blob.size > 1400000) continue;
+      const image = await new Promise((r, no) => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.onerror = no; f.readAsDataURL(blob); });
+      return { image, view: URL.createObjectURL(blob) };
+    }
+    throw 0;
   }
   async function attach(list, form) {
     const no = [], files = filesOf.get(form), long = (name) => name + " is too long. A task and its files can have " + count(LIMIT) + " characters together.";
     for (const file of list) {
       const name = file.name.replace(/[\r\n`]/g, " ").slice(0, 100);
+      if (/^image\/(?!svg)/.test(file.type)) {
+        if (files.some((f) => f.image)) { no.push("One picture for each message. " + name + " was left out."); continue; }
+        try { files.push({ name, ...(await picture(file)) }); } catch { no.push(name + " could not be opened as a picture."); }
+        continue;
+      }
       if (file.size > LIMIT * 4) { no.push(long(name)); continue; }
       let text; try { text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()); } catch { text = "\0"; }
-      if (text.includes("\0")) { no.push(name + " is not a text file. Code, notes, CSV and other plain text work; pictures, PDF and Word files do not."); continue; }
+      if (text.includes("\0")) { no.push(name + " is not a text file. Pictures, code, notes, CSV and other plain text work; PDF and Word files do not."); continue; }
       if (!text.trim()) { no.push(name + " is empty."); continue; }
       files.push({ name, text: text.replace(/\r\n/g, "\n") });
       if (packed("", files).length > LIMIT - 200) { files.pop(); no.push(long(name)); }
@@ -617,16 +657,16 @@
   // what the box for a new task and every reply have in common
   function writer(form, text, send, hint, run) {
     const files = []; let sending = false; filesOf.set(form, files);
-    const grow = () => { text.style.height = "auto"; text.style.height = text.scrollHeight + "px"; send.disabled = sending || !text.value.trim(); form.classList.toggle("on", Boolean(files.length || text.value)); if (hint.classList.contains("bad")) { hint.textContent = ""; hint.classList.remove("bad"); } };
+    const grow = () => { text.style.height = "auto"; text.style.height = text.scrollHeight + "px"; send.disabled = sending || !(text.value.trim() || files.some((f) => f.image)); form.classList.toggle("on", Boolean(files.length || text.value)); if (hint.classList.contains("bad")) { hint.textContent = ""; hint.classList.remove("bad"); } };
     form.fail = (why) => { hint.textContent = why; hint.classList.add("bad"); };
     form.querySelector(".icon").onclick = () => { target = form; $("file").click(); };
     text.addEventListener("input", grow);
     text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !phone.matches) { e.preventDefault(); form.requestSubmit(); } });
     form.onsubmit = async (e) => {
-      e.preventDefault(); const body = text.value.trim(); if (!body || sending) return;
+      e.preventDefault(); const image = files.find((f) => f.image)?.image, body = text.value.trim() || (image ? "What is in this picture?" : ""); if (!body || sending) return;
       sending = true; send.disabled = true; send.textContent = "Sending";
       const sent = text.value, took = files.length;
-      try { await run(packed(body, files)); text.value = text.value.startsWith(sent) ? text.value.slice(sent.length).trimStart() : text.value; files.splice(0, took); sending = false; drawFiles(form); grow(); news = null; await load(); } catch (err) { sending = false; form.fail(err.message); send.disabled = false; }
+      try { await run(packed(body, files), image); text.value = text.value.startsWith(sent) ? text.value.slice(sent.length).trimStart() : text.value; files.splice(0, took); sending = false; drawFiles(form); grow(); news = null; await load(); } catch (err) { sending = false; form.fail(err.message); send.disabled = false; }
       send.textContent = "Send";
     };
   }
@@ -638,7 +678,7 @@
   }
   function give(who) { quickTo = who; store.set("tb-to", who); $("pick").querySelector(`[value="${who}"]`).checked = true; $("quick").style.setProperty("--c", `var(--${hue(who)})`); scene.point([who]); }
   give(quickTo);
-  writer($("quick"), $("ask"), $("askSend"), document.querySelector("#quick .hint"), async (text) => { await postTask({ to: quickTo, text }); shown = null; $("q").value = ""; scene.carry(quickTo); if (phone.matches) document.activeElement?.blur(); wall.scrollTo({ left: 0, behavior: calm ? "auto" : "smooth" }); });
+  writer($("quick"), $("ask"), $("askSend"), document.querySelector("#quick .hint"), async (text, image) => { await postTask({ to: quickTo, text, image }); shown = null; $("q").value = ""; scene.carry(quickTo); if (phone.matches) document.activeElement?.blur(); wall.scrollTo({ left: 0, behavior: calm ? "auto" : "smooth" }); });
   // what is left stands where the choice is made
   function drawPick() {
     for (const row of document.querySelectorAll(".who")) {
@@ -698,6 +738,14 @@
       box.append(el("h2", "", s.name), big, el("div", "lanes", ...lanes), note); return box;
     }));
     drawPick();
+  }
+
+  // Every device that knows the passcode, and a way to put one out.
+  async function drawDevices() {
+    let list; try { const r = await api("devices"); if (!r.ok) return; list = (await r.json()).devices; } catch { return; }
+    const box = $("devices"); if (!Array.isArray(list)) return; box.hidden = false;
+    const out = (id, text, name) => { const b = el("button", "btn", text); b.type = "button"; if (name) b.setAttribute("aria-label", text + ": " + name); b.onclick = async () => { b.disabled = true; try { const r = await api("devices", { out: id }); if (!r.ok) throw 0; if (list.find((d) => d.id === id)?.here) return location.reload(); await drawDevices(); } catch { b.disabled = false; b.textContent = "Not signed out. Try again"; } }; return b; };
+    box.querySelector("ul").replaceChildren(...list.sort((a, b) => b.here - a.here || b.at - a.at).map((d) => el("li", "", el("span", "", el("b", "", d.name), el("small", "", (d.here ? "This device. " : "") + "Signed in " + new Date(d.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))), out(d.id, "Sign out", d.name))), ...(list.length > 2 ? [el("li", "", out("others", "Sign out all other devices"))] : []));
   }
 
   // ---------- numbers that need the person ----------
@@ -788,6 +836,7 @@
   let alertsOn = false, worker = null;
   if (own) {
     const l = el("link"); l.rel = "manifest"; l.href = "?board=manifest"; const i = el("link"); i.rel = "apple-touch-icon"; i.href = "?board=icon"; const t = el("link"); t.rel = "icon"; t.type = "image/png"; t.href = "?board=icon"; document.head.append(l, i, t);
+    navigator.serviceWorker?.register("?board=worker", { scope: location.pathname }).then(() => navigator.serviceWorker.ready).then((w) => { worker = w; }).catch(() => {}); // phones show alerts and take what other apps share only through it
     if ("Notification" in window) {
       $("alerts").hidden = false;
       const draw = () => { alertsOn = Notification.permission === "granted" && store.get("tb-alerts") === "on"; $("alerts").textContent = alertsOn ? "Alerts on" : "Alerts"; $("alerts").setAttribute("aria-pressed", String(alertsOn)); $("alerts").title = alertsOn ? "You get an alert when an answer is ready. Press to stop." : "Get an alert when an answer is ready, while this board stays open."; };
@@ -798,7 +847,6 @@
         draw();
       };
       draw();
-      navigator.serviceWorker?.register("?board=worker", { scope: location.pathname }).then(() => navigator.serviceWorker.ready).then((w) => { worker = w; }).catch(() => {}); // phones show alerts only through it
       navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.open) show(e.data.open); });
     }
     addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); $("install").hidden = false; $("install").onclick = async () => { $("install").hidden = true; await e.prompt(); }; });
@@ -815,6 +863,7 @@
   async function load() {
     try {
       const r = await api("data");
+      if (r.status === 401) { if (own) return signedOut(); throw new Error("Open the board from Antigravity again"); }
       if (r.status === 429) throw new Error("too many requests");
       if (!r.ok) { const why = await r.text(); throw new Error(r.status === 404 ? why.slice(0, 160) : "The server has a problem"); }
       const data = await r.json(), sig = data.messages.map((m) => m.at).join();
@@ -858,6 +907,27 @@
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const to = here < 0 ? 0 : here + (e.key === "ArrowRight" ? 1 : -1); if (to < 0) return wall.scrollTo({ left: 0, behavior: "smooth" }); if (list[to]) { e.preventDefault(); show(Number(list[to].dataset.id)); } }
     if (e.key === "r" && here >= 0) { e.preventDefault(); list[here].querySelector("textarea").focus(); }
   });
+  // This device was signed out: the same address now shows the sign-in page. A half-written task is kept for afterwards.
+  let leaving = false;
+  function signedOut() { if (leaving) return; leaving = true; const text = $("ask").value; if (text.trim()) try { sessionStorage.setItem("tb-draft", text); } catch {} location.reload(); }
+  try { const draft = sessionStorage.getItem("tb-draft"); if (draft) { sessionStorage.removeItem("tb-draft"); $("ask").value = draft; $("ask").dispatchEvent(new Event("input")); } } catch {}
+  // What another app shared with Tri-Brain waits in this browser until the page is open.
+  async function takeShared() {
+    if (!/^#share/.test(location.hash)) return;
+    const failed = location.hash !== "#share"; history.replaceState(null, "", location.pathname + location.search);
+    try {
+      if (failed) throw 0;
+      const box = await caches.open("tri-brain-share"), text = await (await box.match("?shared=text"))?.text(), files = [];
+      for (let i = 0; i < 5; i++) { const r = await box.match("?shared=" + i); if (r) files.push(new File([await r.blob()], decodeURIComponent(r.headers.get("x-name")), { type: r.headers.get("content-type") })); }
+      await caches.delete("tri-brain-share");
+      if (text) { $("ask").value = [$("ask").value.trim(), text].filter(Boolean).join("\n\n"); $("ask").dispatchEvent(new Event("input")); }
+      if (files.length) await attach(files, $("quick"));
+      if (!text && !files.length) throw 0;
+      $("ask").focus(); $("quick").scrollIntoView({ block: "center" });
+    } catch { $("quick").fail("What you shared did not arrive. Open Tri-Brain once, then share it again."); }
+  }
+  takeShared(); addEventListener("hashchange", takeShared);
+  if (own) drawDevices();
   view(location.hash.slice(1)); loop(); loadUsage();
 })();
 </script>

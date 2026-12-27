@@ -2,6 +2,14 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.23.0 (2026-12-28)
+
+- **A passcode for the board.** The board page has its own address, which cannot use the tools, and asks for your passcode once on each device. **Usage** lists the signed-in devices, and you can sign out a lost phone there. In a browser your private link now leads to the new address, so install the app again from there. Forgot the passcode? Open your private link with `?board=reset`.
+- **Share to Tri-Brain.** In the installed Android app, share text or a picture from any app: it waits in the task box until you press Send.
+- **Pictures.** Attach one to a task. OpenRouter models that can see answer it, and Claude and Antigravity can open it with `board_read`. Pictures are made smaller on your device first, which also removes the place and camera data in them.
+- **Answers that are tested.** When an answer contains code, the checking Gemini model runs it in Google's free Python sandbox, and the board shows what the sandbox printed. **Check on the web** sends an answer to the hosted Antigravity agent, which searches the web and replies with a verdict and its sources.
+- Links in answers can be opened. Only `https` links become links.
+
 ## 0.22.0 (2026-12-27)
 
 - **A new board.** Conversations stand side by side with their answers in full, so nothing opens in a popup any more. You reply right under each one, and a half-written reply survives new messages. Bars at the bottom are a map of every conversation.

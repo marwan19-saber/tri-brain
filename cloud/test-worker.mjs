@@ -203,6 +203,73 @@ assert.equal((await site.fetch(new Request("https://w.example/mcp/wrong?board=ma
   assert.ok(tally.some((x) => x.join() === "openrouter,a/one-100b,false"));
   globalThis.fetch = realFetch;
 }
+// the door: the board page has its own address, and opens only with the passcode
+{
+  const kept2 = { state: null, tries: 0 }; let dead = false;
+  const door = { load: async () => { if (dead) throw new Error("down"); return structuredClone(kept2.state); }, save: async (v) => { kept2.state = structuredClone(v); }, tries: async () => kept2.tries, setTries: async (n) => { kept2.tries = n; } };
+  const said = [{ at: 1, from: "claude", to: "antigravity", text: "a private thing" }], shots = new Map();
+  const more = { board: { post: async (m) => { said.push(m); }, read: async (k) => said.slice(-k), putPicture: async (id, b) => { shots.set(id, b); }, picture: async (id) => shots.get(id) ?? null }, background: async (w) => w, door };
+  const at = await fresh(5), browser = { "sec-fetch-site": "none", "user-agent": "Mozilla/5.0 (Linux; Android 16) Chrome/150.0" };
+  const go = (link, q, o = {}) => at.fetch(new Request(`https://w.example/mcp/${link}${q}`, { ...o, headers: { ...browser, ...o.headers } }), envPage, more);
+  const lead = await go(TOKEN, "?board"); assert.equal(lead.status, 302);
+  const link = lead.headers.get("location").match(/^\/mcp\/(\w{40})\?board$/)[1]; assert.notEqual(link, TOKEN);
+  const put = (q, body, headers = {}, to = link) => go(to, q, { method: "POST", body: JSON.stringify(body), headers });
+  // the page's address has no tools, and nothing of the board without signing in
+  for (const m of ["tools/list", "initialize"]) assert.equal((await put("", { jsonrpc: "2.0", id: 1, method: m })).status, 404);
+  assert.equal((await go(link, "")).status, 404); assert.equal((await go(link, "", { method: "DELETE" })).status, 404); assert.equal((await go(link, "?board", { method: "PUT" })).status, 404);
+  const closed = async (headers = {}) => { for (const [q, o] of [["?board=data"], ["?board=usage"], ["?board=devices"], ["?board=picture&id=1"], ["?board=post", { method: "POST", body: '{"to":"claude","text":"x"}' }], ["?board=meter", { method: "POST", body: "{}" }], ["?board=devices", { method: "POST", body: '{"out":"others"}' }], ["?board=nonsense"]]) { const r = await go(link, q, { ...o, headers }), t = await r.text(); assert.equal(r.status, 401, q); assert.doesNotMatch(t, /private thing/); } };
+  await closed(); let html2 = await (await go(link, "?board")).text(); assert.match(html2, /data-mode="choose"/); assert.doesNotMatch(html2, /private thing|__NONCE__|__MODE__/);
+  assert.equal((await go(link, "?board=manifest")).status, 200); assert.equal((await go(link, "?board=share", { method: "POST", body: "x" })).headers.get("location"), "?board#share-failed");
+  // a store that does not answer never looks like "choose a passcode"
+  dead = true; assert.equal((await go(link, "?board")).status, 502); assert.equal((await put("?board=signin", { passcode: "attacker1" })).status, 502); dead = false;
+  assert.equal((await put("?board=signin", { passcode: "short" })).status, 400); assert.equal((await put("?board=signin", { passcode: "correct horse" }, { origin: "https://evil.example" })).status, 403); assert.equal(kept2.state, null);
+  const first = await put("?board=signin", { passcode: "correct horse" }), set = first.headers.get("set-cookie"); assert.equal(first.status, 200);
+  for (const part of ["HttpOnly", "Secure", "SameSite=Lax", `Path=/mcp/${link}`]) assert.ok(set.includes(part), part);
+  const cookie = set.split(";")[0], secret = cookie.split(".")[1]; assert.doesNotMatch(JSON.stringify(kept2.state), new RegExp(`correct horse|${secret}`), "neither passcode nor device secret is stored");
+  const mine = { cookie }; assert.match(await (await go(link, "?board=data", { headers: mine })).text(), /private thing/); assert.match(await (await go(link, "?board", { headers: mine })).text(), /id="wall"/);
+  assert.equal((await put("?board=post", { to: "claude", text: "hi" }, { ...mine, origin: "https://evil.example" })).status, 403);
+  await closed({ cookie: cookie.slice(0, -1) + (cookie.endsWith("0") ? "1" : "0") }); await closed({ cookie: "tribrain=x.y" }); await closed({ cookie: cookie.split(".")[0] + "." });
+  // a second device, seen in the list and put out again
+  const second = (await put("?board=signin", { passcode: "correct horse" }, { "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/150 Edg/150" })).headers.get("set-cookie").split(";")[0];
+  let list = (await (await go(link, "?board=devices", { headers: mine })).json()).devices; assert.deepEqual(list.map((d) => [d.name, d.here]), [["Chrome on Android", true], ["Edge on Windows", false]]); assert.ok(!JSON.stringify(list).includes("hash"));
+  assert.equal((await put("?board=devices", { out: list[1].id }, mine)).status, 200); await closed({ cookie: second });
+  // guessing: five wrong tries, even all at once, then a rest; a signed-in device goes on
+  const guesses = await Promise.all(Array.from({ length: 12 }, (_, i) => put("?board=signin", { passcode: "guess number " + i }))); assert.ok(guesses.filter((r) => r.status === 401).length <= 5); assert.ok(guesses.some((r) => r.status === 429));
+  kept2.tries = 5; assert.equal((await put("?board=signin", { passcode: "correct horse" })).status, 429); assert.equal((await go(link, "?board=data", { headers: mine })).status, 200);
+  // the owner's own link: no board data for a browser, tools for Claude, the page for the Antigravity helper, and a reset
+  assert.equal((await go(TOKEN, "?board=data")).status, 401); assert.equal((await put("", { jsonrpc: "2.0", id: 1, method: "tools/list" }, {}, TOKEN)).status, 200);
+  const helper = (q) => at.fetch(new Request(`https://w.example/mcp/${TOKEN}${q}`), envPage, more); assert.match(await (await helper("?board=data")).text(), /private thing/); assert.match(await (await helper("?board")).text(), /id="wall"/);
+  assert.match(await (await go(TOKEN, "?board=reset")).text(), /data-mode="reset"/); assert.ok(kept2.state, "looking at the page resets nothing"); assert.equal((await put("?board=reset", {}, { origin: "https://evil.example" }, TOKEN)).status, 403); assert.equal((await put("?board=reset", {})).status, 401);
+  assert.equal((await put("?board=reset", {}, {}, TOKEN)).status, 200); await closed(mine); assert.match(await (await go(link, "?board")).text(), /data-mode="choose"/);
+
+  // pictures: stored beside the message, shown only to a signed-in device, seen by models that can see and by Claude
+  const again = (await put("?board=signin", { passcode: "correct horse" })).headers.get("set-cookie").split(";")[0], me = { cookie: again }, jpeg = "/9j/4AAQSkZJRg==", asked = [];
+  globalThis.fetch = async (u, init) => {
+    u = String(u); const body = init?.body ? JSON.parse(init.body) : null, out = (x) => new Response(JSON.stringify(x)); if (body) asked.push([u, body]);
+    if (u.endsWith("/models")) return out({ data: [{ id: "a/blind-200b:free", name: "x" }, { id: "b/sees-100b:free", name: "y", architecture: { input_modalities: ["text", "image"] } }] });
+    if (u.endsWith("/key")) return out({ data: {} }); if (u.includes("/models?")) return out({ models: [] });
+    if (u.includes("/interactions")) return out({ id: "v1", status: "in_progress" });
+    if (u.includes(":generateContent")) return out({ candidates: [{ content: { parts: body.tools ? [{ executableCode: { code: "print(1)" } }, { codeExecutionResult: { outcome: "OUTCOME_OK", output: "PASS f(1): 1 = 1\n" } }, { text: "[]" }] : [{ text: "[]" }] } }] });
+    return out({ model: body.models[0], choices: [{ message: { content: code ? "```python\ndef f(x): return x\n```" : "A red cup." } }] });
+  };
+  let code = false; const tell2 = async (body) => { await wait(3); const r = await put("?board=post", body, me); await wait(20); return [r.status, await r.json()]; };
+  assert.equal((await tell2({ to: "openrouter", text: "What is this?", image: jpeg }))[0], 200);
+  const chat = () => asked.filter(([u]) => u.endsWith("/chat/completions")).at(-1)[1]; assert.deepEqual(chat().models, ["b/sees-100b:free"]); assert.equal(chat().messages[1].content[1].image_url.url, "data:image/jpeg;base64," + jpeg);
+  assert.equal(asked.find(([u]) => u.includes(":generateContent"))[1].contents[0].parts[1].inlineData.data, jpeg, "the checker sees it too");
+  const shot = said.at(-2); assert.equal(shot.img, true); assert.ok(!JSON.stringify(said).includes(jpeg)); assert.equal((await go(link, `?board=picture&id=${shot.at}`)).status, 401);
+  const got = await go(link, `?board=picture&id=${shot.at}`, { headers: me }); assert.equal(got.headers.get("content-type"), "image/jpeg"); assert.equal((await got.arrayBuffer()).byteLength, 10); assert.equal((await go(link, "?board=picture&id=../x", { headers: me })).status, 404);
+  await tell2({ to: "openrouter", text: "Which colour?", reply_to: said.at(-1).at }); assert.equal(chat().messages[1].content.length, 2, "a follow-up still sees the picture");
+  for (const image of ["<svg>", "iVBORw0KGgo=", "/9j/" + "A".repeat(2000001), 5]) assert.equal((await tell2({ to: "openrouter", text: "x", image }))[0], 400); assert.equal((await tell2({ to: "antigravity-agent", text: "x", image: jpeg }))[0], 400);
+  await tell2({ to: "claude", text: "Look", image: jpeg }); const forClaude = said.at(-1).at, tool = async (args) => (await (await put("", { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "board_read", arguments: args } }, {}, TOKEN)).json()).result.content;
+  assert.match((await tool({ waiting_for: "claude" }))[0].text, /Look\n\[a picture is attached/); assert.deepEqual((await tool({ id: forClaude }))[1], { type: "image", data: jpeg, mimeType: "image/jpeg" });
+  // code in an answer is run by the checker, and what the sandbox printed is quoted
+  code = true; await tell2({ to: "openrouter", text: "Write f" }); assert.match(said.at(-1).text, /No mistakes found[^\n]*\n\nTest run in Google's Python sandbox, finished:\n```\nPASS f\(1\): 1 = 1\n```$/);
+  code = false; asked.length = 0; await tell2({ to: "openrouter", text: "Hi" }); assert.ok(asked.every(([, b]) => !b.tools)); assert.doesNotMatch(said.at(-1).text, /Test run/); assert.ok(!JSON.stringify(asked).includes("google_search"), "a paid search is never asked for");
+  // check on the web: the hosted agent gets the conversation and the instructions, the board a short title
+  const target = said.at(-1).at; assert.equal((await tell2({ to: "antigravity-agent", verify: true, reply_to: target }))[0], 200); assert.equal(said.at(-1).text, "Check this on the web"); assert.match(asked.at(-1)[1].input, /Verdict: correct[\s\S]*ANSWER \(openrouter\):\nA red cup/);
+  assert.equal((await tell2({ to: "antigravity-agent", verify: true }))[0], 400); assert.equal((await tell2({ to: "openrouter", verify: true, reply_to: target }))[0], 400);
+  globalThis.fetch = realFetch;
+}
 // usage page: the numbers OpenRouter reports, and the counts of the requests that passed through
 const seen = [], counting = { count: (...a) => seen.push(a.slice(0, 3)), read: async () => ({ since: 1, days: {}, utc: "2026-12-24", pacific: "2026-12-24" }) };
 const site2 = await fresh(3), withUsage = { ...extras, usage: counting };
@@ -224,7 +291,7 @@ assert.equal((await report({ service: "claude", windows: [] }, { origin: "https:
 assert.equal(told.length, 1);
 
 // board storage: reads come from the cache, a new message is seen at once, and counts survive a lost cache
-const { vercelBoard, vercelUsage } = await import("./board-vercel.mjs");
+const { vercelBoard, vercelUsage, vercelDoor } = await import("./board-vercel.mjs");
 const files = new Map(), calls = { put: 0, list: 0, get: 0 };
 let broken = false;
 const blob = {
@@ -263,5 +330,15 @@ const lost = vercelUsage(envBlob, { blob, cache: memory() }), copyBefore = files
 lost.count("gemini", "g", true, 1); await lost.flush(); await assert.rejects(lost.read());
 assert.equal(files.get("usage/counts.json"), copyBefore, "a store that does not answer is never overwritten with empty counts");
 broken = false; assert.ok((await lost.read()).days, "and the waiting counts are added later");
+// the door's storage: the cache is only a copy, "none" comes only from the store itself, a failure throws
+{
+  const cache = memory(), a = vercelDoor(envBlob, meter, { blob, cache }), b2 = vercelDoor(envBlob, meter, { blob, cache: memory() });
+  assert.equal(vercelDoor({}, meter, { blob, cache }), null); assert.equal(await a.load(), null); await a.save({ salt: "s", hash: "h", devices: [] }); assert.equal((await b2.load()).hash, "h", "it survives a lost cache");
+  broken = true; await assert.rejects(vercelDoor(envBlob, meter, { blob, cache: memory() }).load()); broken = false;
+  // a picture goes when its message goes
+  const old = 1; await store.putPicture(old, "/9j/4AAQSkZJRg=="); assert.ok(files.has(`picture/${old}.jpg`)); files.set("board/1970-01-01T00-00-00-001Z-user.json", JSON.stringify(say(old, "old picture")));
+  for (const k of [...files.keys()].filter((k) => k.startsWith("board/0000"))) { files.set(k.replace("0000", "2021"), files.get(k)); files.delete(k); } // so that it is the oldest
+  await store.post(say(6000, "six")); await store.read(50); assert.ok(!files.has(`picture/${old}.jpg`)); await store.putPicture(7000, "/9j/4AAQSkZJRg=="); assert.equal(await other.picture(8000), null);
+}
 mock.close();
 console.log("all worker checks passed");

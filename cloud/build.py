@@ -3,8 +3,9 @@ import base64, json, pathlib, re
 root = pathlib.Path(__file__).resolve().parent
 core = (root / "../plugins/tri-brain/server/core.mjs").read_text()
 worker = (root / "worker.mjs").read_text()
-worker = re.sub(r'^import \{ (createCore|boardPage, boardIcon) \} from "[^"]+";\n', "", worker, flags=re.M)
+worker = re.sub(r'^import \{ (createCore|boardPage, boardIcon, loginPage) \} from "[^"]+";\n', "", worker, flags=re.M)
 page = "const PAGE = " + json.dumps((root / "board.html").read_text()) + ";\nconst boardPage = (nonce) => PAGE.replaceAll(\"__NONCE__\", nonce);\n"
+page += "const LOGIN = " + json.dumps((root / "login.html").read_text()) + ";\nconst loginPage = (nonce, mode) => LOGIN.replaceAll(\"__NONCE__\", nonce).replace(\"__MODE__\", mode);\n"
 page += "const ICON = \"" + base64.b64encode((root / "board-icon.png").read_bytes()).decode() + "\";\nconst boardIcon = () => Uint8Array.from(atob(ICON), (c) => c.charCodeAt(0));\n"
 core = core.replace("export function createCore", "function createCore", 1)
 (root / "dist").mkdir(exist_ok=True)
@@ -15,12 +16,12 @@ bundle = core + "\n" + page + "\n" + worker
 board = re.sub(r'^export function', 'function', (root / "board-vercel.mjs").read_text(), flags=re.M)
 glue = """
 const usage = vercelUsage(process.env);
-const board = vercelBoard(process.env, usage);
+const board = vercelBoard(process.env, usage), door = vercelDoor(process.env, usage);
 // Work that goes on after the reply was sent: automatic answers, then the usage counts.
 const background = (work) => import('@vercel/functions').then((v) => { v.waitUntil(Promise.resolve(work).catch(() => {}).then(usage.flush)); }).catch(() => {});
 export default {
   async fetch(request) {
-    try { return await worker.fetch(request, process.env, { board, usage, background }); } finally { await background(); }
+    try { return await worker.fetch(request, process.env, { board, usage, background, door }); } finally { await background(); }
   },
 };
 """

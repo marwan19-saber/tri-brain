@@ -20,7 +20,24 @@ export function vercelBoard(env, usage, { blob = library(env), cache = runtimeCa
   }
   // Every new message changes the version, so a list made before it is never taken for the current one.
   const renew = async () => { const version = crypto.randomUUID(); await (await cache).set("board-version", version, { ttl: 30 * 24 * HOUR }); return version; };
+  // Pictures lie beside the messages under the message's id, and go when it goes.
+  const picturePath = (id) => `picture/${id}.jpg`, shown = new Map();
+  const idOf = (path) => Date.parse(path.slice(PREFIX.length, PREFIX.length + 24).replace(/T(\d\d)-(\d\d)-(\d\d)-(\d+)Z/, "T$1:$2:$3.$4Z"));
   return {
+    async putPicture(id, base64) {
+      usage.count("storage", "write", true, 0);
+      await (await blob).put(picturePath(id), Buffer.from(base64, "base64"), { access: "private", contentType: "image/jpeg", allowOverwrite: true });
+    },
+    async picture(id) { // base64, or null when it is gone
+      if (!shown.has(id)) {
+        usage.count("storage", "read", true, 0);
+        const r = await (await blob).get(picturePath(id), { access: "private" });
+        if (!r) return null;
+        if (shown.size >= 8) shown.delete(shown.keys().next().value);
+        shown.set(id, Buffer.from(await new Response(r.stream).arrayBuffer()).toString("base64"));
+      }
+      return shown.get(id);
+    },
     async post(msg) {
       const stamp = new Date(msg.at).toISOString().replace(/[:.]/g, "-");
       usage.count("storage", "write", true, 0);
@@ -45,9 +62,37 @@ export function vercelBoard(env, usage, { blob = library(env), cache = runtimeCa
       }));
       if (read.size > KEEP) read.clear();
       await store.set("board-messages", { version, msgs }, { ttl: HOUR });
-      if (blobs.length > KEEP) await (await blob).del(blobs.slice(0, blobs.length - KEEP).map((b) => b.url)).catch(() => {}); // the next listing tries again
+      if (blobs.length > KEEP) {
+        const old = blobs.slice(0, blobs.length - KEEP), pictures = old.map((b) => idOf(b.pathname)).filter(Number.isFinite).map(picturePath); // deleting one that never existed does nothing
+        await (await blob).del([...old.map((b) => b.url), ...pictures]).catch(() => {}); // the next listing tries again
+      }
       return msgs.slice(-limit);
     },
+  };
+}
+
+// Who may open the board page: the stretched passcode and the signed-in devices. The store decides, the cache only saves reads.
+// A store that does not answer throws, so a failure can never look like "no passcode yet".
+const DOOR = "door/board.json";
+export function vercelDoor(env, usage, { blob = library(env), cache = runtimeCache(env) } = {}) {
+  if (!env.BLOB_READ_WRITE_TOKEN) return null;
+  return {
+    async load() {
+      const kept = await (await cache).get("door");
+      if (kept) return kept.state;
+      usage.count("storage", "read", true, 0);
+      const r = await (await blob).get(DOOR, { access: "private", useCache: false });
+      const state = r ? await readJson(r) : null;
+      await (await cache).set("door", { state }, { ttl: HOUR });
+      return state;
+    },
+    async save(state) {
+      usage.count("storage", "write", true, 0);
+      await (await blob).put(DOOR, JSON.stringify(state), { access: "private", contentType: "application/json", allowOverwrite: true });
+      await (await cache).set("door", { state }, { ttl: HOUR });
+    },
+    tries: async () => (await (await cache).get("door-tries")) || 0,
+    setTries: async (n, seconds) => { await (await cache).set("door-tries", n, { ttl: seconds }); },
   };
 }
 

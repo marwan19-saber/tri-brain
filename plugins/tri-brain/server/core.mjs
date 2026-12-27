@@ -273,7 +273,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
 
   async function postReply(msg, text) {
     const cut = text.length > MAX_BOARD_TEXT ? `${text.slice(0, MAX_BOARD_TEXT)}\n[cut: the answer was longer]` : text;
-    const reply = { at: Date.now(), from: msg.to, to: msg.from, re: msg.at, text: cut };
+    const reply = { at: Math.max(Date.now(), msg.at + 1), from: msg.to, to: msg.from, re: msg.at, text: cut };
     await board.post(reply);
     return reply;
   }

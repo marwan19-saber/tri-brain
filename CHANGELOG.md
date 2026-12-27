@@ -2,7 +2,7 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
-## 0.24.1 (2026-12-28)
+## 0.24.2 (2026-12-28)
 
 - "Check my Tri-Brain setup" shows which version is running.
 

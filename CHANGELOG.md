@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.24.3 (2026-12-28)
+
+- The guide says which of a project's addresses to use.
+
 ## 0.24.2 (2026-12-28)
 
 - "Check my Tri-Brain setup" shows which version is running.

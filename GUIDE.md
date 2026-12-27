@@ -51,7 +51,7 @@ From zero to working, in order. Everything is free. You use your **own** account
 
    Click **Deploy** and wait about a minute.
 10. **Important:** in Vercel, open the project → **Settings → Deployment Protection** → set **Vercel Authentication** to **Standard Protection** (previews only) → **Save**. Otherwise Vercel's login page blocks Claude.
-11. Build your private link from the project's domain (shown on its page in Vercel):
+11. Build your private link from the project's domain (shown on its page in Vercel; take the shortest one, the longer ones ask for a Vercel login):
     ```
     https://<your-project>.vercel.app/api/mcp/<your ACCESS_TOKEN>
     ```

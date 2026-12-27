@@ -84,7 +84,7 @@ The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser cha
 3. After it deploys, open the project in Vercel: **Settings → Deployment Protection → Vercel Authentication**, set it to **Standard Protection** (previews only) and save. Otherwise Vercel's login page blocks Claude.
 4. Your private link is:
    `https://<your-project>.vercel.app/api/mcp/<your ACCESS_TOKEN>`
-   (find `<your-project>.vercel.app` on the project's page in Vercel).
+   (find `<your-project>.vercel.app` on the project's page in Vercel, under **Domains**. Take the shortest one: with Standard Protection the longer ones ask for a Vercel login).
 5. In Claude: **Settings → Connectors → Add custom connector**. Name it `Tri-Brain`, paste your link, and add it.
 6. Test in a new chat: `Use ask_models with 2 free models you choose: what is the capital of Australia?`
 

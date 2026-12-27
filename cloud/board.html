@@ -166,6 +166,7 @@
     antigravity: "The app on your computer opens a chat within 10 minutes while it is running. It asks you before it changes files.",
     claude: "Claude sees this the next time you ask it to check the board.",
   };
+  let wakes = false; // Claude starts by itself when the server has a task for it
   const SHORT = { openrouter: "one free model, then a check", compare: "answers side by side", "antigravity-agent": "searches the web, runs code", antigravity: "works in your project", claude: "sees it next time" };
   const AUTO = ["openrouter", "antigravity-agent", "compare"], optionOf = (who) => (who === "compare" ? "Compare 3 models" : nameOf(who));
   const teamOf = (who) => (who === "compare" ? ["openrouter", "gemini"] : [kin(who)]); // who works on it
@@ -867,6 +868,7 @@
       if (r.status === 429) throw new Error("too many requests");
       if (!r.ok) { const why = await r.text(); throw new Error(r.status === 404 ? why.slice(0, 160) : "The server has a problem"); }
       const data = await r.json(), sig = data.messages.map((m) => m.at).join();
+      if (data.wakes && !wakes) { wakes = true; HINTS.claude = "Claude starts by itself and answers here, usually in a few minutes."; SHORT.claude = "answers in minutes"; document.querySelector(".who[data-who=claude]").title = HINTS.claude; }
       down = ""; msgs = data.messages; group();
       const arrived = loadedOnce ? msgs.filter((m) => !seen.has(m.at)) : [];
       idle = sig !== signature ? 0 : idle + 1; signature = sig;
@@ -886,7 +888,7 @@
   async function loop() {
     clearTimeout(timerId);
     const working = () => threads.some((t) => t.status === "working");
-    const app = () => threads.some((t) => t.status === "waiting" && t.q.to === "antigravity"); // the app on this computer needs minutes
+    const app = () => threads.some((t) => t.status === "waiting" && (t.q.to === "antigravity" || (wakes && t.q.to === "claude"))); // the app on this computer needs minutes
     if (document.hidden && !(alertsOn && (working() || app()))) return;
     await load();
     timerId = setTimeout(loop, working() ? (document.hidden ? 20000 : 10000) : idle < 20 && !document.hidden ? 15000 : 60000);

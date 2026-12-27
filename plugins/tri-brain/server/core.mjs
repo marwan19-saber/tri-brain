@@ -185,7 +185,19 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     }
     if (picture) await board.putPicture(at, picture);
     await board.post(msg);
+    if (asUser && to === "claude" && wake.url) await background(wakeClaude(msg)); // only for the person: two AIs waking each other could go on for ever
     return `Posted to the board for ${to} at ${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC.`;
+  }
+
+  // Starts the owner's own Claude task ("routine") that reads the board and answers. It gets only the message's id.
+  const wake = { url: clean(env.CLAUDE_TASK_URL), token: clean(env.CLAUDE_TASK_TOKEN) };
+  if (!/^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/[\w-]+\/fire$/.test(wake.url) || !wake.token) wake.url = ""; // the token goes nowhere else
+  async function wakeClaude(msg) {
+    try {
+      await requestJson("POST", wake.url, { authorization: `Bearer ${wake.token}`, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01" }, { text: `Board message id: ${msg.at}` }, Date.now() + 20000);
+    } catch (e) {
+      await postReply(msg, `No answer: Claude could not be started (${e.message}). Ask Claude in a chat to check the board, or check CLAUDE_TASK_URL and CLAUDE_TASK_TOKEN on the server.`);
+    }
   }
 
   async function boardRead(args) {
@@ -223,7 +235,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
   }
   async function boardData(limit) {
     const { info } = await openRouterAccount(5 * 60 * 1000);
-    return { messages: (await boardMessages(limit)).map(({ at, from, to, text, re, img }) => ({ at, from, to, text, re, img })), quota: quotaText(info) };
+    return { messages: (await boardMessages(limit)).map(({ at, from, to, text, re, img }) => ({ at, from, to, text, re, img })), quota: quotaText(info), wakes: Boolean(wake.url) };
   }
 
   // Everything the usage page shows. OpenRouter reports its own numbers; Google has no such call, so those are counted here.

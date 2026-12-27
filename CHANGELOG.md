@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.25.0 (2026-12-28)
+
+- **Claude can answer the board by itself.** With a Claude task and its link and token on the server (`CLAUDE_TASK_URL`, `CLAUDE_TASK_TOKEN`), a message you send to Claude starts it at once. Only your own messages do, and only the message's id is sent along. Without them everything stays as it was.
+
 ## 0.24.4 (2026-12-28)
 
 - A server that updates itself really looks once an hour (before, it could take two), and a new deployment never starts with an older download. This part is in the deployed file itself, so copies made with 0.24.0 to 0.24.3 keep the slower rhythm.

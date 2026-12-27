@@ -286,6 +286,18 @@ assert.equal((await site.fetch(new Request("https://w.example/mcp/wrong?board=ma
   assert.equal((await tell2({ to: "antigravity-agent", verify: true }))[0], 400); assert.equal((await tell2({ to: "openrouter", verify: true, reply_to: target }))[0], 400);
   globalThis.fetch = realFetch;
 }
+// a message from the person to Claude starts the owner's Claude task; nothing else does, and the token goes only to Anthropic
+{
+  const fired = [], talk = []; let status = 200; const was = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { if (!String(u).includes("anthropic") && !String(u).includes("evil")) return new Response('{"data":[]}'); fired.push([String(u), o]); return new Response(JSON.stringify(status === 200 ? { type: "routine_fire" } : { error: { message: "bad token" } }), { status }); };
+  const url = "https://api.anthropic.com/v1/claude_code/routines/trig_1/fire", make = (e) => createCore({ ...env, CLAUDE_TASK_URL: url, CLAUDE_TASK_TOKEN: "secret-token", ...e }, { board: { post: async (m) => { talk.push(m); }, read: async (k) => talk.slice(-k) }, background: async (w) => w });
+  const c = make(); await c.board.post({ to: "claude", text: "a private question" }); assert.equal(fired.length, 1); assert.equal(fired[0][0], url); assert.equal(fired[0][1].headers.authorization, "Bearer secret-token"); assert.equal(fired[0][1].body, JSON.stringify({ text: `Board message id: ${talk[0].at}` }), "only the id travels");
+  assert.equal((await c.board.data(50)).wakes, true); assert.doesNotMatch(JSON.stringify(await c.board.data(50)), /secret-token|routines/);
+  await wait(3); await on(c, "board_post", { from: "antigravity", to: "claude", text: "done" }); await c.board.post({ to: "antigravity", text: "x" }); assert.equal(fired.length, 1, "AIs do not wake Claude");
+  status = 401; await wait(3); await c.board.post({ to: "claude", text: "again" }); await wait(20); assert.match(talk.at(-1).text, /^No answer: Claude could not be started \(HTTP 401/); assert.deepEqual([talk.at(-1).from, talk.at(-1).to], ["claude", "user"]);
+  for (const bad of ["https://evil.example/v1/claude_code/routines/x/fire", "https://api.anthropic.com.evil.example/v1/claude_code/routines/x/fire", "http://api.anthropic.com/v1/claude_code/routines/x/fire", ""]) { fired.length = 0; const d = make({ CLAUDE_TASK_URL: bad }); await wait(3); await d.board.post({ to: "claude", text: "x" }); assert.equal(fired.length, 0, bad); assert.equal((await d.board.data(50)).wakes, false); }
+  globalThis.fetch = was;
+}
 // usage page: the numbers OpenRouter reports, and the counts of the requests that passed through
 const seen = [], counting = { count: (...a) => seen.push(a.slice(0, 3)), read: async () => ({ since: 1, days: {}, utc: "2026-12-24", pacific: "2026-12-24" }) };
 const site2 = await fresh(3), withUsage = { ...extras, usage: counting };

@@ -1017,7 +1017,7 @@ function createCore(env = {}, { version = "dev", board = null, usage = null, bac
         return parts.join(" ");
       }),
     ]);
-    lines.push(...results);
+    lines.push(...results, `Tri-Brain version: ${VERSION}.`);
     lines.push(cfg.private
       ? "Private mode: ON. Gemini is skipped; OpenRouter only uses providers that do not store or train on prompts."
       : "Private mode: off. Free-tier providers may keep prompts or train on them: never send private data.");
@@ -1339,7 +1339,7 @@ const worker = {
     if (overLimit(Number(env.RATE_LIMIT_PER_MINUTE) || 60, owner ? minutes.tools : minutes.page)) {
       return new Response("Too many requests", { status: 429, headers: { "retry-after": "60" } });
     }
-    core ??= createCore(env, { version: "cloud", ...extras });
+    core ??= createCore(env, { version: "0.24.1", ...extras });
     const view = new URL(request.url).searchParams.get("board");
     if (!owner) return view === null || !["GET", "POST"].includes(request.method) ? new Response("Not found", { status: 404 }) : doorView(request, view, core.board, door); // this address has no tools
     // Browsers say where a request comes from. The board helper on the owner's computer does not, and goes on with the token.

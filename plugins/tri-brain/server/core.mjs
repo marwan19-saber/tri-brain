@@ -1016,7 +1016,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
         return parts.join(" ");
       }),
     ]);
-    lines.push(...results);
+    lines.push(...results, `Tri-Brain version: ${VERSION}.`);
     lines.push(cfg.private
       ? "Private mode: ON. Gemini is skipped; OpenRouter only uses providers that do not store or train on prompts."
       : "Private mode: off. Free-tier providers may keep prompts or train on them: never send private data.");

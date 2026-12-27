@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.24.1 (2026-12-28)
+
+- "Check my Tri-Brain setup" shows which version is running.
+
 ## 0.24.0 (2026-12-28)
 
 - **Online servers update themselves.** Every copy made from now on takes the newest tested version once an hour, without a new deployment. It comes from the `release` branch, which moves only after all tests passed; a version that cannot be loaded is ignored. `TRI_BRAIN_AUTO_UPDATE` = `false` turns it off. Copies made before this version need one last new deployment.

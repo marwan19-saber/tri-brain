@@ -7,6 +7,7 @@ worker = re.sub(r'^import \{ (createCore|boardPage, boardIcon, loginPage) \} fro
 page = "const PAGE = " + json.dumps((root / "board.html").read_text()) + ";\nconst boardPage = (nonce) => PAGE.replaceAll(\"__NONCE__\", nonce);\n"
 page += "const LOGIN = " + json.dumps((root / "login.html").read_text()) + ";\nconst loginPage = (nonce, mode) => LOGIN.replaceAll(\"__NONCE__\", nonce).replace(\"__MODE__\", mode);\n"
 page += "const ICON = \"" + base64.b64encode((root / "board-icon.png").read_bytes()).decode() + "\";\nconst boardIcon = () => Uint8Array.from(atob(ICON), (c) => c.charCodeAt(0));\n"
+worker = worker.replace('version: "cloud"', "version: " + json.dumps(json.loads((root / "../plugins/tri-brain/.claude-plugin/plugin.json").read_text())["version"]), 1)
 core = core.replace("export function createCore", "function createCore", 1)
 (root / "dist").mkdir(exist_ok=True)
 bundle = core + "\n" + page + "\n" + worker

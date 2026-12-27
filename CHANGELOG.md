@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.24.0 (2026-12-28)
+
+- **Online servers update themselves.** Every copy made from now on takes the newest tested version once an hour, without a new deployment. It comes from the `release` branch, which moves only after all tests passed; a version that cannot be loaded is ignored. `TRI_BRAIN_AUTO_UPDATE` = `false` turns it off. Copies made before this version need one last new deployment.
+
 ## 0.23.0 (2026-12-28)
 
 - **A passcode for the board.** The board page has its own address, which cannot use the tools, and asks for your passcode once on each device. **Usage** lists the signed-in devices, and you can sign out a lost phone there. In a browser your private link now leads to the new address, so install the app again from there. Forgot the passcode? Open your private link with `?board=reset`.

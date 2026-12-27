@@ -90,7 +90,7 @@ Needs steps 7-11 of Part C.
 - Updates:
   - Claude app: **Plugins → Add → Add marketplace**, enter `marwan19-saber/tri-brain` and turn on **Sync automatically**
   - Claude Code: read [CHANGELOG.md](CHANGELOG.md), then `claude plugin update tri-brain@marwan-plugins`
-  - Browser chat: delete your Vercel project and redo Part C.
+  - Your online server and the board: by themselves, within about an hour (made before 0.24.0: redo Part C once).
 
 ## If something does not work
 

@@ -90,7 +90,7 @@ The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser cha
 
 **Keep the link private.** Anyone with it can use your free daily quota (it can't cost money). The server answers at most 60 requests a minute per running instance (`RATE_LIMIT_PER_MINUTE` to change it). If it leaks, change `ACCESS_TOKEN` in Vercel (Settings → Environment Variables), redeploy, update the connector (and Antigravity's `mcp_config.json`), then delete the older deployments (**Deployments → ⋯ → Delete**): they keep answering to the old link at their own addresses.
 
-**Updates:** your copy doesn't update by itself. To get a newer version, delete the project and deploy again with the button.
+**Updates:** a copy made from version 0.24.0 on updates itself. Once an hour it takes the newest version from this repository's `release` branch, which moves only after every test has passed; if that fails, the version from before goes on. That means code from this repository runs with your keys without you reading it first. If you do not want that, add `TRI_BRAIN_AUTO_UPDATE` = `false` in Vercel (Settings → Environment Variables) and redeploy. An older copy needs one last new deployment with the button.
 
 ## Use it in Google Antigravity too (optional)
 Tri-Brain also runs as an Antigravity plugin (tools plus a skill), connected to **your own online server** (see the section above), so Claude and Antigravity share one message board.

@@ -30,3 +30,15 @@ jobs:
       - name: Manifests are valid JSON
         run: |
           python3 -c "import json; json.load(open('.claude-plugin/marketplace.json')); json.load(open('plugins/tri-brain/.claude-plugin/plugin.json'))"
+
+  # Everyone's own online server updates itself from the "release" branch, so it moves only when every test above passed.
+  release:
+    needs: test
+    if: github.repository == 'marwan19-saber/tri-brain' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+      - run: git push --force origin HEAD:refs/heads/release

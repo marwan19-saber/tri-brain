@@ -236,6 +236,9 @@ assert.equal((await site.fetch(new Request("https://w.example/mcp/wrong?board=ma
   // guessing: five wrong tries, even all at once, then a rest; a signed-in device goes on
   const guesses = await Promise.all(Array.from({ length: 12 }, (_, i) => put("?board=signin", { passcode: "guess number " + i }))); assert.ok(guesses.filter((r) => r.status === 401).length <= 5); assert.ok(guesses.some((r) => r.status === 429));
   kept2.tries = 5; assert.equal((await put("?board=signin", { passcode: "correct horse" })).status, 429); assert.equal((await go(link, "?board=data", { headers: mine })).status, 200);
+  // a sign-out during a sign-in stays, and a reset during a sign-in is not undone
+  { kept2.tries = 0; const slow = put("?board=signin", { passcode: "correct horse" }); await wait(15); const before = structuredClone(kept2.state); kept2.state.devices = kept2.state.devices.filter((d) => d.name !== "Chrome on Android"); assert.equal((await slow).status, 200); assert.equal(kept2.state.devices.length, 1, "only the new one"); kept2.state = before; kept2.tries = 0;
+    const late = put("?board=signin", { passcode: "correct horse" }); await wait(15); const old = kept2.state; kept2.state = null; assert.equal((await late).status, 409); assert.equal(kept2.state, null); kept2.state = old; kept2.tries = 0; }
   // the owner's own link: no board data for a browser, tools for Claude, the page for the Antigravity helper, and a reset
   assert.equal((await go(TOKEN, "?board=data")).status, 401); assert.equal((await put("", { jsonrpc: "2.0", id: 1, method: "tools/list" }, {}, TOKEN)).status, 200);
   const helper = (q) => at.fetch(new Request(`https://w.example/mcp/${TOKEN}${q}`), envPage, more); assert.match(await (await helper("?board=data")).text(), /private thing/); assert.match(await (await helper("?board")).text(), /id="wall"/);

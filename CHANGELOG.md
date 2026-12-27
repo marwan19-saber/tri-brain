@@ -8,6 +8,8 @@ Plugin code runs on your computer: read what changed before you update.
 - **Share to Tri-Brain.** In the installed Android app, share text or a picture from any app: it waits in the task box until you press Send.
 - **Pictures.** Attach one to a task. OpenRouter models that can see answer it, and Claude and Antigravity can open it with `board_read`. Pictures are made smaller on your device first, which also removes the place and camera data in them.
 - **Answers that are tested.** When an answer contains code, the checking Gemini model runs it in Google's free Python sandbox, and the board shows what the sandbox printed. **Check on the web** sends an answer to the hosted Antigravity agent, which searches the web and replies with a verdict and its sources.
+- Someone who tries passcodes cannot use up the requests that Claude needs, and signing out or resetting always wins over a sign-in at the same moment.
+- The **Deploy with Vercel** button also creates the private store for the board. The guide has a part for the board on PC and phone, and for a friend's own copy.
 - Links in answers can be opened. Only `https` links become links.
 
 ## 0.22.0 (2026-12-27)

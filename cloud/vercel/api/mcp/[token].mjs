@@ -1145,11 +1145,12 @@ const boardIcon = () => Uint8Array.from(atob(ICON), (c) => c.charCodeAt(0));
 
 let core; // one per server instance, so the model list cache survives between requests
 // shortcut: counts per running instance, not globally; enough to stop a leaked link from draining quotas fast.
-let windowStart = 0, used = 0;
-function overLimit(limit) {
+// The board page counts apart from the tools: someone who tries passcodes cannot use up what Claude needs.
+const minutes = { tools: { from: 0, used: 0 }, page: { from: 0, used: 0 } };
+function overLimit(limit, m) {
   const now = Date.now();
-  if (now - windowStart >= 60000) { windowStart = now; used = 0; }
-  return ++used > limit;
+  if (now - m.from >= 60000) { m.from = now; m.used = 0; }
+  return ++m.used > limit;
 }
 
 function sameSecret(a, b) {
@@ -1227,8 +1228,9 @@ async function doorView(request, view, board, door) {
   if (request.method === "POST" && view === "signin") {
     const { passcode } = await request.json().catch(() => ({})) || {};
     if (typeof passcode !== "string" || passcode.length > 200) return answer({ error: "Type your passcode." }, 400);
+    const known = Boolean(state);
     try {
-      if (state) {
+      if (known) {
         const tries = await door.tries();
         if (tries + trying >= MAX_TRIES) return answer({ error: "Too many wrong passcodes. Wait 15 minutes, then try again." }, 429);
         trying++;
@@ -1242,6 +1244,10 @@ async function doorView(request, view, board, door) {
         const salt = random(16);
         state = { salt, hash: await stretch(passcode, salt), devices: [] };
       }
+      // Checking takes a moment: a sign-out or a reset in the meantime must not be undone, nor a passcode replaced that someone just chose.
+      const now = await door.load();
+      if (now ? now.hash !== state.hash : known) return answer({ error: "The passcode was just changed. Load this page again." }, 409);
+      if (now) state = now;
       const id = random(8), secret = random(32), at = Date.now();
       state = { ...state, devices: [...state.devices.filter((d) => at - d.at < DEVICE_DAYS * 864e5), { id, hash: await sha(secret), name: deviceName(request.headers.get("user-agent") || ""), at }].slice(-MAX_DEVICES) };
       await door.save(state);
@@ -1330,7 +1336,7 @@ const worker = {
     if (!owner && !(door && sameSecret(token || "", await boardId(env.ACCESS_TOKEN)))) {
       return new Response("Not found", { status: 404 });
     }
-    if (overLimit(Number(env.RATE_LIMIT_PER_MINUTE) || 60)) {
+    if (overLimit(Number(env.RATE_LIMIT_PER_MINUTE) || 60, owner ? minutes.tools : minutes.page)) {
       return new Response("Too many requests", { status: 429, headers: { "retry-after": "60" } });
     }
     core ??= createCore(env, { version: "cloud", ...extras });

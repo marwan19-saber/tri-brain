@@ -76,8 +76,8 @@ The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser cha
 
 1. Click the button and sign in to Vercel (free) with GitHub:
 
-   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain&root-directory=cloud%2Fvercel&project-name=tri-brain-private&repository-name=tri-brain-private&env=ACCESS_TOKEN,GEMINI_API_KEY,OPENROUTER_API_KEY&envDescription=ACCESS_TOKEN%3A%20a%20long%20random%20password%20(32%2B%20letters%20and%20digits)%20that%20only%20you%20know.%20The%20other%20two%20are%20your%20free%20API%20keys.&envLink=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain%23use-it-in-the-claude-browser-chat-too-optional)
-2. When Vercel asks for the three values, enter:
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain&root-directory=cloud%2Fvercel&project-name=tri-brain-private&repository-name=tri-brain-private&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D&env=ACCESS_TOKEN,GEMINI_API_KEY,OPENROUTER_API_KEY&envDescription=ACCESS_TOKEN%3A%20a%20long%20random%20password%20(32%2B%20letters%20and%20digits)%20that%20only%20you%20know.%20The%20other%20two%20are%20your%20free%20API%20keys.&envLink=https%3A%2F%2Fgithub.com%2Fmarwan19-saber%2Ftri-brain%23use-it-in-the-claude-browser-chat-too-optional)
+2. Create the private Blob store that Vercel offers (it holds your board). When Vercel asks for the three values, enter:
    - `ACCESS_TOKEN`: a long random password, at least 32 letters and digits (use a password generator). This becomes part of your private link.
    - `GEMINI_API_KEY` and `OPENROUTER_API_KEY`: your free keys.
    - Optional: add `TRI_BRAIN_PRIVATE` = `true` for private mode.
@@ -88,7 +88,7 @@ The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser cha
 5. In Claude: **Settings → Connectors → Add custom connector**. Name it `Tri-Brain`, paste your link, and add it.
 6. Test in a new chat: `Use ask_models with 2 free models you choose: what is the capital of Australia?`
 
-**Keep the link private.** Anyone with it can use your free daily quota (it can't cost money). The server answers at most 60 requests a minute per running instance (`RATE_LIMIT_PER_MINUTE` to change it). If it leaks, change `ACCESS_TOKEN` in Vercel (Settings → Environment Variables), redeploy, and update the connector.
+**Keep the link private.** Anyone with it can use your free daily quota (it can't cost money). The server answers at most 60 requests a minute per running instance (`RATE_LIMIT_PER_MINUTE` to change it). If it leaks, change `ACCESS_TOKEN` in Vercel (Settings → Environment Variables), redeploy, update the connector (and Antigravity's `mcp_config.json`), then delete the older deployments (**Deployments → ⋯ → Delete**): they keep answering to the old link at their own addresses.
 
 **Updates:** your copy doesn't update by itself. To get a newer version, delete the project and deploy again with the button.
 

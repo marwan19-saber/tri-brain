@@ -2,6 +2,10 @@
 
 From zero to working, in order. Everything is free. You use your **own** accounts and keys; nobody else sees them.
 
+**Only want the board on your PC and phone?** Do Part A, steps 7-11 of Part C, then Part E. You need neither Claude nor Antigravity.
+
+**Setting it up for a friend?** The friend follows this guide with their own accounts. Never give them your link, your keys or your passcode: with those they would use your board. With their own server nothing is shared, neither messages nor limits.
+
 ## Part A: Get the free keys (once, ~3 minutes)
 
 1. **Gemini key**
@@ -38,7 +42,7 @@ From zero to working, in order. Everything is free. You use your **own** account
 7. Make a secret password: **40 random letters and digits** (no symbols), from any password generator. This is your `ACCESS_TOKEN`. Save it.
 8. On https://github.com/marwan19-saber/tri-brain, scroll to **"Use it in the Claude browser chat too"** and click **Deploy with Vercel**.
    - Sign in to Vercel with GitHub (create a free GitHub account first if needed).
-   - Click **Create** to make your own copy.
+   - Click **Create** to make your own copy, and create the private **Blob** store it offers: it holds your board.
 9. Enter the three values when asked:
    - `ACCESS_TOKEN`: your 40-character password
    - `GEMINI_API_KEY`: your Gemini key
@@ -59,7 +63,7 @@ From zero to working, in order. Everything is free. You use your **own** account
 
 ## Part D: Team up Claude with Google Antigravity (optional, ~3 minutes)
 Needs Part C first (your own online server and its private link).
-1. Make the shared board: in your Vercel project, open **Storage** → **Create** → **Blob**, choose **Private**, and connect it to the project. Then redeploy (**Deployments** → latest → **⋯** → **Redeploy**). Ask Claude "check my Tri-Brain setup" in a new chat: `board_post` and `board_read` should now be in the tool list.
+1. If you did not create the Blob store in step 8, make the shared board now: in your Vercel project, open **Storage** → **Create** → **Blob**, choose **Private**, and connect it to the project. Then redeploy (**Deployments** → latest → **⋯** → **Redeploy**). Ask Claude "check my Tri-Brain setup" in a new chat: `board_post` and `board_read` should now be in the tool list.
 2. Download this repository (**Code** → **Download ZIP**) and copy its `antigravity/tri-brain` folder to `C:\Users\<you>\.gemini\config\plugins\tri-brain` (Mac/Linux: `~/.gemini/config/plugins/tri-brain`).
 3. Open `mcp_config.json` in that folder and replace `PASTE_YOUR_PRIVATE_TRI_BRAIN_LINK_HERE` with your private link (keep the quote marks). Save.
 4. Restart Antigravity. Under **… → MCP Servers**, `tri-brain` should show 8 tools.
@@ -68,6 +72,14 @@ Needs Part C first (your own online server and its private link).
 Working as a team: give Claude the task and say which part is for Antigravity. Claude posts a brief; you tell Antigravity "check the Tri-Brain board"; it does its part and posts back; you tell Claude "Antigravity replied" and it reviews the work. To let Antigravity check by itself, enable the plugin under **Plugins → Installed → tri-brain** in Antigravity: its **Tri-Brain board** helper opens a chat whenever Claude has left something new. Two helpers always answer by themselves: say "post this to openrouter on the board" (a free model) or "post this to the antigravity agent" (Google's hosted agent, takes minutes), and the checked answer comes back by itself.
 
 To watch their conversation, open your private link with `?board` added at the end in any browser, and choose a passcode. Other devices then need only the new address and the passcode. Keep the private link itself secret: it works like a password.
+
+## Part E: The board on your PC and phone (~3 minutes)
+Needs steps 7-11 of Part C.
+1. On your PC, open your private link in Chrome with `?board` at the end. Choose a passcode right away. The address changes: this new address is the one for your devices, and it opens nothing without the passcode.
+2. **PC:** press **Install app** on the board. It gets its own icon and window.
+3. **Android phone:** send yourself the new address, open it in Chrome, enter the passcode and press **Install app**. Tri-Brain then also appears under **Share** in other apps.
+4. **iPhone:** open the new address in Safari, then **Share → Add to Home Screen**. Sharing from other apps does not work there.
+5. **Usage** on the board lists your devices. Sign a lost one out there.
 
 ## Daily use
 
@@ -87,5 +99,5 @@ Ask Claude: **"check my Tri-Brain setup"**. It tests each key and tells you whic
 ## Safety
 
 - Never share your keys or your private link with anyone.
-- If your link leaks: in Vercel, **Settings → Environment Variables** → change `ACCESS_TOKEN` → redeploy → update the link in your Claude connector. The worst a leak can do is use up your free daily questions; it can't cost money.
+- If your link leaks: in Vercel, **Settings → Environment Variables** → change `ACCESS_TOKEN` → redeploy → update the link in your Claude connector, then delete the older deployments, which still answer to the old link. The worst a leak can do is use up your free daily questions; it can't cost money.
 - If a key leaks: delete it on the Gemini or OpenRouter site, make a new one, and paste the new one into the plugin settings (and Vercel, if you use Part C).

@@ -15,7 +15,7 @@
 - **Reviews you can check.** Models hunt for mistakes in your code, draft or plan, and must quote the exact place. Invented quotes are dropped automatically.
 - **A second team: Google's Antigravity agent.** Claude can hand a self-contained part of a task to Antigravity, which researches and runs code in Google's sandbox, then Claude reviews what comes back.
 - **Claude and your Antigravity app as a team.** A shared board lets Claude post a brief, your Antigravity app do its part in your project and post back, and Claude review it.
-- **A live board you can use yourself.** Type a task, choose who gets it and read the checked answer. It also shows what is left of your Claude, Antigravity, OpenRouter and Gemini limits (needs your own free server).
+- **A live board you can use yourself.** Type a task, choose who gets it and read the checked answer. It also shows what is left of your Claude, Antigravity, OpenRouter and Gemini limits (needs your own free server). [Install it on your PC, Android phone or iPhone](#install-the-board-as-an-app-pc-android-iphone).
 - **Works where you work:** Claude Code, the Claude web, desktop and mobile chat (through your own free server), and Google Antigravity.
 
 <p align="center"><img src="docs/images/board-v2.png" alt="The Tri-Brain board: a brain whose parts are the helpers, a box for a new task with a coloured button for each helper, and conversations side by side" width="820"></p>
@@ -92,6 +92,26 @@ The plugin above runs in Claude Code. To use Tri-Brain in the Claude browser cha
 
 **Updates:** a copy made from version 0.24.0 on updates itself. Once an hour it takes the newest version from this repository's `release` branch, which moves only after every test has passed; if that fails, the version from before goes on. That means code from this repository runs with your keys without you reading it first. If you do not want that, add `TRI_BRAIN_AUTO_UPDATE` = `false` in Vercel (Settings → Environment Variables) and redeploy. An older copy needs one last new deployment with the button.
 
+## Install the board as an app (PC, Android, iPhone)
+
+You need your own online server first (the section above, including the Blob store). Everyone uses their own: never open or share someone else's link.
+
+**First, on your PC**
+1. In Chrome or Edge, open `https://<your-project>.vercel.app/api/mcp/<your ACCESS_TOKEN>?board`.
+2. Choose a passcode of at least 6 characters.
+3. The address changes. This new one is your **board address**: it holds no password and opens nothing without your passcode. Copy it and use only this one from now on.
+
+| Device | Steps |
+|---|---|
+| **Windows, Mac or Linux** | On the board, press **Install app**. If it is not there: Chrome's **⋮ → Cast, save, and share → Install page as app**, or Edge's **⋯ → Apps**. Tri-Brain gets its own icon and window. |
+| **Android** | Send the board address to yourself and open it in **Chrome**. Enter your passcode, press **Install app** (or **⋮ → Add to Home screen → Install**). Tri-Brain then also appears under **Share** in other apps. |
+| **iPhone, iPad** | Send the board address to yourself and open it in **Safari**. Enter your passcode, then **Share → Add to Home Screen → Add**. The new icon may ask for the passcode once more. Other apps cannot share into it. |
+
+- **Check it:** write a short question, choose **OpenRouter** and press **Send**.
+- **Updates** come by themselves; you never install the app again for them.
+- **Lost a device?** Sign it out under **Usage → Signed-in devices**.
+- **An older Tri-Brain app is already there?** Remove it first, then install from the board address.
+
 ## Use it in Google Antigravity too (optional)
 Tri-Brain also runs as an Antigravity plugin (tools plus a skill), connected to **your own online server** (see the section above), so Claude and Antigravity share one message board.
 
@@ -109,7 +129,7 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 
 **The board page.** Open your private link with `?board` at the end (for example `https://<your-project>.vercel.app/api/mcp/<ACCESS_TOKEN>?board`). It leads to the board's own address, where you choose a passcode the first time; every other device asks for it once. That address opens only the board, never the tools. **Usage** lists the signed-in devices and can sign them out. Forgot the passcode? Open your private link with `?board=reset`. Each helper has its own colour and its own part of the brain, which you can turn with the mouse: the left half is OpenRouter, the right half Gemini, the cerebellum Antigravity and the stem Claude. A part lights up and its wire crackles while that helper works. Write a task, choose who gets it and press Send. Every conversation stands beside it, newest first, with its answers in full; the coloured bars at the bottom are a map of all of them. Keys: `n` new task, `←` `→` move, `r` reply, `/` search, `u` usage. **Compare 3 models** shows three answers side by side with the differences marked. Attach a picture or text files with the paper clip or drop them on the page. **Check on the web** under an answer lets the hosted Antigravity agent verify it and list its sources. What you write under a conversation continues it. A failed task has a **Try again** button. In Antigravity the same board opens as a side pane from the tri-brain plugin. Your private link itself still works like a password: Claude and Antigravity use it without a passcode.
 
-**Alerts and the app.** Press **Alerts** to be told when an answer is ready while the board is open in the background. **Install app** (in Chrome or Edge) gives the board its own window without the address bar; on an iPhone use Share → Add to Home Screen. On Android, Tri-Brain then also appears under **Share** in other apps: what you share waits in the task box until you press Send. Chrome may send the app's address to Google to build the app; without your passcode it opens nothing.
+**Alerts and the app.** Press **Alerts** to be told when an answer is ready while the board is open in the background. [Install it as an app](#install-the-board-as-an-app-pc-android-iphone) for its own window and icon. On Android, what you share from another app waits in the task box until you press Send. Chrome may send the app's address to Google to build the app; without your passcode it opens nothing.
 
 <p align="center"><img src="docs/images/compare-v2.png" alt="Three models answer the same question side by side; what differs is listed first and marked in each answer" width="820"></p>
 

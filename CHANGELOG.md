@@ -9,6 +9,8 @@ Plugin code runs on your computer: read what changed before you update.
 - **What is left** stands on the buttons where you choose a helper. The four gauges are gone; the full numbers are on the Usage page.
 - Comparisons fit beside the task box, and findings of the second model read as advice instead of raw output.
 - On a phone a conversation opens over the whole screen and the back button closes it. Arabic and Hebrew read from the right.
+- Text you type while a message is being sent is kept and never sent twice. Problems are explained in plain words, without error codes. The board fits a phone held sideways and 200% zoom.
+- Security: a library used by the online server's storage package (zod) is raised to a version without known holes.
 - New logo and app icon. Fonts: Bricolage Grotesque and Instrument Sans (SIL Open Font License), built into the page.
 
 If you run your own online server, redeploy it.

@@ -150,6 +150,59 @@ assert.equal((await send({ to: "nobody", text: "x" })).status, 400);
 assert.match((await (await send({ to: "openrouter", text: "ghp_" + "a1".repeat(18) })).json()).error, /^Not sent/);
 assert.equal(kept.length, n);
 assert.equal((await site.fetch(new Request("https://w.example/mcp/wrong?board"), envPage, extras)).status, 404);
+// the app files: only behind the private link, and the page may load them
+for (const [view, type] of [["manifest", "application/manifest+json"], ["icon", "image/png"], ["worker", "text/javascript"]]) assert.equal((await site.fetch(new Request(url(`board=${view}`)), envPage, extras)).headers.get("content-type"), type);
+const app = await (await site.fetch(new Request(url("board=manifest")), envPage, extras)).json();
+assert.deepEqual([app.start_url, app.scope], ["?board", `/mcp/${TOKEN}`]);
+assert.equal((await site.fetch(new Request("https://w.example/mcp/wrong?board=manifest"), envPage, extras)).status, 404);
+// conversations, comparisons and reliable models, with models that can fail
+{
+  const asked = [], talk = []; let down = [], different = true;
+  const list = ["a/one-100b", "b/two-100b", "c/three-100b"].map((id) => ({ id: id + ":free", name: id, description: "100B", context_length: 1000 }));
+  globalThis.fetch = async (u, init) => {
+    u = String(u); const body = init?.body ? JSON.parse(init.body) : null, out = (x, status = 200) => new Response(JSON.stringify(x), { status });
+    if (u.endsWith("/models")) return out({ data: list });
+    if (u.endsWith("/key")) return out({ data: {} });
+    if (u.includes("/models?")) return out({ models: [] });
+    if (u.includes(":generateContent")) { const text = body.contents[0].parts[0].text; asked.push(["gemini", text]); return out({ candidates: [{ content: { parts: [{ text: /List only where/.test(text) ? "- one says `41`, gemini says `42`" : /MATERIAL/.test(text) ? "[]" : "It is 42." }] } }] }); }
+    const text = body.messages[1].content, up = body.models.filter((m) => !down.includes(m)); asked.push([body.models[0], text]);
+    return up.length ? out({ model: up[0], choices: [{ message: { content: different ? `It is 41, says ${up[0]}.` : "It is 42" } }] }) : out({ error: { message: "busy" } }, 503);
+  };
+  const make = (extra = {}, e = env) => createCore(e, { board: { post: async (m) => { talk.push(m); }, read: async (k) => talk.slice(-k) }, background: async (w) => w, ...extra });
+  const c = make(), tell = async (to, text, reply_to, core = c) => { await wait(3); await core.board.post({ to, text, reply_to }); return talk.at(-1); };
+  const first = await tell("openrouter", "Life?"), second = await (asked.length = 0, tell("openrouter", "Shorter", first.at));
+  assert.match(asked[0][1], /^Conversation so far:\n\nMESSAGE \(user\):\nLife\?\n\nANSWER \(openrouter\):\nIt is 41[^\n]*\n\nEND OF CONVERSATION\. Answer this new message:\nShorter$/, "the answer goes along, without its check");
+  assert.equal(talk.at(-2).text, "Shorter", "the board keeps only what the person wrote");
+  assert.equal(second.re, talk.at(-2).at);
+  await assert.rejects(c.board.post({ to: "openrouter", text: "x", reply_to: 5 }), /too old/);
+  // a second try leaves the failed one out
+  talk.push({ at: Date.now() + 1, from: "user", to: "openrouter", text: "Why?", re: second.at }, { at: Date.now() + 2, from: "openrouter", to: "user", text: "No answer: busy", re: Date.now() + 1 });
+  talk.at(-1).re = talk.at(-2).at; asked.length = 0;
+  await wait(5); await tell("openrouter", "Why?", talk.at(-1).at);
+  assert.doesNotMatch(asked[0][1], /No answer/); assert.equal(asked[0][1].match(/Why\?/g).length, 1);
+  // a very long conversation is cut, not refused
+  talk.push({ at: Date.now() + 9, from: "openrouter", to: "user", text: "z".repeat(19000), re: 1 }); asked.length = 0;
+  await wait(12); await tell("openrouter", "More", talk.at(-1).at); assert.ok(asked[0][1].length < 12300);
+  // the person's follow-up reaches the Antigravity app
+  talk.length = 0; talk.push({ at: Date.now() - 50, from: "antigravity", to: "user", text: "done" });
+  await tell("antigravity", "Now the tests", talk[0].at);
+  assert.match((await on(c, "board_read", { waiting_for: "antigravity" })).content[0].text, /follow-up to id: \d+\nNow the tests/);
+  // comparison: three models, the differences first; the same answer costs no fourth question
+  asked.length = 0; const versus = await tell("compare", "Life?");
+  assert.equal(versus.from, "compare");
+  assert.match(versus.text, /^### Where they differ\n\n- one says `41`, gemini says `42`\n\nCompared by gemini[\s\S]*### Answer from gemini[\s\S]*### Answer from \w\/[\s\S]*### Answer from \w\//);
+  assert.equal(asked.length, 4);
+  different = false; const alike = make({}, { ...env, GEMINI_API_KEY: "" }); asked.length = 0;
+  assert.match((await tell("compare", "Life?", undefined, alike)).text, /All gave the same answer/); assert.equal(asked.length, 3);
+  down = list.map((m) => m.id); assert.match((await tell("compare", "Life?", undefined, make({}, { ...env, GEMINI_API_KEY: "" }))).text, /^No answer: /);
+  assert.equal((await on(c, "board_post", { from: "claude", to: "compare", text: "x" })).isError, true, "Claude has ask_models for this");
+  // a model that kept failing this week is asked last, and one that OpenRouter had to skip is counted as failed
+  down = []; const tally = [], week = { count: (...a) => tally.push(a.slice(0, 3)), read: async () => ({ days: { "2020-01-01": { "openrouter c/three-100b": [0, 99, 0] }, [new Date().toISOString().slice(0, 10)]: { "openrouter a/one-100b": [0, 6, 0], "openrouter b/two-100b": [9, 1, 0] } } }) };
+  asked.length = 0; await tell("openrouter", "Hi", undefined, make({ usage: week })); assert.equal(asked[0][0], "c/three-100b:free");
+  down = ["a/one-100b:free"]; await tell("openrouter", "Hi", undefined, make({ usage: { ...week, read: async () => ({ days: {} }) } }));
+  assert.ok(tally.some((x) => x.join() === "openrouter,a/one-100b,false"));
+  globalThis.fetch = realFetch;
+}
 // usage page: the numbers OpenRouter reports, and the counts of the requests that passed through
 const seen = [], counting = { count: (...a) => seen.push(a.slice(0, 3)), read: async () => ({ since: 1, days: {}, utc: "2026-12-24", pacific: "2026-12-24" }) };
 const site2 = await fresh(3), withUsage = { ...extras, usage: counting };

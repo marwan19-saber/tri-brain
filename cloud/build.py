@@ -1,10 +1,11 @@
 """Bundle cloud/worker.mjs and the shared core into the Vercel function (cloud/vercel/) and a plain bundle for tests (cloud/dist/worker.mjs)."""
-import json, pathlib, re
+import base64, json, pathlib, re
 root = pathlib.Path(__file__).resolve().parent
 core = (root / "../plugins/tri-brain/server/core.mjs").read_text()
 worker = (root / "worker.mjs").read_text()
-worker = re.sub(r'^import \{ (createCore|boardPage) \} from "[^"]+";\n', "", worker, flags=re.M)
+worker = re.sub(r'^import \{ (createCore|boardPage, boardIcon) \} from "[^"]+";\n', "", worker, flags=re.M)
 page = "const PAGE = " + json.dumps((root / "board.html").read_text()) + ";\nconst boardPage = (nonce) => PAGE.replaceAll(\"__NONCE__\", nonce);\n"
+page += "const ICON = \"" + base64.b64encode((root / "board-icon.png").read_bytes()).decode() + "\";\nconst boardIcon = () => Uint8Array.from(atob(ICON), (c) => c.charCodeAt(0));\n"
 core = core.replace("export function createCore", "function createCore", 1)
 (root / "dist").mkdir(exist_ok=True)
 bundle = core + "\n" + page + "\n" + worker

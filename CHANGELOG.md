@@ -2,6 +2,18 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.21.0 (2026-12-27)
+
+- **Compare 3 models:** a new choice in the board's task box. Three free models answer the same question side by side; what differs is listed first and marked in the answers. Uses about 2 OpenRouter requests and 2 Gemini requests.
+- **Conversations:** what you write in an opened task continues it, and the helper gets the conversation before it (up to 12,000 characters). Before, it got only its last answer, and your reply became a new task. Your follow-ups to the Antigravity app now reach it too.
+- **Reliable models first:** a model that failed often in the last 7 days is asked later. This also applies to `ask_models` and `review`.
+- **Try again:** one click on a failed task, in the same conversation.
+- **Alerts:** press Alerts to be told when an answer is ready while the board stays open in the background.
+- **Attach text files:** use the paper clip or drop them on the page (20,000 characters with the task). Pictures, PDF and Word files are refused with a clear message.
+- **Install app:** the board gets its own icon and a window without an address bar.
+
+If you run your own online server, redeploy it.
+
 ## 0.20.2 (2026-12-24)
 
 - **Fixed:** since 0.20.1 a long task title pushed the headline over the right-hand panel.

@@ -6,7 +6,7 @@
 // Optional: TRI_BRAIN_PRIVATE=true (private mode), RATE_LIMIT_PER_MINUTE (default 60).
 
 import { createCore } from "../plugins/tri-brain/server/core.mjs";
-import { boardPage } from "./board-page.mjs";
+import { boardPage, boardIcon } from "./board-page.mjs";
 
 let core; // one per server instance, so the model list cache survives between requests
 // shortcut: counts per running instance, not globally; enough to stop a leaked link from draining quotas fast.
@@ -26,6 +26,18 @@ function sameSecret(a, b) {
 
 // The secret link is in the URL, so the viewer is never cached, indexed or sent on as a referrer.
 const PRIVATE = { "cache-control": "no-store", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" };
+
+const ALERTS = `addEventListener("install", () => skipWaiting());
+addEventListener("activate", (e) => e.waitUntil(clients.claim()));
+addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: "window" }).then(async (all) => {
+    if (!all.length) return clients.openWindow("?board");
+    await all[0].focus();
+    all[0].postMessage({ open: e.notification.data });
+  }));
+});
+`;
 
 async function boardView(request, view, board) {
   if (!board) return new Response("This server has no board. Connect a private Vercel Blob store to the project, then redeploy.", { status: 404, headers: PRIVATE });
@@ -49,12 +61,21 @@ async function boardView(request, view, board) {
       return new Response(`The board storage did not answer: ${e.message}`, { status: 502, headers: PRIVATE });
     }
   }
+  // The board as an app: a manifest, its icon, and the small worker that phones need to show an alert.
+  if (view === "manifest") {
+    return new Response(JSON.stringify({
+      id: "tri-brain-board", name: "Tri-Brain", short_name: "Tri-Brain", start_url: "?board", scope: new URL(request.url).pathname, display: "standalone", background_color: "#030712", theme_color: "#030712",
+      icons: ["any", "maskable"].map((purpose) => ({ src: "?board=icon", sizes: "512x512", type: "image/png", purpose })),
+    }), { headers: { ...PRIVATE, "content-type": "application/manifest+json" } });
+  }
+  if (view === "icon") return new Response(boardIcon(), { headers: { ...PRIVATE, "content-type": "image/png" } });
+  if (view === "worker") return new Response(ALERTS, { headers: { ...PRIVATE, "content-type": "text/javascript" } });
   const nonce = crypto.randomUUID().replace(/-/g, "");
   return new Response(boardPage(nonce), {
     headers: {
       ...PRIVATE,
       "content-type": "text/html; charset=utf-8",
-      "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; font-src data:; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
     },
   });
 }

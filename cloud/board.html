@@ -52,6 +52,11 @@
   #qto { height: 40px; background: var(--panel2); border: 1px solid var(--edge2); border-radius: 10px; padding: 0 10px; max-width: 180px; } #qto option { background: var(--panel); }
   #askSend { height: 40px; padding-block: 0; }
 
+  #quick { flex-wrap: wrap; } .files { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; } .files:empty { display: none; } .files span { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 4px 3px 11px; border: 1px solid var(--edge2); border-radius: 8px; background: var(--panel2); font-size: 0.87rem; overflow-wrap: anywhere; } .files button { background: none; border: 0; min-width: 28px; min-height: 26px; padding: 0 8px; color: var(--quiet); font-size: 1.05rem; line-height: 1; } .files button:hover { color: var(--white); }
+  .clip { flex: none; display: grid; place-content: center; width: 38px; height: 40px; background: none; border: 0; border-radius: 9px; color: var(--quiet); } .clip:hover { color: var(--white); background: var(--glass); } .clip svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.dropping::after { content: "Drop the file to attach it"; position: fixed; inset: 14px; z-index: 9; display: grid; place-content: center; border: 2px dashed var(--lime); border-radius: 16px; background: rgba(3, 10, 24, 0.86); font: 400 1.2rem/1.4 var(--wide); pointer-events: none; }
+  .acts { display: flex; gap: 8px; }
+
   /* one instrument per service */
   .svc { --c: var(--lime); padding: 11px 15px 12px; display: grid; grid-template: auto minmax(0, 1fr) auto / 46% minmax(0, 1fr); gap: 2px 14px; overflow: hidden; }
   .svc.warn { --c: var(--warn); } .svc.bad { --c: var(--bad); } .svc.unknown { --c: var(--edge2); } .svc.near { border-color: var(--lime); }
@@ -81,6 +86,7 @@
   .task.fresh { border-color: var(--cyan); box-shadow: 0 0 22px rgba(46, 168, 255, 0.35); } .task.fresh .top b { color: var(--cyan); } .task.failed .top b, .task.old .top b { color: var(--bad); }
   .task.working::after { content: ""; position: absolute; left: 0; bottom: 0; width: 38%; height: 3px; background: var(--warn); box-shadow: 0 0 10px var(--warn); }
   .task.drop { animation: drop 0.6s cubic-bezier(0.2, 0.9, 0.2, 1); }
+  #belt li { position: relative; } .again { position: absolute; right: 12px; bottom: 11px; padding: 5px 13px; background: #0d2a57; border-color: var(--lime); } .again:disabled { background: var(--panel2); }
   .none { color: var(--quiet); padding: 14px 0; grid-column: span 2; }
 
   /* details */
@@ -114,7 +120,10 @@
   .code { position: relative; margin: 0 0 0.85em; } .code pre { margin: 0; background: #040b19; border: 1px solid var(--edge); border-radius: 10px; padding: 13px 15px; overflow-x: auto; }
   .code pre code { background: none; padding: 0; font-size: 0.87rem; line-height: 1.55; }
   .code button { position: absolute; top: 8px; right: 8px; background: #0d1c38; border: 1px solid var(--edge); border-radius: 7px; padding: 2px 10px; font-size: 0.8rem; }
-  .check { margin-top: 14px; border-left: 2px solid var(--lime); background: var(--glass); border-radius: 0 10px 10px 0; padding: 11px 16px; font-size: 0.94rem; } .check strong { display: block; } .check > span { color: var(--quiet); font-size: 0.86rem; }
+  .check { margin-top: 14px; border-left: 2px solid var(--lime); background: var(--glass); border-radius: 0 10px 10px 0; padding: 11px 16px; font-size: 0.94rem; } .check > strong { display: block; } .check > span { color: var(--quiet); font-size: 0.86rem; }
+  /* answers of several models, side by side; the words that differ are marked */
+  dialog.wide { width: min(1240px, 100vw - 32px); } .versus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 14px; } .versus section { border: 1px solid var(--edge); border-radius: 12px; padding: 12px 16px 14px; min-width: 0; background: rgba(20, 48, 96, 0.3); } .versus h4 { margin: 0 0 8px; font: 600 0.95rem/1.4 var(--sans); overflow-wrap: anywhere; } .versus h4 span { font-weight: 400; color: var(--quiet); font-size: 0.86rem; }
+  mark { background: rgba(255, 154, 61, 0.26); color: inherit; border-radius: 3px; box-shadow: 0 1px 0 var(--warn); }
   .pending { color: var(--quiet); margin: 0 0 22px 53px; } .pending .btn { display: block; margin-top: 10px; color: var(--white); }
 
   #compose { padding: 16px 28px max(20px, env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); background: rgba(255, 255, 255, 0.025); } .short #compose { border-top: 0; }
@@ -136,12 +145,12 @@
     .tools { overflow-x: auto; scrollbar-width: none; } .tools > * { flex: none; } .tools input { width: 150px; }
   }
   @media (max-width: 640px) {
-    header { flex-wrap: wrap; gap: 8px 14px; } #toUsage { margin-left: auto; } #kpi { order: 3; flex: 1 1 100%; gap: 20px; } #app > :is(.svc, .box) { grid-column: 1 / -1; } .svc { min-height: 156px; }
-    #stage { height: 430px; } .post i { width: 46px; height: 51px; font-size: 0.82rem; } .post b { font-size: 0.86rem; } .post small { font-size: 0.78rem; } #state { width: 100%; } #qto { max-width: 112px; } #quick { width: 100%; } #ask:placeholder-shown { white-space: nowrap; }
+    header { flex-wrap: wrap; gap: 8px 14px; } .acts { margin-left: auto; } .acts .btn { padding-inline: 12px; } #ask { flex: 1 1 100%; order: -1; } #quick .files { order: -2; } #kpi { order: 3; flex: 1 1 100%; gap: 20px; } #app > :is(.svc, .box) { grid-column: 1 / -1; } .svc { min-height: 156px; }
+    #stage { height: 476px; } .post i { width: 46px; height: 51px; font-size: 0.82rem; } .post b { font-size: 0.86rem; } .post small { font-size: 0.78rem; } #state { width: 100%; } #qto { max-width: none; flex: 1; } #quick { width: 100%; } #ask:placeholder-shown { white-space: nowrap; }
     #belt { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: 164px; overflow: visible; }
     .mosaic { display: flex; flex-direction: column; } .tile { padding: 14px; } .modelT th:nth-child(4), .modelT td:nth-child(4) { display: none; } .modelT td:last-child { white-space: normal; overflow-wrap: normal; }
     input, textarea, select { font-size: 16px; }
-    dialog { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; } dialog.short, #plan { margin-top: auto; border-radius: 18px 18px 0 0; width: 100vw; } #thread, #compose { padding-inline: 16px; } .bar { padding: 14px 16px; } legend { width: 100%; float: none; padding: 0; }
+    dialog, dialog.wide { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; } dialog.short, #plan { margin-top: auto; border-radius: 18px 18px 0 0; width: 100vw; } #thread, #compose { padding-inline: 16px; } .bar { padding: 14px 16px; } legend { width: 100%; float: none; padding: 0; }
   }
   @media (min-width: 1121px) and (max-height: 830px) { .lanes { gap: 4px; } .svc { padding-block: 8px 9px; } }
   @keyframes drop { from { transform: translateX(-60px); opacity: 0; } } @keyframes rise { from { transform: scaleY(0); } } @keyframes scan { to { left: 62%; } } @keyframes alarm { 40% { border-color: var(--bad); } }
@@ -153,8 +162,8 @@
 <div id="app">
 <header>
   <h1>Tri-Brain</h1>
-  <dl id="kpi"></dl>
-  <button id="toUsage" class="btn" type="button" aria-pressed="false">Details</button>
+  <dl id="kpi" tabindex="0" aria-label="Totals"></dl>
+  <div class="acts"><button id="install" class="btn" type="button" hidden>Install app</button><button id="alerts" class="btn" type="button" aria-pressed="false" hidden>Alerts</button><button id="toUsage" class="btn" type="button" aria-pressed="false">Details</button></div>
 </header>
 <section class="svc panel unknown" data-key="claude"></section>
 <section class="svc panel unknown" data-key="antigravity"></section>
@@ -166,6 +175,8 @@
   <button class="post" type="button" data-who="gemini"><i>G</i><span><b>Gemini</b><small></small></span></button>
   <button class="post" type="button" data-who="openrouter"><i>O</i><span><b>OpenRouter</b><small></small></span></button>
   <form id="quick">
+    <div class="files"></div>
+    <button class="clip" type="button" aria-label="Attach a text file" title="Attach a text file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.400 3.400 0 0 1 4.800 4.800l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.600-7.600"/></svg></button>
     <textarea id="ask" rows="1" maxlength="20000" aria-label="New task"></textarea>
     <select id="qto" aria-label="Give it to"></select>
     <button id="askSend" class="btn go" type="submit" disabled>Send</button>
@@ -187,13 +198,16 @@
 </section>
 <main id="usage" hidden aria-label="Details"><p id="fresh" role="status">Loading the numbers</p><div class="mosaic" id="mosaic"></div></main>
 </div>
+<input id="file" type="file" multiple hidden>
 <dialog id="plan" aria-labelledby="planTitle"><div class="bar"><h2 id="planTitle"></h2><button id="planClose" class="btn" type="button">Close</button></div><div class="in"></div></dialog>
 <dialog id="sheet" aria-labelledby="title">
   <div class="bar"><h2 id="title"></h2><button id="close" class="btn" type="button">Close</button></div>
   <div id="thread"></div>
   <form id="compose">
     <fieldset id="to"><legend>Give it to</legend></fieldset>
+    <div class="files"></div>
     <div class="write">
+      <button class="clip" type="button" aria-label="Attach a text file" title="Attach a text file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.400 3.400 0 0 1 4.800 4.800l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.600-7.600"/></svg></button>
       <textarea id="text" rows="1" maxlength="20000" placeholder="What should they do?" aria-label="Task"></textarea>
       <button id="send" class="btn go" type="submit" disabled>Send</button>
     </div>
@@ -203,14 +217,16 @@
 <script nonce="__NONCE__">
 (() => {
   const $ = (id) => document.getElementById(id);
-  const NAMES = { user: "You", claude: "Claude", antigravity: "Antigravity app", "antigravity-agent": "Antigravity agent", openrouter: "OpenRouter", all: "Everyone" };
+  const NAMES = { user: "You", claude: "Claude", antigravity: "Antigravity app", "antigravity-agent": "Antigravity agent", openrouter: "OpenRouter", compare: "Model comparison", all: "Everyone" };
   const HINTS = {
-    openrouter: "A free model answers in a minute or two, and a second model checks it. It sees only this message.",
+    openrouter: "A free model answers in a minute or two, and a second model checks it.",
+    compare: "Three free models answer the same question. You see them side by side, with the differences marked.",
     "antigravity-agent": "Google's hosted agent researches the web and runs code in its own sandbox. Usually 1 to 10 minutes.",
     antigravity: "The app on your computer opens a chat within 10 minutes while it is running. It asks you before it changes files.",
     claude: "Claude sees this the next time you ask it to check the board.",
   };
-  const AUTO = ["openrouter", "antigravity-agent"];
+  const AUTO = ["openrouter", "antigravity-agent", "compare"], optionOf = (who) => (who === "compare" ? "Compare 3 models" : nameOf(who));
+  const teamOf = (who) => (who === "compare" ? ["openrouter", "gemini"] : [kin(who)]); // who works on it
   const kin = (who) => (String(who).startsWith("antigravity") ? "antigravity" : who === "gemini" || NAMES[who] ? who : "all");
   const nameOf = (who) => NAMES[who] || String(who);
   const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
@@ -249,9 +265,11 @@
       byId.set(m.at, t);
     }
     for (const t of threads) {
-      const last = t.replies.at(-1);
-      t.last = Math.max((last || t.root).at, t.parts.at(-1)?.at || 0);
-      t.status = last ? (/^No answer:/.test(last.text) ? "failed" : "answered") : AUTO.includes(t.root.to) ? "working" : t.root.to === "all" || isReport(t.root) ? "note" : t.root.to === "antigravity" && Date.now() - t.root.at > 864e5 ? "old" : "waiting";
+      // a task can go on: its state is that of the person's latest message in it (q) and the answer to that (said)
+      t.q = t.replies.filter((m) => m.from === "user").at(-1) || t.root;
+      const said = t.replies.filter((m) => m !== t.q && (AUTO.includes(t.q.to) ? m.re === t.q.at : m.from !== "user" && m.at > t.q.at)).at(-1), to = t.q.to;
+      t.said = said; t.last = Math.max((t.replies.at(-1) || t.root).at, t.parts.at(-1)?.at || 0);
+      t.status = said ? (/^No answer:/.test(said.text) ? "failed" : "answered") : AUTO.includes(to) ? "working" : to === "all" || (t.q === t.root && isReport(t.root)) ? "note" : to === "antigravity" && Date.now() - t.q.at > 864e5 ? "old" : "waiting";
     }
     threads.sort((a, b) => b.last - a.last);
   }
@@ -403,9 +421,9 @@
     const working = threads.filter((t) => t.status === "working"), mine = threads.filter((t) => t.status === "waiting" && t.root.to === "user");
     let a = "Nothing", b = "is running.", sub = "Type a task. The answer appears below.", mood = ""; action = null;
     if (down) { a = "Connection"; b = "lost."; sub = "The board did not answer: " + down + ". Trying again."; mood = "bad"; }
-    else if (news) { const no = /^No answer/.test(news.m.text); a = nameOf(news.m.from); b = no ? "could not answer." : "answered."; mood = no ? "bad" : "on"; sub = titleOf(news.t.root.text); action = () => show(news.t.root.at); }
-    else if (working.length === 1) { const t = working[0], age = Date.now() - t.root.at; a = nameOf(t.root.to); b = "is working."; mood = "on"; sub = titleOf(t.root.text) + (age < 60000 ? "" : " (" + span(age) + " so far)"); }
-    else if (working.length) { a = working.length + " tasks"; b = "in progress."; mood = "on"; sub = working.map((t) => nameOf(t.root.to)).filter((n, i, all) => all.indexOf(n) === i).join(" and ") + " will answer below."; }
+    else if (news) { const no = /^No answer/.test(news.m.text); a = nameOf(news.m.from); b = no ? "could not answer." : "answered."; mood = no ? "bad" : "on"; sub = titleOf(news.t.q.text); action = () => show(news.t.root.at); }
+    else if (working.length === 1) { const t = working[0], age = Date.now() - t.q.at; a = nameOf(t.q.to); b = "is working."; mood = "on"; sub = titleOf(t.q.text) + (age < 60000 ? "" : " (" + span(age) + " so far)"); }
+    else if (working.length) { a = working.length + " tasks"; b = "in progress."; mood = "on"; sub = working.map((t) => nameOf(t.q.to)).filter((n, i, all) => all.indexOf(n) === i).join(" and ") + " will answer below."; }
     else if (mine.length) { a = mine.length === 1 ? nameOf(mine[0].root.from) : mine.length + " messages"; b = mine.length === 1 ? "wrote to you." : "for you."; sub = titleOf(mine[0].root.text); action = () => show(mine[0].root.at); }
     const say = $("say");
     if (say.textContent !== a + " " + b) { say.replaceChildren(el("span", "a", a), " ", el("span", "b", b)); if (!calm) say.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 350, easing: "ease-out" }); }
@@ -423,10 +441,12 @@
     }
     return parent;
   }
+  const FENCE = /^(`{3,})[^\n]*\n([\s\S]*?)(?:^\1`*[ \t]*$|$(?![\s\S]))/m;
   function rich(text) {
     const out = el("div", "body");
-    text.split(/^```[^\n]*\n([\s\S]*?)(?:^```[ \t]*$|$(?![\s\S]))/m).forEach((chunk, i) => {
-      if (i % 2) {
+    text.split(FENCE).forEach((chunk, i) => {
+      if (i % 3 === 1) return; // the fence itself
+      if (i % 3) {
         const copy = el("button", "", "Copy"); copy.type = "button"; copy.onclick = () => clip(chunk, copy);
         return out.append(el("div", "code", el("pre", "", el("code", "", chunk.replace(/\n$/, ""))), copy));
       }
@@ -453,22 +473,24 @@
 
 
   // ---------- the belt ----------
-  const titleOf = (text) => (text.replace(/```[\s\S]*?```/g, " ").split("\n").find((l) => l.trim()) || text).replace(/[*`#]/g, "").trim().slice(0, 220);
+  const titleOf = (text) => (text.replace(/(`{3,})[\s\S]*?\1/g, " ").split("\n").find((l) => l.trim()) || text).replace(/[*`#]/g, "").trim().slice(0, 220);
   const SHOW = { all: () => true, open: (t) => ["waiting", "working"].includes(t.status), failed: (t) => ["failed", "old"].includes(t.status), done: (t) => ["answered", "note"].includes(t.status) };
   let shown = "all";
   // The first lines of an answer, without markup; the automatic check has its own place in the opened task.
-  const gist = (text) => text.split(/\n\n?(?=Answered by |Automatic check)/)[0].split(/^```[^\n]*$/m).map((part, i) => (i % 2 ? part : part.replace(/\*\*(?=\S)([^*\n]+)\*\*/g, "$1").replace(/^#+ |`/gm, ""))).join("").trim().slice(0, 420); // code stays as it is
+  const gist = (text) => text.replace(/^### Where they differ\n+/, "").split(/\n\n?(?=Answered by |Automatic check|Compared by |### Answer from )/)[0].split(/^```[^\n]*$/m).map((part, i) => (i % 2 ? part : part.replace(/\*\*(?=\S)([^*\n]+)\*\*/g, "$1").replace(/^#+ |`/gm, ""))).join("").trim().slice(0, 420); // code stays as it is
   function drawBelt() {
-    const q = $("q").value.trim().toLowerCase(), belt = $("belt"), fresh = (t) => t.last > read && t.replies.length > 0;
+    const q = $("q").value.trim().toLowerCase(), belt = $("belt"), fresh = (t) => t.said?.at > read;
     for (const b of document.querySelectorAll("[data-show]")) { b.setAttribute("aria-pressed", String(b.dataset.show === shown)); b.querySelector("span").textContent = threads.filter(SHOW[b.dataset.show]).length || ""; }
     const hits = threads.filter((t) => SHOW[shown](t) && (!q || [t.root, ...t.parts, ...t.replies].some((m) => (m.text + " " + nameOf(m.from) + " " + nameOf(m.to)).toLowerCase().includes(q)))), rows = [];
     for (const t of hits) {
       const today = dayName.format(t.last) === dayName.format(Date.now()), when = el("time", "", today ? clock.format(t.last) : dayName.format(t.last)); when.dateTime = new Date(t.last).toISOString();
-      const title = titleOf(t.root.text), reply = t.replies.at(-1), who = nameOf(t.status === "note" ? t.root.from : t.root.to);
-      const state = t.status === "answered" ? who + (fresh(t) ? ": new answer" : " in " + span(t.replies[0].at - t.root.at)) : t.status === "note" ? who + " report" + (t.parts.length ? ", " + (t.parts.length + 1) + " parts" : "") : { working: "Working: " + who, waiting: "Waiting: " + who, failed: "No answer: " + who, old: "Not started: " + who }[t.status];
-      const said = reply ? gist(reply.text) : t.status === "note" ? gist(t.root.text).slice(title.length).trim() : { working: "Working for " + span(Date.now() - t.root.at) + ".", old: "Older than 24 hours. Open it to send it again." }[t.status] || HINTS[t.root.to] || "";
+      const title = titleOf(t.root.text), reply = t.said, who = nameOf(t.status === "note" ? t.root.from : t.q.to);
+      const state = t.status === "answered" ? who + (fresh(t) ? ": new answer" : " in " + span(t.said.at - t.q.at)) : t.status === "note" ? who + " report" + (t.parts.length ? ", " + (t.parts.length + 1) + " parts" : "") : { working: "Working: " + who, waiting: "Waiting: " + who, failed: "No answer: " + who, old: "Not started: " + who }[t.status];
+      const said = reply ? gist(reply.text) : t.status === "note" ? gist(t.root.text).slice(title.length).trim() : { working: "Working for " + span(Date.now() - t.q.at) + ".", old: "Older than 24 hours. Open it to send it again." }[t.status] || HINTS[t.q.to] || "";
       const b = el("button", ["task", t.status, fresh(t) ? "fresh" : "", loadedOnce && !seen.has(t.root.at) ? "drop" : ""].join(" "), el("span", "top", el("i", "mark"), el("b", "", state), when), el("span", "what", title), el("span", "said", said));
-      b.type = "button"; b.dataset.id = t.root.at; b.title = nameOf(t.root.from) + " to " + nameOf(t.root.to); b.onclick = () => show(t.root.at); rows.push(el("li", "", b));
+      b.type = "button"; b.dataset.id = t.root.at; b.title = nameOf(t.root.from) + " to " + nameOf(t.root.to); b.onclick = () => show(t.root.at); 
+      const li = el("li", "", b); rows.push(li);
+      if (canRetry(t)) li.append(retryButton(t, "again"));
     }
     if (!hits.length) rows.push(el("li", "none", q ? "Nothing matches. Clear the search." : { all: "No tasks yet. Type one at the top.", open: "Nothing open.", failed: "Nothing failed.", done: "Nothing done yet." }[shown]));
     const at = belt.scrollLeft, focused = document.activeElement?.dataset?.id;
@@ -492,25 +514,59 @@
     const [answer, check] = AUTO.includes(m.from) ? m.text.split(/\n\n?(?=Automatic check)/) : [m.text];
     const when = el("time", "", clock.format(m.at)); when.dateTime = new Date(m.at).toISOString(); when.title = new Date(m.at).toLocaleString();
     const copy = el("button", "link", "Copy"); copy.type = "button"; copy.onclick = () => clip(m.text, copy);
-    const box = el("div", "", rich(answer));
+    const parts = m.from === "compare" ? answer.split(/^### (Where they differ|Answer from .+|Did not answer)$/m) : [], box = parts.length > 2 ? versus(parts) : el("div", "", rich(answer));
     if (check) {
       const [head, ...rest] = check.split("\n"), said = rest.join("\n").trim() || head;
       box.append(el("div", "check", el("strong", "", /No (mistakes found|findings)/.test(said) ? "Checked: no mistakes found" : /nothing( independent)? has checked/.test(check) ? "Not checked" : "Checked: look at these points"), rich(said), el("span", "", rest.length ? head.replace(/^Automatic check by /, "Checked by ").replace(/:$/, "") : "")));
     }
     box.append(copy);
     if (m.from !== "user" && HINTS[m.from]) { const r = el("button", "link", "Reply"); r.type = "button"; r.onclick = () => aim(m.from, m.at); box.append(r); }
-    return el("article", "msg" + (m.re || !threads.some((t) => t.root === m || t.parts.includes(m)) ? " reply" : ""), el("span", "chip", nameOf(m.from)[0]), el("h3", "", nameOf(m.from), el("span", "", "to " + nameOf(m.to) + ", ", when)), box);
+    return el("article", "msg" + (m.from === "user" ? "" : m.re || !threads.some((t) => t.root === m || t.parts.includes(m)) ? " reply" : ""), el("span", "chip", nameOf(m.from)[0]), el("h3", "", nameOf(m.from), el("span", "", "to " + nameOf(m.to) + ", ", when)), box);
+  }
+  function versus(parts) {
+    const box = el("div"), row = el("div", "versus"), quotes = [];
+    for (let i = 1; i < parts.length; i += 2) {
+      const text = parts[i + 1].trim(), by = parts[i].replace(/^Answer from /, "").match(/^(.*?)( [([].*)?$/);
+      if (parts[i] === "Where they differ") {
+        const [said, foot] = text.split(/\n\n(?=Compared by )/), same = /^(They agree|All gave the same answer)\.?$/i.test(said.trim());
+        if (foot) for (const q of said.matchAll(/`([^`\n]{2,120})`/g)) quotes.push(q[1]);
+        box.append(el("div", "check", el("strong", "", same ? "The models agree" : foot ? "Where they differ" : "Not compared"), rich(same ? "Their answers say the same thing. That is a good sign, not proof." : said), el("span", "", foot || "")));
+      } else row.append(el("section", "", el("h4", "", by[1], el("span", "", by[2] || "")), rich(text)));
+    }
+    for (const q of quotes) for (const s of row.children) highlight(s.lastChild, q);
+    box.append(row);
+    return box;
+  }
+  // marks the first place where a part of an answer stands word for word
+  function highlight(root, words) {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      const at = n.data.toLowerCase().indexOf(words.toLowerCase());
+      if (at < 0 || n.parentElement.closest("mark, button") || /[\p{L}\p{N}]/u.test((n.data[at - 1] || " ") + (n.data[at + words.length] || " "))) continue;
+      const hit = n.splitText(at); hit.splitText(words.length); hit.replaceWith(el("mark", "", hit.data)); return;
+    }
+  }
+  // A failed task again, in the same conversation, with one click.
+  const canRetry = (t) => t.status === "old" || (t.status === "failed" && AUTO.includes(t.q.to));
+  function retryButton(t, cls) {
+    const b = el("button", "btn " + cls, "Try again"); b.type = "button";
+    b.onclick = async () => {
+      b.disabled = true; b.textContent = "Sending";
+      try { await postTask({ to: t.q.to, text: t.q.text, reply_to: (t.said || t.q).at }); news = null; await load(); } catch (e) { b.textContent = "Try again"; b.disabled = false; show(t.root.at); hint(e.message, true); }
+    };
+    return b;
   }
   function drawSheet(jump) {
     const pane = $("thread"), t = threads.find((x) => x.root.at === current);
-    sheet.classList.toggle("short", !t);
+    sheet.classList.toggle("short", !t); sheet.classList.toggle("wide", Boolean(t?.replies.some((m) => m.from === "compare")));
+    $("text").placeholder = replyTo ? "Write a follow-up" : "What should they do?";
     $("title").textContent = t ? titleOf(t.root.text).slice(0, 90) : "New task";
     if (!t) return;
     const bottom = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 60, was = pane.scrollTop, parts = [t.root, ...t.parts, ...t.replies].sort((a, b) => a.at - b.at).map(message);
-    const note = t.status === "old" ? "This is more than 24 hours old, so the Antigravity app no longer starts it by itself. Send it again if you still need it." : t.status === "working" ? nameOf(t.root.to) + " has been working for " + span(Date.now() - t.root.at) + "." : t.status === "waiting" ? HINTS[t.root.to] || "This is for you." : "";
+    const note = t.status === "old" ? "This is more than 24 hours old, so the Antigravity app no longer starts it by itself. Send it again if you still need it." : t.status === "working" ? nameOf(t.q.to) + " has been working for " + span(Date.now() - t.q.at) + "." : t.status === "waiting" ? HINTS[t.q.to] || "This is for you." : "";
     if (note || t.status === "failed") {
       const p = el("div", "pending", note);
-      if (t.status === "old" || (t.status === "failed" && t.root.from === "user")) { const again = el("button", "btn", "Send again"); again.type = "button"; again.onclick = () => { aim(t.root.to); $("text").value = t.root.text; grow(); }; p.append(again); }
+      if (canRetry(t)) p.append(retryButton(t, ""));
       parts.push(p);
     }
     pane.replaceChildren(...parts); pane.scrollTop = jump ? 0 : bottom ? pane.scrollHeight : was;
@@ -524,9 +580,9 @@
   }
   function show(id) {
     const t = threads.find((x) => x.root.at === id); if (!t) return;
-    current = id; replyTo = null; news = null;
+    current = id; news = null; replyTo = t.said && !/^No answer:/.test(t.said.text) ? t.said.at : t.status === "note" ? t.root.at : t.q.at; // what is written here continues this task
     read = Math.max(read, ...msgs.map((m) => m.at)); store.set("tb-read", read);
-    pick(HINTS[t.root.to] ? t.root.to : HINTS[t.root.from] ? t.root.from : to);
+    pick(HINTS[t.q.to] ? t.q.to : HINTS[t.root.from] ? t.root.from : to);
     drawSheet(true); hint(); rise(document.querySelector(`.task[data-id="${id}"]`)); $("close").focus({ preventScroll: true }); drawBelt(); speak();
   }
   function compose(who) { // the full form: only when the board refused a task, to show why
@@ -539,35 +595,64 @@
   // ---------- writing ----------
   for (const who of Object.keys(HINTS)) {
     const input = el("input"); input.type = "radio"; input.name = "to"; input.value = who;
-    input.onchange = () => { to = who; replyTo = null; hint(); if (current === null) drawSheet(); };
-    $("to").append(el("label", "who", input, nameOf(who)));
+    input.onchange = () => { to = who; hint(); if (current === null) drawSheet(); };
+    $("to").append(el("label", "who", input, optionOf(who)));
   }
   function pick(who) { to = who; document.querySelector(`input[name="to"][value="${who}"]`).checked = true; }
-  function hint(text, bad) { $("hint").textContent = text || (replyTo ? "Replying to " + nameOf(to) + ". " : "") + HINTS[to]; $("hint").classList.toggle("bad", Boolean(bad)); }
+  function hint(text, bad) { $("hint").textContent = text || HINTS[to] + (AUTO.includes(to) ? (replyTo ? " They see this conversation." : " They see only this message.") : ""); $("hint").classList.toggle("bad", Boolean(bad)); }
   function grow() { const t = $("text"); t.style.height = "auto"; t.style.height = t.scrollHeight + 5 + "px"; $("send").disabled = !t.value.trim(); }
   function aim(who, id) { pick(who); replyTo = id || null; hint(); $("text").focus(); }
   $("text").oninput = grow;
   $("text").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("compose").requestSubmit(); } };
+  // Every task goes through here: the text, then the attached files, each in a fence longer than any inside it.
+  async function postTask(body) {
+    const r = await api("post", body), data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "The board did not accept it. Try again in a minute.");
+  }
+  const LIMIT = 20000;
+  let files = [];
+  const packed = (text) => [text, ...files.map((f) => { const fence = "`".repeat(Math.max(3, ...[...f.text.matchAll(/`+/g)].map((x) => x[0].length + 1))); return "File: " + f.name + "\n" + fence + "\n" + f.text.replace(/\n?$/, "\n") + fence; })].join("\n\n");
+  function drawFiles() {
+    for (const box of document.querySelectorAll(".files")) box.replaceChildren(...files.map((f) => { const x = el("button", "", "\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Remove " + f.name); x.onclick = () => { files = files.filter((y) => y !== f); drawFiles(); }; return el("span", "", f.name, x); }));
+  }
+  async function attach(list) {
+    const no = [];
+    for (const file of list) {
+      const name = file.name.replace(/[\r\n`]/g, " ").slice(0, 100);
+      if (file.size > LIMIT * 4) { no.push(name + " is too long. A task and its files can have " + count(LIMIT) + " characters together."); continue; }
+      let text; try { text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()); } catch { text = "\0"; }
+      if (text.includes("\0")) { no.push(name + " is not a text file. Code, notes, CSV and other plain text work; pictures, PDF and Word files do not."); continue; }
+      if (!text.trim()) { no.push(name + " is empty."); continue; }
+      files.push({ name, text: text.replace(/\r\n/g, "\n") });
+      if (packed("").length > LIMIT - 200) { files.pop(); no.push(name + " is too long. A task and its files can have " + count(LIMIT) + " characters together."); }
+    }
+    drawFiles();
+    if (no.length) { if (sheet.open) hint(no.join(" "), true); else planSheet("Not attached", ...no.map((x) => el("p", "", x))); } else (sheet.open ? $("text") : $("ask")).focus();
+  }
+  for (const b of document.querySelectorAll(".clip")) b.onclick = () => $("file").click();
+  $("file").onchange = () => { attach([...$("file").files]); $("file").value = ""; };
+  { // or drop them anywhere
+    const has = (e) => e.dataTransfer?.types.includes("Files"); let gone;
+    addEventListener("dragover", (e) => { if (!has(e)) return; e.preventDefault(); clearTimeout(gone); document.body.classList.add("dropping"); gone = setTimeout(() => document.body.classList.remove("dropping"), 200); });
+    addEventListener("drop", (e) => { if (!has(e)) return; e.preventDefault(); document.body.classList.remove("dropping"); if (!$("plan").open) attach([...e.dataTransfer.files]); });
+  }
   $("compose").onsubmit = async (e) => {
     e.preventDefault();
     const text = $("text").value.trim(), dest = to;
     if (!text || $("send").disabled) return;
     $("send").disabled = true; hint("Sending");
     try {
-      // The helpers see one message only, so a reply takes the answer it is about along.
-      const about = replyTo && AUTO.includes(dest) ? msgs.find((m) => m.at === replyTo) : null;
-      const full = about ? text + "\n\nYour earlier answer, for context:\n" + about.text.split(/\n\n?(?=Automatic check)/)[0].slice(0, 6000) : text;
-      const r = await api("post", { to: dest, text: full, ...(replyTo && !AUTO.includes(dest) ? { reply_to: replyTo } : {}) });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || "The board did not accept it. Try again in a minute.");
-      $("text").value = ""; grow(); replyTo = null; shut();
-      await load();
+      await postTask({ to: dest, text: packed(text), ...(replyTo ? { reply_to: replyTo } : {}) }); // the server gives the helper the conversation before it
+      $("text").value = ""; files = []; drawFiles(); grow();
+      if (current === null) shut();
+      await load(); hint();
+      if (current !== null) { const pane = $("thread"); pane.scrollTop = pane.scrollHeight; }
     } catch (err) { hint(err.message, true); $("send").disabled = false; }
   };
 
   // the box at the top, for a new task
-  for (const who of Object.keys(HINTS)) $("qto").append(new Option(nameOf(who), who));
-  function give(who) { quickTo = who; $("qto").value = who; $("ask").placeholder = "What should " + nameOf(who) + " do?"; $("quick").title = HINTS[who]; }
+  for (const who of Object.keys(HINTS)) $("qto").append(new Option(optionOf(who), who));
+  function give(who) { quickTo = who; $("qto").value = who; $("ask").placeholder = who === "compare" ? "What should three models answer?" : "What should " + nameOf(who) + " do?"; $("quick").title = HINTS[who]; }
   $("qto").onchange = () => { give($("qto").value); $("ask").focus(); };
   give(quickTo);
   $("ask").oninput = () => { const t = $("ask"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; $("askSend").disabled = !t.value.trim(); };
@@ -578,9 +663,8 @@
     if (!text || $("askSend").disabled) return;
     $("askSend").disabled = true;
     try {
-      const r = await api("post", { to: quickTo, text }), data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || "The board did not accept it. Try again in a minute.");
-      $("ask").value = ""; $("ask").oninput(); news = null;
+      await postTask({ to: quickTo, text: packed(text) });
+      files = []; drawFiles(); $("ask").value = ""; $("ask").oninput(); news = null;
       await load();
     } catch (err) { compose(quickTo); $("text").value = text; grow(); hint(err.message, true); $("askSend").disabled = false; } // the full form shows what went wrong
   };
@@ -653,7 +737,7 @@
   function near(key, on) { document.querySelector(`.svc[data-key="${key}"]`)?.classList.toggle("near", on); for (const p of document.querySelectorAll(".post")) if (kin(p.dataset.who) === key) p.classList.toggle("near", on); }
   function drawPosts() {
     for (const p of document.querySelectorAll(".post")) {
-      const who = kin(p.dataset.who), s = services.find((x) => x.key === who), n = threads.filter((t) => kin(t.root.to) === who && ["waiting", "working"].includes(t.status)).length;
+      const who = kin(p.dataset.who), s = services.find((x) => x.key === who), n = threads.filter((t) => teamOf(t.q.to).includes(who) && ["waiting", "working"].includes(t.status)).length;
       p.querySelector("small").textContent = n ? (n === 1 ? "1 open task" : n + " open tasks") : s?.main ? pct(s.main.left) + "% left" : "limit unknown";
       const i = p.querySelector("i"); i.style.setProperty("--left", s?.main ? s.main.left : 0); i.style.setProperty("--c", { "": "var(--lime)", warn: "var(--warn)", bad: "var(--bad)" }[s?.mood] || "var(--edge2)");
     }
@@ -718,8 +802,8 @@
     const list = [...models].sort((a, b) => b[1].ok - a[1].ok).slice(0, 10).map(([name, m]) => [name, m.ok, m.failed ? m.failed + " (" + Math.round((m.failed / (m.ok + m.failed)) * 100) + "%)" : 0, m.ok && !name.startsWith("antigravity") ? Math.round(m.ms / m.ok / 1000) + " s" : "", resting.has(name) ? "Resting until " + clock.format(resting.get(name)) : "Available"]);
     tiles.push(tile("modelT", "Models, last 14 days", list.length ? table(["Model", "Answered", "Failed", "Average", "Now"], list) : el("p", "dim", "No model has been asked since counting began. Send a task and it appears here.")));
 
-    const mid = (who) => { const t = threads.filter((x) => x.root.to === who && x.status === "answered").map((x) => x.replies[0].at - x.root.at).sort((a, b) => a - b); return [t.length, t.length ? span(t[Math.floor(t.length / 2)]) : "No answers yet"]; };
-    tiles.push(tile("workT", "Time to answer on the board", table(["Helper", "Answers", "Typical time"], [["OpenRouter", ...mid("openrouter")], ["Antigravity agent", ...mid("antigravity-agent")], ["Antigravity app", ...mid("antigravity")]]), foot("From the last 50 messages.")));
+    const mid = (who) => { const t = threads.filter((x) => x.q.to === who && x.status === "answered").map((x) => x.said.at - x.q.at).sort((a, b) => a - b); return [t.length, t.length ? span(t[Math.floor(t.length / 2)]) : "No answers yet"]; };
+    tiles.push(tile("workT", "Time to answer on the board", table(["Helper", "Answers", "Typical time"], [["OpenRouter", ...mid("openrouter")], ["Model comparison", ...mid("compare")], ["Antigravity agent", ...mid("antigravity-agent")], ["Antigravity app", ...mid("antigravity")]]), foot("From the last 50 messages.")));
     $("mosaic").replaceChildren(...tiles);
     const li = list.map(([name, ok, failed, avg, now]) => { const x = el("li", now === "Available" ? "" : "rest", el("i"), el("span", "", name.replace(/^.*\//, "")), el("em", "", now === "Available" ? ok + (avg ? ", " + avg : "") : now.replace("Resting ", "rests "))); x.title = name + ": " + ok + " answered, " + failed + " failed"; return x; });
     $("models").replaceChildren(el("h3", "", "Models", el("span", "", "answers, time")), li.length ? el("ul", "", ...li) : el("p", "dim", "No model asked yet. Send a task and it appears here."));
@@ -749,6 +833,35 @@
   $("toUsage").onclick = () => { const go = !document.body.classList.contains("usage"); history.replaceState(null, "", location.pathname + location.search + (go ? "#usage" : "")); view(go ? "usage" : "board"); };
   addEventListener("hashchange", () => view(location.hash.slice(1)));
 
+  // ---------- alerts and the app ----------
+  // Not inside Antigravity's side pane: that page has no address of its own to install or to alert from.
+  const own = !paneToken && window.top === window && isSecureContext;
+  let alertsOn = false, worker = null;
+  if (own) {
+    const l = el("link"); l.rel = "manifest"; l.href = "?board=manifest"; const i = el("link"); i.rel = "apple-touch-icon"; i.href = "?board=icon"; document.head.append(l, i);
+    if ("Notification" in window) {
+      $("alerts").hidden = false;
+      const draw = () => { alertsOn = Notification.permission === "granted" && store.get("tb-alerts") === "on"; $("alerts").textContent = alertsOn ? "Alerts on" : "Alerts"; $("alerts").setAttribute("aria-pressed", String(alertsOn)); $("alerts").title = alertsOn ? "You get an alert when an answer is ready. Press to stop." : "Get an alert when an answer is ready, while this board stays open."; };
+      $("alerts").onclick = async () => {
+        if (alertsOn) store.set("tb-alerts", "off");
+        else if ((await Notification.requestPermission()) === "granted") store.set("tb-alerts", "on");
+        else planSheet("Alerts are blocked", el("p", "", "Your browser does not let this page show alerts. Open the site settings beside the address, allow notifications, then press Alerts again."));
+        draw();
+      };
+      draw();
+      navigator.serviceWorker?.register("?board=worker", { scope: location.pathname }).then(() => navigator.serviceWorker.ready).then((w) => { worker = w; }).catch(() => {}); // phones show alerts only through it
+      navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.open) show(e.data.open); });
+    }
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); $("install").hidden = false; $("install").onclick = async () => { $("install").hidden = true; await e.prompt(); }; });
+    addEventListener("appinstalled", () => { $("install").hidden = true; });
+  }
+  function alertFor({ t, m }) {
+    if (!alertsOn || (document.hasFocus() && !document.hidden)) return;
+    const title = nameOf(m.from) + (/^No answer/.test(m.text) ? " could not answer" : " answered"), what = { body: titleOf(t.q.text), tag: "tb-" + t.root.at, data: t.root.at, icon: "?board=icon" };
+    if (worker) return worker.showNotification(title, what).catch(() => {});
+    try { const n = new Notification(title, what); n.onclick = () => { window.focus(); n.close(); show(t.root.at); }; } catch {}
+  }
+
   // ---------- loading ----------
   async function load() {
     try {
@@ -768,21 +881,24 @@
           if (/^Automatic check by gemini/m.test(m.text)) scene.carry("gemini", m.to); // Gemini did the checking
         });
         if (live && t && m.from !== "user" && !(sheet.open && current === t.root.at)) news = { t, m };
+        if (live && t && m.from !== "user") alertFor({ t, m });
       });
       drawBelt();
       if (sheet.open && current && (changed || threads.some((t) => t.root.at === current && t.status === "working"))) drawSheet();
       msgs.forEach((m) => seen.add(m.at));
-      scene.busy([...new Set(threads.filter((t) => t.status === "working").map((t) => kin(t.root.to)))]);
+      scene.busy([...new Set(threads.filter((t) => t.status === "working").flatMap((t) => teamOf(t.q.to)))]);
       speak(); loadedOnce = true;
     } catch (e) { down = String(e.message).replace(/\.$/, ""); speak(); }
   }
-  // Every load costs the free storage quota: none while the page is hidden, and slower when nothing happens.
+  // None while the page is hidden, unless the person waits for an alert about a running task; slower when nothing happens.
   let timer;
   async function loop() {
     clearTimeout(timer);
-    if (document.hidden) return;
+    const working = () => threads.some((t) => t.status === "working");
+    const app = () => threads.some((t) => t.status === "waiting" && t.q.to === "antigravity"); // the app on this computer needs minutes
+    if (document.hidden && !(alertsOn && (working() || app()))) return;
     await load();
-    timer = setTimeout(loop, threads.some((t) => t.status === "working") ? 10000 : idle < 20 ? 15000 : 60000);
+    timer = setTimeout(loop, working() ? (document.hidden ? 20000 : 10000) : idle < 20 && !document.hidden ? 15000 : 60000);
   }
   document.addEventListener("visibilitychange", () => { idle = 0; loop(); loadUsage(); });
   for (const p of document.querySelectorAll(".post")) { p.onclick = () => { if (HINTS[p.dataset.who]) { give(p.dataset.who); $("ask").focus(); } else $("toUsage").click(); }; p.onpointerenter = () => near(kin(p.dataset.who), true); p.onpointerleave = () => near(kin(p.dataset.who), false); }

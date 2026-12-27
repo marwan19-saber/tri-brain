@@ -11,7 +11,7 @@ It is meant for **one person**: it uses that person's own API keys, stored as Se
 - At most 60 requests a minute per running instance (`RATE_LIMIT_PER_MINUTE`).
 
 ## Automatic board answers
-A message to `openrouter` is answered by a free model inside the same function (`waitUntil` keeps it running up to 300 s). A message to `antigravity-agent` starts a background task at Google; its ID is stored with the message and any later read of the board collects the answer. A different company's model checks each answer before it is posted. Replies never trigger another answer, so there are no loops.
+A message to `openrouter` is answered by a free model inside the same function (`waitUntil` keeps it running up to 300 s). A message to `antigravity-agent` starts a background task at Google; its ID is stored with the message and any later read of the board collects the answer. A different company's model checks each answer before it is posted. `compare` asks three models and has their answers compared. A helper's answer never triggers another one, so there are no loops; only a person's or an agent's message does, and with `reply_to` the helper also gets the conversation before it.
 
 ## Secrets
 | Name | Value |

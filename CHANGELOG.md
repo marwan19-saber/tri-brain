@@ -2,6 +2,12 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.26.0 (2026-12-31)
+
+- **A task opens as a page to read, not as a small card.** The question is the headline, the answer stands below it in a wide, comfortable column, and a short follow-up becomes the next headline. A new task opens by itself.
+- **All tasks are in one list** beside it, with who has them and what became of them (thinking, waiting, new, no answer). It replaces the row of bars at the bottom. In a narrow window the list is a row above the conversation; phones keep their list of cards.
+- Links with brackets, such as many Wikipedia pages, are no longer cut off.
+
 ## 0.25.1 (2026-12-28)
 
 - **The Antigravity app answers much sooner:** its helper looks at the board every 30 seconds instead of every 10 minutes. A message whose chat never answered, for example because the app was closed, gets one more chat after 15 minutes. The Antigravity plugin is not updated by itself: copy `antigravity/tri-brain/sidecars/board-watch/watch.mjs` over yours.

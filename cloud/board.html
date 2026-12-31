@@ -16,7 +16,7 @@
     --display: Bricolage, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
     --sans: Instrument, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
-    --out: cubic-bezier(0.16, 1, 0.3, 1); --edge: clamp(14px, 1.8vw, 28px); --hero: clamp(440px, 39vw, 660px);
+    --out: cubic-bezier(0.16, 1, 0.3, 1); --edge: clamp(14px, 1.8vw, 28px); --hero: clamp(440px, 34vw, 640px);
   }
   * { box-sizing: border-box; } [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
@@ -31,7 +31,7 @@
   h1.sr { margin: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  #app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  #app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
   #top { display: flex; align-items: center; gap: 10px; padding: 12px var(--edge) 10px; }
   #brand { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 4px 6px 4px 0; font: 600 1.25rem/1 var(--display); } #brand svg { width: 34px; height: 30px; }
   #find { position: relative; margin-left: 14px; } #find svg { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
@@ -39,9 +39,9 @@
   .sift { background: none; border: 1px solid transparent; border-radius: 10px; height: 40px; padding: 0 12px; color: var(--soft); white-space: nowrap; } .sift:hover { color: var(--text); } .sift[aria-pressed="true"] { border-color: var(--text); color: var(--text); } .sift b { font-weight: 600; color: var(--text); margin-left: 5px; } .sift[data-show="failed"] b { color: var(--bad); }
   #acts { margin-left: auto; display: flex; gap: 8px; } #alerts[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--text); }
 
-  /* the wall: asking comes first, then every conversation at full height, newest first */
-  #wall { display: flex; flex-flow: column wrap; align-content: flex-start; gap: 12px; overflow-x: auto; overflow-y: hidden; padding: 2px var(--edge) 4px; scroll-padding: 0 var(--edge); scrollbar-width: none; } #wall::-webkit-scrollbar { display: none; }
-  #hero { flex: none; height: 100%; width: var(--hero); display: flex; flex-direction: column; min-height: 0; padding-right: clamp(6px, 1.4vw, 26px); }
+  /* asking, the list of tasks, and the one that is being read */
+  #wall { display: grid; grid-template: minmax(0, 1fr) / var(--hero) clamp(200px, 16.5vw, 300px) minmax(0, 1fr); gap: 14px; overflow: hidden; padding: 2px var(--edge) var(--edge); }
+  #hero { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-right: clamp(0px, 0.8vw, 14px); }
   #stage { position: relative; flex: 1; min-height: 110px; } #scene { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; } #scene.held { cursor: grabbing; }
   #state { position: relative; z-index: 1; padding: 4px 2px 14px; } #say { font: 600 clamp(1.9rem, 2.7vw, 2.75rem)/1.1 var(--display); letter-spacing: -0.015em; text-wrap: balance; } #say em { font-style: normal; color: var(--c); }
   #sub { color: var(--soft); margin-top: 7px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; } #sub:empty { display: none; } #act { margin-top: 10px; }
@@ -49,27 +49,29 @@
   .ask textarea { display: block; width: 100%; resize: none; background: none; border: 0; outline: 0; } #ask { padding: 14px 16px 8px; min-height: 64px; max-height: 26vh; font-size: 1.2rem; line-height: 1.45; }
   #pick { border: 0; margin: 0; padding: 0 0 4px; min-width: 0; }
   #pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 4px; }
-  .who { grid-column: span 2; position: relative; display: grid; align-content: space-between; min-height: 74px; padding: 10px 13px 9px; border-radius: 14px; background: var(--c); color: var(--ink); cursor: pointer; transition: transform 150ms var(--out); } .who:nth-of-type(n + 4) { grid-column: span 3; min-height: 58px; } .who:hover { transform: translateY(-2px); }
+  .who { grid-column: span 2; position: relative; display: grid; align-content: space-between; row-gap: 4px; min-height: 74px; padding: 10px 13px 9px; border-radius: 14px; background: var(--c); color: var(--ink); cursor: pointer; transition: transform 150ms var(--out); } .who:nth-of-type(n + 4) { grid-column: span 3; min-height: 58px; } .who:hover { transform: translateY(-2px); }
   .who:has(:checked) { box-shadow: 0 0 0 3px var(--raise), 0 0 0 5px var(--c); } .who:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 5px; }
-  .who input { position: absolute; opacity: 0; pointer-events: none; } .who i { position: absolute; right: 11px; top: 12px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); } .who:has(:checked) i { background: var(--ink); } .who b { font: 600 1.02rem/1.2 var(--display); padding-right: 20px; } .who small { display: none; } .who span { font-size: 0.84rem; font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .who input { position: absolute; opacity: 0; pointer-events: none; } .who i { position: absolute; right: 11px; top: 12px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); } .who:has(:checked) i { background: var(--ink); } .who b { font: 600 0.98rem/1.2 var(--display); letter-spacing: -0.015em; padding-right: 18px; } .who small { display: none; } .who span { font-size: 0.84rem; font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .foot { display: flex; align-items: center; gap: 6px; padding: 2px 4px 4px; } .foot .hint { flex: 1; min-width: 0; font-size: 0.875rem; line-height: 1.35; color: var(--soft); padding-left: 4px; } .hint.bad { color: var(--bad); } .foot .btn { min-width: 84px; }
   .files { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 10px 6px; } .files:empty { display: none; } .files span { display: inline-flex; align-items: center; max-width: 100%; padding-left: 11px; border-radius: 8px; background: var(--raise2); font-size: 0.875rem; overflow-wrap: anywhere; } .files button { background: none; border: 0; min-width: 32px; height: 32px; color: var(--soft); font-size: 1.1rem; line-height: 1; } .files button:hover { color: var(--text); }
 
-  .talk { flex: none; max-height: 100%; width: clamp(360px, 28vw, 470px); display: flex; flex-direction: column; min-height: 0; border-radius: 20px; background: var(--raise); position: relative; overflow: hidden; } .talk.wide { width: clamp(600px, 100vw - var(--hero) - 2 * var(--edge) - 12px, 1240px); }
+  .talk { min-width: 0; display: flex; flex-direction: column; min-height: 0; border-radius: 20px; background: var(--raise); position: relative; overflow: hidden; }
   .talk.failed, .talk.old { --h: var(--bad); }
-  .talk > header { background: var(--h, var(--c)); color: var(--ink); border-radius: 16px; margin: 6px 6px 0; padding: 13px 16px 15px; display: grid; grid-template-columns: minmax(0, 1fr) auto; } .talk .meta { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; } .talk .meta i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); flex: none; } .talk .meta b { font-weight: 600; }
-  .talk h2 { grid-column: 1 / -1; margin-top: 7px; font: 600 1.32rem/1.22 var(--display); letter-spacing: -0.012em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .talk .shut { display: none; }
+  .talk > header { background: var(--h, var(--c)); color: var(--ink); border-radius: 16px; margin: 6px 6px 0; padding: 16px clamp(18px, 2vw, 32px) 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; } .talk .meta { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; } .talk .meta i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); flex: none; } .talk .meta b { font-weight: 600; }
+  .talk h2 { grid-column: 1 / -1; margin-top: 8px; font: 600 clamp(1.4rem, 1.95vw, 2.1rem)/1.16 var(--display); letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .talk .shut { display: none; }
   .talk .new { margin-left: auto; color: var(--text); background: var(--ink); border-radius: 6px; padding: 1px 8px; font-weight: 600; font-size: 0.8rem; }
-  .flow { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px 22px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-  .turn + .turn { margin-top: 24px; } .turn .by { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-size: 0.875rem; color: var(--soft); } .turn .by b { font-weight: 600; color: var(--c); }
-  .turn.mine { margin-left: 28px; padding: 11px 15px 12px; border-radius: 14px; background: var(--raise2); } .turn.mine .body { font-size: 0.97rem; }
+  .flow { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px clamp(24px, 2.4vw, 38px) 32px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .flow > * { max-width: 47rem; } .talk.wide .flow > :has(.versus) { max-width: none; } .turn > .body { font-size: 1.07rem; line-height: 1.62; }
+  .turn + .turn { margin-top: 28px; } .turn .by { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-size: 0.875rem; color: var(--soft); } .turn .by b { font-weight: 600; color: var(--c); }
+  .turn.mine { margin-left: 28px; padding: 11px 15px 12px; border-radius: 14px; background: var(--raise2); } .turn.mine > .body { font-size: 1rem; }
+  .turn.brief { margin-left: 0; padding: 22px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .turn.brief > .body { font: 600 1.4rem/1.25 var(--display); letter-spacing: -0.012em; } .turn.brief + .turn { margin-top: 14px; }
   .under { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 10px; color: var(--soft); font-size: 0.875rem; } .under .ok { color: var(--text); } .under .ok::before { content: ""; display: inline-block; width: 9px; height: 5px; margin-right: 8px; border: solid var(--c); border-width: 0 0 2px 2px; transform: translateY(-3px) rotate(-45deg); }
   .points { margin-top: 14px; padding: 13px 16px; border-radius: 12px; background: var(--raise2); font-size: 0.95rem; } .points > strong { display: block; font-weight: 600; margin-bottom: 4px; } .points .find { margin-top: 12px; } .points .find code { display: block; width: fit-content; max-width: 100%; font: 0.86rem var(--mono); background: var(--code); border-radius: 6px; padding: 4px 9px; overflow-wrap: anywhere; } .points .find p { margin-top: 6px; } .points .find p + p { color: var(--soft); } .points > span { display: block; margin-top: 8px; font-size: 0.875rem; color: var(--soft); }
   .body { overflow-wrap: anywhere; } .body p, .body ul, .body ol { margin: 0 0 0.75em; } .body > :last-child { margin-bottom: 0; } .body ul, .body ol { padding-inline-start: 1.35em; } .body li + li { margin-top: 0.25em; } .body h3 { font: 600 1.06rem/1.35 var(--sans); margin: 1.1em 0 0.35em; } .body strong { font-weight: 600; }
   .body code { font: 0.88em var(--mono); background: var(--code); border-radius: 5px; padding: 2px 6px; }
   .code { position: relative; margin: 0 0 0.9em; } .code pre { margin: 0; background: var(--code); border-radius: 12px; padding: 15px 16px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } .code pre code { background: none; padding: 0; font-size: 0.86rem; line-height: 1.6; } .code button { position: absolute; top: 8px; right: 8px; background: var(--raise2); border: 0; border-radius: 7px; padding: 4px 11px; font-size: 0.8rem; opacity: 0; transition: opacity 150ms; } .code:hover button, .code button:focus-visible { opacity: 1; } @media (hover: none) { .code button { opacity: 1; } }
     .differ { margin-bottom: 20px; } .differ h3 { font: 600 1.6rem/1.15 var(--display); letter-spacing: -0.02em; margin-bottom: 9px; } .differ .body { max-width: 74ch; font-size: 1.03rem; } .differ > span { display: block; margin-top: 9px; font-size: 0.875rem; color: var(--soft); }
-  .versus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 0 24px; } .versus section { min-width: 0; padding-top: 13px; border-top: 3px solid var(--c); margin-bottom: 18px; } .versus h4 { font: 600 1rem/1.35 var(--sans); overflow-wrap: anywhere; } .versus h4 span { display: block; font-weight: 400; font-size: 0.8rem; color: var(--soft); margin-bottom: 9px; }
+  .versus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 0 20px; } .versus .body { font-size: 0.98rem; line-height: 1.55; } .versus section { min-width: 0; padding-top: 13px; border-top: 3px solid var(--c); margin-bottom: 18px; } .versus h4 { font: 600 1rem/1.35 var(--sans); overflow-wrap: anywhere; } .versus h4 span { display: block; font-weight: 400; font-size: 0.8rem; color: var(--soft); margin-bottom: 9px; }
   mark { background: color-mix(in srgb, var(--antigravity) 30%, transparent); color: inherit; border-radius: 3px; box-shadow: 0 2px 0 var(--antigravity); }
   .busy { display: grid; gap: 11px; } .busy p { color: var(--soft); } .busy p b { font: 600 1.5rem/1.2 var(--display); color: var(--c); font-variant-numeric: tabular-nums; margin-right: 8px; } .busy u { display: block; height: 11px; border-radius: 6px; background: linear-gradient(90deg, var(--raise2) 35%, var(--c) 50%, var(--raise2) 65%) 100% 0 / 300% 100%; opacity: 0.55; } .busy u:nth-of-type(2) { width: 86%; } .busy u:nth-of-type(3) { width: 58%; }
   .reply textarea { display: block; width: 100%; resize: none; background: none; border: 0; outline: 0; } .reply:focus-within { box-shadow: 0 0 0 2px var(--c); } .reply { margin: 0 8px 8px; padding: 2px; border-radius: 14px; background: color-mix(in srgb, var(--text) 7%, transparent); } .reply textarea { padding: 10px 14px; min-height: 44px; max-height: 30vh; } .reply .foot { display: none; } .reply:focus-within .foot, .reply.on .foot { display: flex; } .reply select { height: 40px; max-width: 170px; border: 0; border-radius: 10px; background: var(--raise); padding: 0 8px; } .reply select option { background: var(--raise); } .reply .foot .hint { font-size: 0.8rem; }
@@ -77,11 +79,14 @@
   .shot { display: block; width: fit-content; max-width: 100%; margin-bottom: 10px; } .shot img { display: block; max-width: 100%; max-height: 260px; border-radius: 12px; } .files img { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; margin: 0 9px 0 -7px; }
   .body a { color: inherit; text-decoration-color: var(--c); text-underline-offset: 3px; text-decoration-thickness: 2px; } .body a small { color: var(--soft); font-size: 0.82em; }
   .ran { margin-top: 14px; padding: 6px 16px; border-radius: 12px; background: var(--raise2); font-size: 0.95rem; } .ran summary { min-height: 32px; padding: 5px 0; font-weight: 600; cursor: pointer; } .ran summary.no { color: var(--bad); } .ran .code { margin: 8px 0; } .ran > span { display: block; padding-bottom: 8px; font-size: 0.875rem; color: var(--soft); }
-  #none { height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 350px; color: var(--soft); padding: 0 20px; } #none b { display: block; font: 600 1.4rem/1.2 var(--display); color: var(--text); margin-bottom: 6px; }
+  #none { grid-column: 2 / -1; height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 370px; color: var(--soft); padding: 0 20px; } #none b { display: block; font: 600 1.4rem/1.2 var(--display); color: var(--text); margin-bottom: 6px; }
 
-  /* every conversation as one bar: colour says who, light says what is on screen */
-  #map { display: flex; gap: 20px; padding: 6px var(--edge) 12px; overflow-x: auto; scrollbar-width: none; position: relative; } #map div { flex: var(--n) 1 0; min-width: calc(var(--n) * 24px); max-width: calc(var(--n) * 120px); } #map small { display: block; font-size: 0.8rem; color: var(--soft); white-space: nowrap; } #map p { display: flex; gap: 4px; }
-  #map button { flex: 1; min-width: 20px; height: 24px; padding: 9px 0; background: none; border: 0; } #map button::before { content: ""; display: block; height: 6px; border-radius: 3px; background: var(--c); opacity: 0.38; transition: opacity 200ms, transform 200ms var(--out); } #map button:hover::before, #map button.here::before { opacity: 1; } #map button.new::before { opacity: 1; transform: scaleY(1.7); }
+  /* the list: the open task wears the colour of its header */
+  #map { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 0 2px; } #map section + section { margin-top: 14px; } #map h2 { font: 500 0.875rem/1.3 var(--sans); color: var(--soft); padding: 4px 12px 6px; }
+  #map button { display: block; width: 100%; text-align: start; background: none; border: 0; border-radius: 14px; padding: 9px 12px 11px; transition: background 150ms; } #map button:hover { background: var(--raise); } #map button:focus-visible { outline-offset: -2px; }
+  #map span { display: flex; align-items: center; gap: 7px; font-size: 0.84rem; color: var(--soft); white-space: nowrap; } #map i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); } #map em { font-style: normal; overflow: hidden; text-overflow: ellipsis; } #map small { margin-inline-start: auto; font-size: inherit; font-variant-numeric: tabular-nums; } #map .new { color: var(--text); font-weight: 600; } #map .failed small, #map .old small { color: var(--bad); }
+  #map button b { font-weight: 500; line-height: 1.35; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  #map [aria-current] { background: var(--c); color: var(--ink); } #map [aria-current]:is(.failed, .old) { background: var(--bad); } #map [aria-current]:hover { background: var(--c); } #map [aria-current]:is(.failed, .old):hover { background: var(--bad); } #map button[aria-current] :is(span, small) { color: var(--ink); } #map [aria-current] i { background: var(--ink); }
   #tip { position: fixed; z-index: 8; bottom: 52px; max-width: 320px; padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--ink); font-size: 0.875rem; line-height: 1.35; pointer-events: none; }
 
   /* usage */
@@ -101,10 +106,15 @@
   .fill { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; } .fill b { flex: 1 1 100%; font-weight: 600; } .fill input { width: 70px; height: 42px; background: var(--raise2); border: 0; border-radius: 9px; padding: 0 10px; }
   body.dropping::after { content: "Drop to attach"; position: fixed; inset: 12px; z-index: 9; display: grid; place-content: center; border: 2px dashed var(--text); border-radius: 20px; background: color-mix(in srgb, var(--field) 92%, transparent); font: 600 2.2rem/1.2 var(--display); pointer-events: none; }
 
+  @media (min-width: 761px) { .talk:not(.now) { display: none; } }
+  /* a narrow window: the list becomes a row above the conversation */
+  @media (max-width: 1180px) and (min-width: 761px) {
+    #wall { --hero: clamp(340px, 42vw, 440px); grid-template: auto minmax(0, 1fr) / var(--hero) minmax(0, 1fr); } #hero { grid-row: 1 / -1; } #none { grid-column: 2; grid-row: 1 / -1; } #map { display: flex; overflow: auto hidden; gap: 4px; padding: 0; } #map section { display: contents; } #map h2 { display: none; } #map button { flex: 0 0 190px; background: var(--raise); }
+  }
   @media (max-width: 1180px) { #left { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* low windows, a phone held sideways, large zoom: the brain gives its space to the task box first */
   @media (max-height: 620px) and (min-width: 761px) { #hero { overflow-y: auto; scrollbar-width: none; } #stage { min-height: 0; } #quick { flex: none; } }
-  @media (max-height: 480px) and (min-width: 761px) { #stage, #map { display: none; } #top { padding-block: 7px 5px; } #ask { min-height: 46px !important; padding-block: 9px 4px; } .who.who { min-height: 45px; padding-block: 6px 5px; } .who span { line-height: 1.15; } #state { padding-bottom: 7px; } #state #say { font-size: 1.45rem; } }
+  @media (max-height: 480px) and (min-width: 761px) { #stage { display: none; } #top { padding-block: 7px 5px; } #ask { min-height: 46px !important; padding-block: 9px 4px; } .who.who { min-height: 45px; padding-block: 6px 5px; } .who span { line-height: 1.15; } #state { padding-bottom: 7px; } #state #say { font-size: 1.45rem; } }
   @media (max-height: 700px) and (min-width: 761px) { .who { min-height: 60px; } .who:nth-of-type(n + 4) { min-height: 50px; } #ask { min-height: 54px; } #say { font-size: 1.8rem; } }
 
   /* phone and side pane: a list; a tap opens a conversation over the whole screen */
@@ -112,7 +122,7 @@
     body { overflow: auto; } html, body { height: auto; } #app { display: block; min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); } #top { flex-wrap: wrap; padding: max(10px, env(safe-area-inset-top)) 14px 6px; } #find { order: 5; margin: 0; flex: 1 1 40%; } #q { width: 100%; } .sift { order: 6; padding: 0 8px; } #brand { margin-right: auto; } #acts { margin: 0; gap: 6px; } #acts .btn { padding: 10px 12px; }
     #wall { display: block; overflow: visible; padding: 0 12px 28px; } #hero { width: auto; padding: 0; margin-bottom: 16px; } #stage { height: 27vh; min-height: 180px; flex: none; } #sub { -webkit-line-clamp: 2; } #map, #tip { display: none; } #say { font-size: 2rem; }
     .who { grid-column: span 3; } .who:first-of-type { grid-column: 1 / -1; } .who:nth-of-type(n) { min-height: 64px; } input, textarea, select { font-size: 16px !important; } #q, .sift, #brand, #acts .btn, .foot .btn, .again, .link, .files button, .bar .btn, .reply select { min-height: 44px; } .icon { width: 44px; height: 44px; } #find svg { top: 13px; } .files button { min-width: 44px; } .code button { min-height: 36px; } #ask { font-size: 1.12rem !important; }
-    .talk, .talk.wide { width: auto; margin-bottom: 10px; border-radius: 18px; } .flow { padding: 14px 18px 17px; }
+    .talk, .talk.wide { width: auto; margin-bottom: 10px; border-radius: 18px; } .talk > header { padding: 13px 16px 15px; } .talk h2 { font-size: 1.36rem; } .flow { padding: 14px 18px 17px; } .turn > .body { font-size: 1.03rem; }
     .talk:not(.open) { cursor: pointer; } .talk:not(.open) .flow { max-height: 116px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); pointer-events: none; } .talk:not(.open) .reply { display: none; } .talk:not(.open).failed .flow { mask-image: none; -webkit-mask-image: none; pointer-events: auto; max-height: none; }
     .talk.open { position: fixed; inset: 0; z-index: 7; margin: 0; border-radius: 0; background: var(--field); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); } .talk.open .shut { display: grid; order: -1; margin: 0 4px 0 -10px; color: var(--ink); } .talk.open > header { grid-template-columns: auto minmax(0, 1fr); align-items: center; } .talk.open .reply { background: var(--raise); } body:has(.talk.open) { overflow: hidden; }
     .col:nth-last-child(even) small { visibility: hidden; } #left, #mosaic { grid-template-columns: minmax(0, 1fr); } .svc { padding: 17px; } .tile { padding: 17px; } .modelT th:nth-child(4), .modelT td:nth-child(4) { display: none; } .modelT td:last-child { white-space: normal; overflow-wrap: normal; } #usage { overflow: visible; padding-inline: 12px; }
@@ -120,10 +130,11 @@
   @media (prefers-reduced-motion: no-preference) {
     .busy u { animation: sweep 1.8s linear infinite; } .busy u:nth-of-type(2) { animation-delay: 0.15s; } .busy u:nth-of-type(3) { animation-delay: 0.3s; }
     .talk.in { animation: in 300ms var(--out); } .turn.fresh .body > *, .turn.fresh .versus > *, .turn.fresh .differ { animation: tell 300ms var(--out) backwards; } .turn.fresh .body > :nth-child(2), .turn.fresh .versus > :nth-child(1) { animation-delay: 90ms; } .turn.fresh .body > :nth-child(3), .turn.fresh .versus > :nth-child(2) { animation-delay: 180ms; } .turn.fresh .body > :nth-child(n + 4), .turn.fresh .versus > :nth-child(3) { animation-delay: 270ms; }
-    #map .working::before { animation: beat 1.2s ease-in-out infinite alternate; }
+    #map .working i { animation: beat 1.2s ease-in-out infinite alternate; }
+    @media (min-width: 761px) { .talk.now { animation: tell 200ms var(--out); } }
     @media (max-width: 760px) { .talk.open { animation: up 200ms var(--out); } }
   }
-  @keyframes sweep { to { background-position: 0 0; } } @keyframes in { from { transform: translateX(-70px) scale(0.97); opacity: 0; } } @keyframes tell { from { transform: translateY(8px); opacity: 0; } } @keyframes beat { to { opacity: 1; } } @keyframes up { from { transform: translateY(24px); opacity: 0; } }
+  @keyframes sweep { to { background-position: 0 0; } } @keyframes in { from { transform: translateX(-70px) scale(0.97); opacity: 0; } } @keyframes tell { from { transform: translateY(8px); opacity: 0; } } @keyframes beat { from { opacity: 0.35; } } @keyframes up { from { transform: translateY(24px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -148,8 +159,8 @@
       <div class="foot"><button class="icon" type="button" aria-label="Attach a picture or a text file" title="Attach a picture or a text file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.400 3.400 0 0 1 4.800 4.800l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.600-7.600"/></svg></button><p class="hint" role="status"></p><button id="askSend" class="btn go" type="submit" disabled>Send</button></div>
     </form>
   </section>
+  <nav id="map" aria-label="All tasks"></nav>
 </main>
-<nav id="map" aria-label="All conversations"></nav>
 <main id="usage" aria-label="Usage" tabindex="0"><h1>What is left</h1><p id="fresh" role="status">Loading the numbers</p><div id="left"></div><div id="mosaic"></div><section id="devices" class="tile" hidden><h2>Signed-in devices</h2><ul></ul><p class="foot">A device stays signed in for 180 days. Lost one? Sign it out here.</p></section></main>
 </div>
 <p id="tip" hidden></p>
@@ -226,7 +237,7 @@
     const a = el("a", "", text); a.href = at.href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = at.href; if (!text.includes(at.hostname)) a.append(el("small", "", " " + at.hostname.replace(/^www\./, ""))); return a;
   }
   function inline(parent, text) {
-    for (const part of text.split(/(`[^`\n]+`|\[[^\]\n]+\]\(https:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*\)|https:\/\/[^\s<>()"'`\]*]+[^\s<>()"'`\]*.,;:!?]|\*\*[^*\n]+\*\*)/)) {
+    for (const part of text.split(/(`[^`\n]+`|\[[^\]\n]+\]\(https:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*\)|https:\/\/(?:[^\s<>()"'`\]*]|\([^\s<>()"'`\]*]*\))*(?:[^\s<>()"'`\]*.,;:!?]|\([^\s<>()"'`\]*]*\))|\*\*[^*\n]+\*\*)/)) {
       const md = part.match(/^\[([^\]]+)\]\((https:.+)\)$/);
       if (md) { parent.append(anchor(md[1], md[2])); continue; }
       if (/^https:\/\/\S+$/.test(part)) { parent.append(anchor(part, part)); continue; }
@@ -408,12 +419,12 @@
     $("act").hidden = !action;
   }
 
-  // ---------- conversations, side by side ----------
+  // ---------- one conversation to read, all others in a list beside it ----------
   const titleOf = (text) => (text.replace(/(`{3,})[\s\S]*?\1/g, " ").split("\n").find((l) => l.trim()) || text).replace(/[*`#]/g, "").trim().slice(0, 220);
   const SHOW = { open: (t) => ["waiting", "working"].includes(t.status), failed: (t) => ["failed", "old"].includes(t.status) };
   const wall = $("wall"), cards = new Map(), onScreen = new Set(), done = new Set(); // done: read since the page was opened
   const fresh = (t) => t.said?.at > read && !done.has(t.said.at);
-  let shown = null, opened = null;
+  let shown = null, now = null, opened = null; // now: the conversation that is being read; opened: the one that covers a phone
   const hueOf = (t) => kin(t.status === "note" ? t.root.from : t.q.to);
   const timer = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return s < 3600 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : span(ms); };
   const shortModel = (label) => label.replace(/^[^/\s(]+\//, "").replace(/:free/, "");
@@ -456,7 +467,7 @@
   }
   const stamp = (at) => { const w = el("time", "", (dayName.format(at) === dayName.format(Date.now()) ? "" : dayName.format(at) + ", ") + clock.format(at)); w.dateTime = new Date(at).toISOString(); w.title = new Date(at).toLocaleString(); return w; };
   function turn(m, t) {
-    const mine = m === t.root || m.from === "user", box = el("div", "turn" + (mine ? " mine" : ""));
+    const mine = m === t.root || m.from === "user", brief = mine && m !== t.root && !m.img && m.text.length <= 160 && !/[\n`]/.test(m.text), box = el("div", "turn" + (brief ? " mine brief" : mine ? " mine" : "")); // a short follow-up reads as the next headline
     box.style.setProperty("--c", `var(--${kin(m.from)})`);
     if (m !== t.root && !(m === t.said && t.replies.length === 1)) box.append(el("div", "by", el("b", "", nameOf(m.from)), m.to !== t.q.to && m.from === "user" ? "to " + nameOf(m.to) : "", stamp(m.at)));
     const [main, check] = AUTO.includes(m.from) ? m.text.split(/\n\n?(?=Automatic check)/) : [m.text], [answer, by] = AUTO.includes(m.from) ? main.split(/\n\n(?=Answered by [^\n]*$)/) : [main];
@@ -522,7 +533,7 @@
     const all = [t.root, ...t.parts, ...t.replies].sort((a, b) => a.at - b.at), sig = all.map((m) => m.at).join() + t.status + fresh(t);
     if (sig === c.sig) return c;
     const grew = c.sig && c.n < all.length, title = titleOf(t.root.text), whole = t.root.text.trim() !== title; c.sig = sig; c.n = all.length;
-    c.el.className = ["talk", t.status, all.some((m) => m.from === "compare" && /^### /.test(m.text)) ? "wide" : "", opened === t.root.at ? "open" : "", c.el.classList.contains("in") && !grew ? "in" : ""].filter(Boolean).join(" ");
+    c.el.className = ["talk", t.status, all.some((m) => m.from === "compare" && /^### /.test(m.text)) ? "wide" : "", opened === t.root.at ? "open" : "", now === t.root.at ? "now" : "", c.el.classList.contains("in") && !grew ? "in" : ""].filter(Boolean).join(" ");
     c.el.style.setProperty("--c", `var(--${hueOf(t)})`); c.title.textContent = title; c.title.dir = "auto";
     const from = nameOf(t.root.from), to = nameOf(t.q.to);
     c.meta.replaceChildren(el("i"), el("b", "", { failed: "No answer from " + to, old: "Not started by " + to, note: from + " reported", waiting: t.root.to === "user" ? from + " wrote to you" : "Waiting for " + to }[t.status] || to), stamp(t.said?.at || t.q.at), ...(fresh(t) ? [el("span", "new", "New")] : []));
@@ -532,10 +543,12 @@
     else if (t.status === "old") turns.push(el("p", "dim", "This is more than 24 hours old, so the Antigravity app no longer starts it by itself."));
     if (canRetry(t)) turns.push(retryButton(t));
     c.flow.replaceChildren(...turns);
-    if (grew) { const box = [...c.flow.children].filter((x) => x.classList.contains("turn")).at(-1); if (t.said && box && !box.classList.contains("busy")) box.classList.add("fresh"); c.flow.scrollTop = box ? Math.max(0, box.offsetTop - c.flow.offsetTop - 12) : c.flow.scrollHeight; }
+    if (grew) { const box = [...c.flow.children].filter((x) => x.classList.contains("turn")).at(-1); if (t.said && box && !box.classList.contains("busy")) box.classList.add("fresh"); toTurn(c, box); }
     c.reply.aim(HINTS[t.q.to] ? t.q.to : t.root.from);
     return c;
   }
+  const toTurn = (c, box) => { c.flow.scrollTop = box && box !== c.flow.firstChild ? Math.max(0, box.offsetTop - c.flow.offsetTop - 12) : 0; };
+  const toAnswer = (c) => toTurn(c, [...c.flow.children].filter((x) => x.matches(".turn:not(.mine)")).at(-1));
   const svg = (d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p); return s; };
 
   // What is on screen for a moment counts as read.
@@ -543,7 +556,7 @@
   const watch = new IntersectionObserver((list) => {
     for (const e of list) {
       const id = Number(e.target.dataset.id), on = e.isIntersecting && e.intersectionRatio > 0.55; clearTimeout(seenTimer.get(id));
-      onScreen[on ? "add" : "delete"](id); $("map").querySelector(`[data-id="${id}"]`)?.classList.toggle("here", on);
+      onScreen[on ? "add" : "delete"](id);
       if (on) seenTimer.set(id, setTimeout(() => sawIt(id), 2500));
     }
   }, { threshold: [0, 0.6] });
@@ -558,27 +571,33 @@
     const q = $("q").value.trim().toLowerCase();
     for (const b of document.querySelectorAll("[data-show]")) { const n = threads.filter(SHOW[b.dataset.show]).length; b.hidden = !n && shown !== b.dataset.show; b.querySelector("b").textContent = n || "0"; b.setAttribute("aria-pressed", String(b.dataset.show === shown)); }
     const hits = threads.filter((t) => (!shown || SHOW[shown](t)) && (!q || [t.root, ...t.parts, ...t.replies].some((m) => (m.text + " " + nameOf(m.from) + " " + nameOf(m.to)).toLowerCase().includes(q))) || opened === t.root.at);
-    const want = hits.map((t) => card(t).el); let at = $("hero");
+    const moved = !hits.some((t) => t.root.at === now); if (moved) now = hits[0]?.root.at ?? null;
+    const want = hits.map((t) => card(t).el); let at = $("map");
+    for (const x of want) x.classList.toggle("now", Number(x.dataset.id) === now);
     for (const x of wall.querySelectorAll(".talk")) if (!want.includes(x)) x.remove();
     for (const [id, c] of cards) if (!threads.some((t) => t.root.at === id)) { watch.unobserve(c.el); cards.delete(id); onScreen.delete(id); } // no longer among the last 50 messages
     // a reply that is being written keeps its place, focus and cursor when its conversation moves
     const typing = document.activeElement?.closest?.(".talk") && document.activeElement, from = typing?.selectionStart;
     for (const x of want) { if (at.nextElementSibling !== x) { if (x.isConnected && wall.moveBefore) wall.moveBefore(x, at.nextSibling); else at.after(x); } at = x; }
     if (typing && typing.isConnected && document.activeElement !== typing) { typing.focus({ preventScroll: true }); if (from != null) typing.setSelectionRange(from, from); }
+    if (moved && now) toAnswer(cards.get(now));
     $("none")?.remove();
-    if (!hits.length && loadedOnce) { const n = el("p", "", el("b", "", q ? "Nothing found" : shown ? "All clear" : "Answers appear here"), q ? "No conversation contains \u201c" + $("q").value.trim() + "\u201d." : shown ? "No " + shown + " conversations." : "Each task gets its own column, and you can continue the conversation in it."); n.id = "none"; wall.append(n); }
+    if (!hits.length && loadedOnce) { const n = el("p", "", el("b", "", q ? "Nothing found" : shown ? "All clear" : "Answers appear here"), q ? "No conversation contains \u201c" + $("q").value.trim() + "\u201d." : shown ? "No " + shown + " conversations." : "Write a task. Its answer opens here, and you can continue the conversation."); n.id = "none"; wall.append(n); }
     drawMap(hits); drawPick();
     const news = threads.filter(fresh).length;
     document.title = (news ? "(" + news + ") " : "") + "Tri-Brain";
   }
+  // every task in one list: who has it, when, and what became of it
   function drawMap(hits) {
     const days = new Map(); for (const t of hits) { const d = dayName.format(t.last); days.set(d, [...(days.get(d) || []), t]); }
-    const focus = document.activeElement?.closest?.("#map button")?.dataset.id;
-    $("map").replaceChildren(...[...days].map(([d, list]) => { const box = el("div", "", el("p", "", ...list.map((t) => {
-      const b = el("button", [t.status, fresh(t) ? "new" : "", onScreen.has(t.root.at) ? "here" : ""].join(" ")), title = titleOf(t.root.text); b.type = "button"; b.dataset.id = t.root.at; b.setAttribute("aria-label", title); b.style.setProperty("--c", SHOW.failed(t) ? "var(--bad)" : `var(--${hueOf(t)})`);
-      b.onclick = () => show(t.root.at); b.onpointerenter = b.onfocus = () => { const r = b.getBoundingClientRect(), tip = $("tip"); tip.textContent = title; tip.hidden = false; tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px"; }; b.onpointerleave = b.onblur = () => { $("tip").hidden = true; };
-      return b; })), el("small", "", d === dayName.format(Date.now()) ? "Today" : d)); box.style.setProperty("--n", list.length); return box; }));
-    if (focus) $("map").querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus();
+    const list = $("map"), focus = document.activeElement?.closest?.("#map button")?.dataset.id;
+    list.hidden = !hits.length;
+    list.replaceChildren(...[...days].map(([d, group]) => el("section", "", el("h2", "", d === dayName.format(Date.now()) ? "Today" : d), ...group.map((t) => {
+      const b = el("button", t.status), title = el("b", "", titleOf(t.root.text)), on = t.root.at === now; b.type = "button"; b.dataset.id = t.root.at; title.dir = "auto"; if (on) b.setAttribute("aria-current", "true"); b.style.setProperty("--c", `var(--${hueOf(t)})`);
+      const state = SHOW.failed(t) ? "No answer" : t.status === "working" ? "Thinking" : t.status === "waiting" ? (t.root.to === "user" ? "For you" : "Waiting") : fresh(t) && !on ? "New" : clock.format(t.last);
+      b.append(el("span", "", el("i"), el("em", "", nameOf(t.status === "note" ? t.root.from : t.q.to)), el("small", state === "New" ? "new" : "", state)), title); b.onclick = () => show(t.root.at); return b;
+    }))));
+    if (focus) list.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   }
   // goes to a conversation; on a phone it opens over the list
   const phone = matchMedia("(max-width: 760px)");
@@ -587,20 +606,16 @@
     if (!c.el.isConnected) { shown = null; $("q").value = ""; drawWall(); }
     if (news?.t.root.at === id) { news = null; speak(); }
     if (document.body.classList.contains("usage")) $("toUsage").click();
+    const other = now !== id; now = id;
     if (phone.matches) return open(id);
-    c.el.scrollIntoView({ inline: "center", block: "nearest", behavior: calm ? "auto" : "smooth" }); c.flow.focus({ preventScroll: true });
+    drawWall(); if (other) toAnswer(c);
+    $("map").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); c.flow.focus({ preventScroll: true });
     setTimeout(() => sawIt(id), 1200);
   }
   let back = 0;
-  function open(id) { if (opened) return; opened = id; back = scrollY; cards.get(id).el.classList.add("open"); history.pushState({ talk: id }, ""); setTimeout(() => sawIt(id), 600); }
+  function open(id) { if (opened) return; opened = now = id; back = scrollY; cards.get(id).el.classList.add("open"); history.pushState({ talk: id }, ""); setTimeout(() => sawIt(id), 600); }
   function shut() { if (!opened) return; const id = opened; opened = null; const c = cards.get(id)?.el; c?.classList.remove("open"); drawWall(); scrollTo(0, back); c?.focus({ preventScroll: true }); }
   addEventListener("popstate", shut); phone.addEventListener("change", () => { if (opened) history.back(); });
-  // a normal mouse wheel moves the wall sideways, except over a conversation that can scroll itself
-  wall.addEventListener("wheel", (e) => {
-    if (phone.matches || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-    const own = e.target.closest(".flow, textarea, pre"); if (own && own.scrollHeight > own.clientHeight + 1) return;
-    e.preventDefault(); wall.scrollLeft += e.deltaMode ? e.deltaY * 40 : e.deltaY;
-  }, { passive: false });
   setInterval(() => { for (const b of document.querySelectorAll(".busy")) b.querySelector("b").textContent = timer(Date.now() - b.dataset.since); }, 1000);
 
   // ---------- writing ----------
@@ -679,7 +694,7 @@
   }
   function give(who) { quickTo = who; store.set("tb-to", who); $("pick").querySelector(`[value="${who}"]`).checked = true; $("quick").style.setProperty("--c", `var(--${hue(who)})`); scene.point([who]); }
   give(quickTo);
-  writer($("quick"), $("ask"), $("askSend"), document.querySelector("#quick .hint"), async (text, image) => { await postTask({ to: quickTo, text, image }); shown = null; $("q").value = ""; scene.carry(quickTo); if (phone.matches) document.activeElement?.blur(); wall.scrollTo({ left: 0, behavior: calm ? "auto" : "smooth" }); });
+  writer($("quick"), $("ask"), $("askSend"), document.querySelector("#quick .hint"), async (text, image) => { await postTask({ to: quickTo, text, image }); shown = now = null; $("q").value = ""; scene.carry(quickTo); if (phone.matches) document.activeElement?.blur(); else $("map").scrollTop = 0; }); // the new task is the newest, so it opens
   // what is left stands where the choice is made
   function drawPick() {
     for (const row of document.querySelectorAll(".who")) {
@@ -827,7 +842,7 @@
   }
   const go = (name) => { history.replaceState(null, "", location.pathname + location.search + (name ? "#" + name : "")); view(name); };
   $("toUsage").onclick = () => go(document.body.classList.contains("usage") ? "" : "usage");
-  $("brand").onclick = () => { go(""); shown = null; $("q").value = ""; drawWall(); if (phone.matches) scrollTo({ top: 0, behavior: "smooth" }); else wall.scrollTo({ left: 0, behavior: calm ? "auto" : "smooth" }); };
+  $("brand").onclick = () => { go(""); shown = null; $("q").value = ""; drawWall(); if (phone.matches) scrollTo({ top: 0, behavior: "smooth" }); else $("map").scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); };
   addEventListener("hashchange", () => view(location.hash.slice(1)));
 
 
@@ -895,7 +910,7 @@
   }
   document.addEventListener("visibilitychange", () => { idle = 0; loop(); loadUsage(); });
   addEventListener("focus", () => { for (const id of onScreen) setTimeout(() => sawIt(id), 2500); });
-  $("q").oninput = () => { drawWall(); if (!phone.matches) wall.scrollLeft = $("q").value ? $("hero").offsetWidth - 40 : 0; };
+  $("q").oninput = () => { drawWall(); };
   for (const b of document.querySelectorAll("[data-show]")) b.onclick = () => { shown = shown === b.dataset.show ? null : b.dataset.show; drawWall(); };
   document.addEventListener("keydown", (e) => {
     if ($("plan").open || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -904,10 +919,11 @@
     if (e.key === "u") return $("toUsage").click();
     if (document.body.classList.contains("usage")) return;
     if (e.key === "/") { e.preventDefault(); $("q").focus(); }
-    if (e.key === "n") { e.preventDefault(); wall.scrollTo({ left: 0, behavior: calm ? "auto" : "smooth" }); $("ask").focus({ preventScroll: true }); }
+    if (e.key === "n") { e.preventDefault(); $("ask").focus({ preventScroll: true }); }
     const list = [...wall.querySelectorAll(".talk")], here = list.indexOf(document.activeElement?.closest(".talk"));
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const to = here < 0 ? 0 : here + (e.key === "ArrowRight" ? 1 : -1); if (to < 0) return wall.scrollTo({ left: 0, behavior: "smooth" }); if (list[to]) { e.preventDefault(); show(Number(list[to].dataset.id)); } }
-    if (e.key === "r" && here >= 0) { e.preventDefault(); list[here].querySelector("textarea").focus(); }
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], open = list.findIndex((x) => Number(x.dataset.id) === now);
+    if (step) { const to = list[here < 0 ? open : here + step]; if (to) { e.preventDefault(); show(Number(to.dataset.id)); } }
+    if (e.key === "r" && open >= 0) { e.preventDefault(); list[phone.matches ? Math.max(here, 0) : open].querySelector("textarea").focus(); }
   });
   // This device was signed out: the same address now shows the sign-in page. A half-written task is kept for afterwards.
   let leaving = false;

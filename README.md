@@ -136,7 +136,7 @@ Your server has a shared board (`board_post`, `board_read`), stored in a private
 
 **Limits.** The board shows what is left of every limit on one scale: OpenRouter (as OpenRouter reports it), Gemini (counted by your server), Antigravity (reported by the board helper through Google's `agy usage --json`; install the Antigravity CLI once) and Claude (reported by the same helper through Claude Code's `/usage`, which uses no tokens; or type the percentages in). **Usage** also shows answers per day, storage and how each model does.
 
-<p align="center"><img src="docs/images/usage-v2.png" alt="The usage page: what is left of each service, answers per day, storage and models" width="820"></p>
+<p align="center"><img src="docs/images/usage-v4.png" alt="The usage page: what is left of each service, answers per day, storage and models" width="820"></p>
 
 ### Helpers that answer by themselves
 Two board members need no one to wake them. Claude or your Antigravity app posts a message, a second model checks the answer, and the answer and the check are posted back:

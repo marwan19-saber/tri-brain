@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
 <title>Tri-Brain</title>
@@ -57,7 +57,7 @@
   .talk { min-width: 0; display: flex; flex-direction: column; min-height: 0; border-radius: 20px; background: var(--raise); position: relative; overflow: hidden; }
   .talk.failed, .talk.old { --h: var(--bad); }
   .talk > header { background: var(--h, var(--c)); color: var(--ink); border-radius: 16px; margin: 6px 6px 0; padding: 16px clamp(18px, 2vw, 32px) 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; } .talk .meta { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; } .talk .meta i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); flex: none; } .talk .meta b { font-weight: 600; }
-  .talk h2 { grid-column: 1 / -1; margin-top: 8px; font: 600 clamp(1.4rem, 1.95vw, 2.1rem)/1.16 var(--display); letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .talk .shut { display: none; }
+  .talk h2 { grid-column: 1 / -1; margin-top: 8px; font: 600 clamp(1.4rem, 1.95vw, 2.1rem)/1.16 var(--display); letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .talk .new { margin-left: auto; color: var(--text); background: var(--ink); border-radius: 6px; padding: 1px 8px; font-weight: 600; font-size: 0.8rem; }
   .tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; } .tools .link.bad { color: var(--bad); font-weight: 600; }
   .flow { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px clamp(24px, 2.4vw, 38px) 32px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -65,10 +65,12 @@
   .turn + .turn { margin-top: 28px; } .turn .by { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-size: 0.875rem; color: var(--soft); } .turn .by b { font-weight: 600; color: var(--c); }
   .turn.mine { margin-left: 28px; padding: 11px 15px 12px; border-radius: 14px; background: var(--raise2); } .turn.mine > .body { font-size: 1rem; }
   .from { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 !important; margin-top: 21px !important; } .from li { margin: 0 !important; max-width: 100%; } .from a { display: block; padding: 6px 14px; border-radius: 17px; background: var(--raise2); font-size: 0.92rem; line-height: 1.45; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .from a:hover { background: var(--raise3); }
+  .table { overflow-x: auto; margin: 0 0 0.9em; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } .table table { border-collapse: collapse; font-size: 0.94em; font-variant-numeric: tabular-nums; } .table th { text-align: start; font-weight: 600; white-space: nowrap; } .table :is(th, td) { padding: 8px 21px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; } .table td { min-width: 5.5em; }
+  .body blockquote { margin: 0 0 0.75em; padding-inline-start: 1em; border-inline-start: 2px solid var(--line); color: var(--soft); } .body hr { border: 0; border-top: 1px solid var(--line); margin: 1.4em 0; } .body li > :is(ul, ol) { margin: 0.25em 0 0; } .formula { overflow-x: auto; padding: 0.4em 0 0.9em; } .body math { font-size: 1.1em; }
   .turn.brief { margin-left: 0; padding: 22px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .turn.brief > .body { font: 600 1.4rem/1.25 var(--display); letter-spacing: -0.012em; } .turn.brief + .turn { margin-top: 14px; }
   .under { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 10px; color: var(--soft); font-size: 0.875rem; } .under .ok { color: var(--text); } .under .ok::before { content: ""; display: inline-block; width: 9px; height: 5px; margin-right: 8px; border: solid var(--c); border-width: 0 0 2px 2px; transform: translateY(-3px) rotate(-45deg); }
   .points { margin-top: 14px; padding: 13px 16px; border-radius: 12px; background: var(--raise2); font-size: 0.95rem; } .points > strong { display: block; font-weight: 600; margin-bottom: 4px; } .points .find { margin-top: 12px; } .points .find code { display: block; width: fit-content; max-width: 100%; font: 0.86rem var(--mono); background: var(--code); border-radius: 6px; padding: 4px 9px; overflow-wrap: anywhere; } .points .find p { margin-top: 6px; } .points .find p + p { color: var(--soft); } .points > span { display: block; margin-top: 8px; font-size: 0.875rem; color: var(--soft); }
-  .body { overflow-wrap: anywhere; } .body p, .body ul, .body ol { margin: 0 0 0.75em; } .body > :last-child { margin-bottom: 0; } .body ul, .body ol { padding-inline-start: 1.35em; } .body li + li { margin-top: 0.25em; } .body h3 { font: 600 1.06rem/1.35 var(--sans); margin: 1.1em 0 0.35em; } .body strong { font-weight: 600; }
+  .body { overflow-wrap: anywhere; } .body p, .body ul, .body ol { margin: 0 0 0.75em; } .body > :last-child { margin-bottom: 0; } .body ul, .body ol { padding-inline-start: 1.35em; } .body li + li { margin-top: 0.25em; } .body h3 { font: 600 1.06rem/1.35 var(--sans); margin: 1.1em 0 0.35em; } .body > h3:first-child { margin-top: 0; } .body strong { font-weight: 600; }
   .body code { font: 0.88em var(--mono); background: var(--code); border-radius: 5px; padding: 2px 6px; }
   .code { position: relative; margin: 0 0 0.9em; } .code pre { margin: 0; background: var(--code); border-radius: 12px; padding: 15px 16px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } .code pre code { background: none; padding: 0; font-size: 0.86rem; line-height: 1.6; } .code button { position: absolute; top: 8px; right: 8px; background: var(--raise2); border: 0; border-radius: 7px; padding: 4px 11px; font-size: 0.8rem; opacity: 0; transition: opacity 150ms; } .code:hover button, .code button:focus-visible { opacity: 1; } @media (hover: none) { .code button { opacity: 1; } }
     .differ { margin-bottom: 20px; } .differ h3 { font: 600 1.6rem/1.15 var(--display); letter-spacing: -0.02em; margin-bottom: 9px; } .differ .body { max-width: 74ch; font-size: 1.03rem; } .differ > span { display: block; margin-top: 9px; font-size: 0.875rem; color: var(--soft); }
@@ -86,6 +88,7 @@
   #map { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 0 2px; } #map section + section { margin-top: 14px; } #map h2 { font: 500 0.875rem/1.3 var(--sans); color: var(--soft); padding: 4px 12px 6px; }
   #map button { display: block; width: 100%; text-align: start; background: none; border: 0; border-radius: 14px; padding: 9px 12px 11px; transition: background 150ms; } #map button:hover { background: var(--raise); } #map button:focus-visible { outline-offset: -2px; }
   #map span { display: flex; align-items: center; gap: 7px; font-size: 0.84rem; color: var(--soft); white-space: nowrap; } #map i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); } #map em { font-style: normal; overflow: hidden; text-overflow: ellipsis; } #map small { margin-inline-start: auto; font-size: inherit; font-variant-numeric: tabular-nums; } #map .new { color: var(--text); font-weight: 600; } #map .failed small, #map .old small { color: var(--bad); }
+  #map .older { margin-top: 13px; background: var(--raise2); text-align: center; font-weight: 500; }
   #map button b { font-weight: 500; line-height: 1.35; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   #map [aria-current] { background: var(--c); color: var(--ink); } #map [aria-current]:is(.failed, .old) { background: var(--bad); } #map [aria-current]:hover { background: var(--c); } #map [aria-current]:is(.failed, .old):hover { background: var(--bad); } #map button[aria-current] :is(span, small) { color: var(--ink); } #map [aria-current] i { background: var(--ink); }
   #tip { position: fixed; z-index: 8; bottom: 52px; max-width: 320px; padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--ink); font-size: 0.875rem; line-height: 1.35; pointer-events: none; }
@@ -109,39 +112,37 @@
 
   @media (max-width: 1180px) { #left { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* low windows, a phone held sideways, large zoom: the brain gives its space to the task box first */
-  @media (min-width: 761px) {
-    #wall { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); justify-items: center; } #hero { width: min(850px, 100%); } #state { text-align: center; padding: 8px 0 21px; } #say { font-size: clamp(2.2rem, 2.95vw, 2.95rem); } #newTask { display: none; } #pick { justify-content: center; }
-    body { transition: background 618ms; } body.read { background: color-mix(in oklab, var(--c) 3%, var(--field)); }
-    .read #wall { grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); justify-items: stretch; gap: 0 clamp(21px, 2.1vw, 34px); } .read #hero { width: auto; align-items: center; justify-content: center; } .read #stage { flex: 0 1 61.8%; width: 100%; } .read #quick, .read #state.calm { display: none; } .read #newTask { display: block; margin-top: 13px; } .read #state { padding: 0; } .read #say { font-size: 1.44rem; }
-    .talk:not(.now) { display: none; } .talk.now { background: none; border-radius: 0; overflow: visible; --read: 41rem; }
-    .talk > header { background: none; border-radius: 0; margin: 0; padding: clamp(13px, 4.2vh, 47px) 0 8px; color: var(--soft); max-width: 56rem; } .talk .meta { font-size: 0.95rem; } .talk .meta i { background: var(--h, var(--c)); } .talk .meta b { color: var(--text); } .talk .new { display: none; }
-    .tools { margin-top: 5px; } .talk h2 { margin-top: 11px; font-size: clamp(1.8rem, 2.9vw, 2.94rem); line-height: 1.12; letter-spacing: -0.02em; color: var(--h, var(--c)); } .talk h2.long { font-size: clamp(1.44rem, 1.8vw, 1.82rem); line-height: 1.272; }
-    .flow { margin-left: -14px; padding: 18px 13px 47px 14px; -webkit-mask-image: linear-gradient(transparent, #000 13px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(transparent, #000 13px, #000 calc(100% - 34px), transparent); } .flow:focus-visible { outline: 0; box-shadow: inset 2px 0 0 var(--c); } .flow > * { max-width: var(--read); } .turn > .body { font-size: clamp(1.06rem, 1.12vw, 1.19rem); line-height: 1.618; } .turn.mine:not(.brief) { margin-left: 0; } .turn.brief > .body { font-size: 1.44rem; line-height: 1.272; } .turn + .turn { margin-top: 34px; } .turn.brief + .turn { margin-top: 13px; }
-    .reply { margin: 0; max-width: var(--read); border-radius: 21px; background: var(--raise); padding: 5px; }
-    /* History: everything asked before, over the right side */
-    #seek, #map { position: fixed; z-index: 6; right: 0; width: clamp(330px, 23.6vw, 440px); visibility: hidden; transform: translateX(34px); opacity: 0; transition: transform 200ms var(--out), opacity 200ms, visibility 200ms; } .past #seek, .past #map { visibility: visible; transform: none; opacity: 1; transition: transform 200ms var(--out), opacity 200ms; }
-    #seek { z-index: 7; top: 64px; padding: 13px; display: flex; flex-wrap: wrap; gap: 5px; background: var(--raise); border-radius: 21px 0 0; } #find { flex: 1 1 100%; margin: 0; } #q { width: 100%; background: var(--field); border-color: transparent; }
-    #map { top: 64px; bottom: 0; padding: 74px 13px 21px; background: var(--raise); border-radius: 21px 0 0; box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--shade) 55%, transparent); clip-path: inset(0 0 0 -100vw); } #app:has(.sift:not([hidden])) #map { padding-top: 122px; } #map button:hover { background: var(--raise2); } #none { height: auto; padding: 13px 12px; }
-  }
+  #wall { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); justify-items: center; } #hero { width: min(850px, 100%); } #state { text-align: center; padding: 8px 0 21px; } #say { font-size: clamp(2.2rem, 2.95vw, 2.95rem); } #newTask { display: none; } #pick { justify-content: center; }
+  body { transition: background 618ms; } body.read { background: color-mix(in oklab, var(--c) 3%, var(--field)); }
+  .read #wall { grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); justify-items: stretch; gap: 0 clamp(21px, 2.1vw, 34px); } .read #hero { width: auto; align-items: center; justify-content: center; } .read #stage { flex: 0 1 61.8%; width: 100%; } .read #quick, .read #state.calm { display: none; } .read #newTask { display: block; margin-top: 13px; } .read #state { padding: 0; } .read #say { font-size: 1.44rem; }
+  .talk:not(.now) { display: none; } .talk.now { background: none; border-radius: 0; overflow: visible; --read: 41rem; }
+  .talk > header { background: none; border-radius: 0; margin: 0; padding: clamp(13px, 4.2vh, 47px) 0 8px; color: var(--soft); max-width: 56rem; } .talk .meta { font-size: 0.95rem; } .talk .meta i { background: var(--h, var(--c)); } .talk .meta b { color: var(--text); } .talk .new { display: none; }
+  .tools { margin-top: 5px; } .talk h2 { margin-top: 11px; font-size: clamp(1.8rem, 2.9vw, 2.94rem); line-height: 1.12; letter-spacing: -0.02em; color: var(--h, var(--c)); } .talk h2.long { font-size: clamp(1.44rem, 1.8vw, 1.82rem); line-height: 1.272; }
+  .flow { margin-left: -14px; padding: 18px 13px 47px 14px; -webkit-mask-image: linear-gradient(transparent, #000 13px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(transparent, #000 13px, #000 calc(100% - 34px), transparent); } .flow:focus-visible { outline: 0; box-shadow: inset 2px 0 0 var(--c); } .flow > * { max-width: var(--read); } .turn > .body { font-size: clamp(1.06rem, 1.12vw, 1.19rem); line-height: 1.618; } .turn.mine:not(.brief) { margin-left: 0; } .turn.brief > .body { font-size: 1.44rem; line-height: 1.272; } .turn + .turn { margin-top: 34px; } .turn.brief + .turn { margin-top: 13px; }
+  .reply { margin: 0; max-width: var(--read); border-radius: 21px; background: var(--raise); padding: 5px; }
+  /* History: everything asked before, over the right side */
+  #seek, #map { position: fixed; z-index: 6; right: 0; width: clamp(330px, 23.6vw, 440px); visibility: hidden; transform: translateX(34px); opacity: 0; transition: transform 200ms var(--out), opacity 200ms, visibility 200ms; } .past #seek, .past #map { visibility: visible; transform: none; opacity: 1; transition: transform 200ms var(--out), opacity 200ms; }
+  #seek { z-index: 7; top: 64px; padding: 13px; display: flex; flex-wrap: wrap; gap: 5px; background: var(--raise); border-radius: 21px 0 0; } #find { flex: 1 1 100%; margin: 0; } #q { width: 100%; background: var(--field); border-color: transparent; }
+  #map { top: 64px; bottom: 0; padding: 74px 13px 21px; background: var(--raise); border-radius: 21px 0 0; box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--shade) 55%, transparent); clip-path: inset(0 0 0 -100vw); } #app:has(.sift:not([hidden])) #map { padding-top: 122px; } #map button:hover { background: var(--raise2); } #none { height: auto; padding: 13px 12px; }
   @media (max-height: 620px) and (min-width: 761px) { #hero { overflow-y: auto; scrollbar-width: none; } #stage { min-height: 0; } #quick { flex: none; } .talk h2, .talk h2.long { font-size: 1.44rem; } }
   @media (max-height: 480px) and (min-width: 761px) { body:not(.read) #stage { display: none; } #top { padding-block: 7px 5px; } #ask { min-height: 46px !important; padding-block: 9px 4px; } #state { padding-bottom: 7px; } #state #say { font-size: 1.45rem; } }
 
-  /* phone and side pane: a list; a tap opens a conversation over the whole screen */
+  /* phone and side pane: the same two scenes, one above the other; the whole page scrolls, so the brain makes room while reading */
   @media (max-width: 760px) {
-    body { overflow: auto; } html, body { height: auto; } #app { display: block; min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); } #top { flex-wrap: wrap; padding: max(10px, env(safe-area-inset-top)) 14px 6px; } #find { order: 5; margin: 0; flex: 1 1 40%; } #q { width: 100%; } .sift { order: 6; padding: 0 8px; } #brand { margin-right: auto; } #acts { margin: 0; gap: 6px; } #acts .btn { padding: 10px 12px; }
-    #wall { display: block; overflow: visible; padding: 0 12px 28px; } #hero { width: auto; padding: 0; margin-bottom: 16px; } #stage { height: 27vh; min-height: 180px; flex: none; } #sub { -webkit-line-clamp: 2; } #map, #tip { display: none; } #say { font-size: 2rem; }
-    #seek { display: contents; } #toPast, #newTask { display: none; } .who { min-height: 44px; } input, textarea, select { font-size: 16px !important; } #q, .sift, #brand, #acts .btn, .foot .btn, .again, .link, .files button, .bar .btn, .reply select { min-height: 44px; } .icon { width: 44px; height: 44px; } #find svg { top: 13px; } .files button { min-width: 44px; } .code button { min-height: 36px; } #ask { font-size: 1.12rem !important; }
-    .talk, .talk.wide { width: auto; margin-bottom: 10px; border-radius: 18px; } .talk > header { padding: 13px 16px 15px; } .talk h2 { font-size: 1.36rem; } .flow { padding: 14px 18px 17px; } .turn > .body { font-size: 1.03rem; }
-    .talk:not(.open) { cursor: pointer; } .talk:not(.open) .flow { max-height: 116px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); pointer-events: none; } .talk:not(.open) :is(.reply, .tools) { display: none; } .tools .link { color: var(--ink); text-decoration-color: currentColor; } .tools .link.bad { color: var(--ink); } .talk:not(.open).failed .flow { mask-image: none; -webkit-mask-image: none; pointer-events: auto; max-height: none; }
-    .talk.open { position: fixed; inset: 0; z-index: 7; margin: 0; border-radius: 0; background: var(--field); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); } .talk.open .shut { display: grid; order: -1; margin: 0 4px 0 -10px; color: var(--ink); } .talk.open > header { grid-template-columns: auto minmax(0, 1fr); align-items: center; } .talk.open .reply { background: var(--raise); } body:has(.talk.open) { overflow: hidden; }
-    .col:nth-last-child(even) small { visibility: hidden; } #left, #mosaic { grid-template-columns: minmax(0, 1fr); } .svc { padding: 17px; } .tile { padding: 17px; } .modelT th:nth-child(4), .modelT td:nth-child(4) { display: none; } .modelT td:last-child { white-space: normal; overflow-wrap: normal; } #usage { overflow: visible; padding-inline: 12px; }
+    #top { padding: max(8px, env(safe-area-inset-top)) 13px 8px; gap: 6px; } #acts { gap: 6px; } #acts .btn { padding: 10px 12px; } input, textarea, select { font-size: 16px !important; } #ask { font-size: 1.12rem !important; }
+    #q, .sift, #brand, #acts .btn, .foot .btn, .again, .link, .files button, .bar .btn, .reply select, .who, #newTask, .older { min-height: 44px; } .icon { width: 44px; height: 44px; } .files button { min-width: 44px; } .code button { min-height: 36px; } #find svg { top: 13px; } .who { border-radius: 22px; }
+    #wall, .read #wall { display: block; overflow: hidden auto; padding: 0 13px max(13px, env(safe-area-inset-bottom)); } #hero { width: auto; min-height: 100%; } #stage { flex: 1 1 210px; min-height: 190px; } #say { font-size: 2rem; } #pick { justify-content: flex-start; }
+    .read #hero { flex-direction: row; min-height: 0; height: 142px; gap: 13px; justify-content: flex-start; } .read #stage { flex: 0 0 160px; min-height: 0; height: 142px; } .read #newTask { margin: 0 0 0 auto; } .read #state { flex: 1; text-align: start; min-width: 0; } .read #state:not(.calm) + #newTask { display: none; } .read #say { font-size: 1.12rem; } .read #sub { display: none; }
+    .talk.now { min-height: calc(100% - 142px); } .talk > header { padding: 5px 0 0; } .talk h2 { font-size: 1.82rem; } .talk h2.long { font-size: 1.36rem; } .flow:focus-visible { box-shadow: none; } .flow { flex: 1 0 auto; overflow: visible; margin: 0; padding: 18px 0 34px; -webkit-mask-image: none; mask-image: none; } .turn > .body { font-size: 1.06rem; } .reply { position: sticky; bottom: 0; z-index: 1; } .reply::before { content: ""; position: absolute; z-index: -1; inset: -13px 0 calc(-1 * max(13px, env(safe-area-inset-bottom))); background: color-mix(in oklab, var(--c) 3%, var(--field)); } .reply::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--raise); }
+    #seek, #map { width: 100%; top: calc(60px + env(safe-area-inset-top)); border-radius: 0; } #tip { display: none; }
+    .col:nth-last-child(even) small { visibility: hidden; } #left, #mosaic { grid-template-columns: minmax(0, 1fr); } .svc, .tile { padding: 17px; } .modelT th:nth-child(4), .modelT td:nth-child(4) { display: none; } .modelT td:last-child { white-space: normal; overflow-wrap: normal; } #usage { padding-inline: 13px; }
   }
+  @media (max-width: 440px) { #brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   @media (prefers-reduced-motion: no-preference) {
     .busy u { animation: sweep 1.8s linear infinite; } .busy u:nth-of-type(2) { animation-delay: 0.15s; } .busy u:nth-of-type(3) { animation-delay: 0.3s; }
     .talk.in { animation: in 300ms var(--out); } .turn.fresh .body > *, .turn.fresh .versus > *, .turn.fresh .differ { animation: tell 300ms var(--out) backwards; } .turn.fresh .body > :nth-child(2), .turn.fresh .versus > :nth-child(1) { animation-delay: 90ms; } .turn.fresh .body > :nth-child(3), .turn.fresh .versus > :nth-child(2) { animation-delay: 180ms; } .turn.fresh .body > :nth-child(n + 4), .turn.fresh .versus > :nth-child(3) { animation-delay: 270ms; }
     #map .working i { animation: beat 1.2s ease-in-out infinite alternate; }
-    @media (min-width: 761px) { .talk.now { animation: tell 200ms var(--out); } }
-    @media (max-width: 760px) { .talk.open { animation: up 200ms var(--out); } }
+    .talk.now { animation: tell 200ms var(--out); }
   }
   @keyframes sweep { to { background-position: 0 0; } } @keyframes in { from { transform: translateX(-70px) scale(0.97); opacity: 0; } } @keyframes tell { from { transform: translateY(8px); opacity: 0; } } @keyframes beat { from { opacity: 0.35; } } @keyframes up { from { transform: translateY(24px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -189,6 +190,7 @@
     antigravity: "The app on your computer opens a chat within a minute while it is running. It asks you before it changes files.",
     claude: "Claude sees this the next time you ask it to check the board.",
   };
+  let older = [], more = false; // older messages, loaded when the person asks for them; more: there are some
   let pins = null; // ids of the pinned messages; null when this server cannot pin or delete
   let wakes = false; // Claude starts by itself when the server has a task for it
   const SHORT = { openrouter: "one free model, then a check", compare: "answers side by side", "antigravity-agent": "searches the web, runs code", antigravity: "works in your project", claude: "sees it next time" };
@@ -249,13 +251,60 @@
     let at; try { at = new URL(url); } catch { return text; }
     const a = el("a", "", text); a.href = at.href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = at.href; if (!text.includes(at.hostname)) a.append(el("small", "", " " + at.hostname.replace(/^www\./, ""))); return a;
   }
+  // Formulas: the common part of LaTeX as MathML, which browsers draw themselves. Anything else stays as it was written.
+  const SIGNS = { times: "×", cdot: "·", div: "÷", pm: "±", mp: "∓", le: "≤", leq: "≤", ge: "≥", geq: "≥", ne: "≠", neq: "≠", approx: "≈", equiv: "≡", sim: "∼", propto: "∝", infty: "∞", to: "→", rightarrow: "→", leftarrow: "←", Rightarrow: "⇒", implies: "⇒", iff: "⇔", Leftrightarrow: "⇔", sum: "∑", prod: "∏", int: "∫", partial: "∂", nabla: "∇", in: "∈", notin: "∉", subset: "⊂", subseteq: "⊆", cup: "∪", cap: "∩", forall: "∀", exists: "∃", neg: "¬", land: "∧", lor: "∨", oplus: "⊕", ldots: "…", dots: "…", cdots: "⋯", circ: "∘", degree: "°", angle: "∠", perp: "⊥", parallel: "∥", mid: "|", vert: "|", langle: "⟨", rangle: "⟩", lfloor: "⌊", rfloor: "⌋", lceil: "⌈", rceil: "⌉", prime: "′", ast: "∗", star: "⋆" };
+  const LETTERS = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", zeta: "ζ", eta: "η", theta: "θ", iota: "ι", kappa: "κ", lambda: "λ", mu: "μ", nu: "ν", xi: "ξ", pi: "π", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", varphi: "φ", chi: "χ", psi: "ψ", omega: "ω", Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Pi: "Π", Sigma: "Σ", Phi: "Φ", Psi: "Ψ", Omega: "Ω", hbar: "ℏ", ell: "ℓ" };
+  function formula(source, block) {
+    const make = (tag, ...kids) => { const e = document.createElementNS("http://www.w3.org/1998/Math/MathML", tag); e.append(...kids); return e; };
+    const bits = source.match(/\\[a-zA-Z]+|\\[^]|\d+(?:\.\d+)?|\s+|[^]/gu) || []; let i = 0, deep = 0;
+    const raw = () => { let out = "", open = 0; while (/^\s/.test(bits[i])) i++; if (bits[i] !== "{") return bits[i++] || ""; for (i++; i < bits.length; i++) { if (bits[i] === "{") open++; if (bits[i] === "}" && !open--) { i++; return out; } out += bits[i]; } throw 0; };
+    const arg = () => { while (/^\s/.test(bits[i] || "")) i++; if (i >= bits.length) throw 0; if (bits[i] === "{") { i++; return row("}"); } return one(); };
+    function one() {
+      const b = bits[i++], name = b.slice(1);
+      if (/^\d/.test(b)) return make("mn", b);
+      if (b === "{") return row("}");
+      if (b[0] !== "\\" || b.length < 2) { if (/[}&#%]/.test(b)) throw 0; return make(/\p{L}/u.test(b) ? "mi" : "mo", b === "-" ? "−" : b); }
+      if (/^[dt]?frac$/.test(name)) return make("mfrac", arg(), arg());
+      if (name === "sqrt") { if (bits[i] === "[") { i++; const n = row("]"); return make("mroot", arg(), n); } return make("msqrt", arg()); }
+      if (/^(text|mathrm|textbf|textit|operatorname)$/.test(name)) return make("mtext", raw());
+      if (/^(mathbf|mathbb|mathcal|mathit|boldsymbol|displaystyle|limits)$/.test(name)) return /style|limits/.test(name) ? make("mrow") : arg();
+      if (/^(left|right|big|Big|bigg|Bigg)[lr]?$/.test(name)) return bits[i] === "." ? (i++, make("mrow")) : one();
+      if (/^(vec|bar|overline|hat|dot|ddot|tilde)$/.test(name)) return make("mover", arg(), make("mo", { vec: "→", bar: "¯", overline: "¯", hat: "^", dot: "˙", ddot: "¨", tilde: "~" }[name]));
+      if (/^(quad|qquad|[,;:! ])$/.test(name)) { const s = make("mspace"); s.setAttribute("width", name === "!" ? "0" : name.startsWith("q") ? "1em" : "0.25em"); return s; }
+      if (/^(sin|cos|tan|cot|sec|csc|log|ln|exp|lim|max|min|det|gcd|arcsin|arccos|arctan|mod)$/.test(name)) return make("mi", name);
+      if (SIGNS[name]) return make("mo", SIGNS[name]);
+      if (LETTERS[name]) return make("mi", LETTERS[name]);
+      if (/^[{}%$&#_|]$/.test(name)) return make("mo", name === "|" ? "‖" : name);
+      throw 0; // not known here
+    }
+    function row(end) {
+      if (++deep > 40) throw 0;
+      const out = make("mrow");
+      while (i < bits.length && bits[i] !== end) {
+        if (/^\s/.test(bits[i])) { i++; continue; }
+        if (bits[i] === "^" || bits[i] === "_") {
+          const up = bits[i++] === "^", what = arg(), base = out.lastChild || make("mrow"), was = base.localName;
+          if (was === (up ? "msub" : "msup") && !base.done) { const both = make("msubsup", base.firstChild, ...(up ? [base.lastChild, what] : [what, base.lastChild])); base.replaceWith(both); both.done = true; }
+          else { const e = make(up ? "msup" : "msub"); if (base.parentNode) base.replaceWith(e); else out.append(e); e.append(base, what); }
+          continue;
+        }
+        out.append(one());
+      }
+      if (end && i++ >= bits.length) throw 0;
+      deep--; return out;
+    }
+    try { const m = make("math", row()); if (block) m.setAttribute("display", "block"); m.setAttribute("aria-label", source.trim()); return m; } catch { return el("code", "", source.trim()); }
+  }
   function inline(parent, text) {
-    for (const part of text.split(/(`[^`\n]+`|\[[^\]\n]+\]\(https:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*\)|https:\/\/(?:[^\s<>()"'`\]*]|\([^\s<>()"'`\]*]*\))*(?:[^\s<>()"'`\]*.,;:!?]|\([^\s<>()"'`\]*]*\))|\*\*[^*\n]+\*\*)/)) {
+    for (const part of text.split(/(`[^`\n]+`|\\\(.+?\\\)|(?<![\w$\\])\$(?=[^\s$])[^$\n]{0,200}?[^\s$\\]\$(?![\w$])|\[[^\]\n]+\]\(https:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*\)|https:\/\/(?:[^\s<>()"'`\]*]|\([^\s<>()"'`\]*]*\))*(?:[^\s<>()"'`\]*.,;:!?]|\([^\s<>()"'`\]*]*\))|\*\*[^*\n]+\*\*|(?<![\w*])\*(?=[^\s*])[^*\n]*[^\s*]\*(?![\w*]))/)) {
       const md = part.match(/^\[([^\]]+)\]\((https:.+)\)$/);
       if (md) { parent.append(anchor(md[1], md[2])); continue; }
       if (/^https:\/\/\S+$/.test(part)) { parent.append(anchor(part, part)); continue; }
       if (/^`.+`$/.test(part)) parent.append(el("code", "", part.slice(1, -1)));
-      else if (/^\*\*.+\*\*$/.test(part)) parent.append(el("strong", "", part.slice(2, -2)));
+      else if (/^\\\(.+\\\)$/.test(part)) parent.append(formula(part.slice(2, -2)));
+      else if (/^\$.+\$$/.test(part) && (/[\\^_=]/.test(part) || /^\$\p{L}\$$/u.test(part))) parent.append(formula(part.slice(1, -1))); // "$5" alone is money
+      else if (/^\*\*.+\*\*$/.test(part)) parent.append(inline(el("strong"), part.slice(2, -2)));
+      else if (/^\*[^*]+\*$/.test(part)) parent.append(inline(el("em"), part.slice(1, -1)));
       else if (part) parent.append(part);
     }
     return parent;
@@ -263,6 +312,31 @@
   const flow = (e) => { e.dir = "auto"; return e; }; // Arabic and Hebrew read from the right
   const block = (code) => { const pre = el("pre", "", code); pre.tabIndex = 0; return pre; };
   const FENCE = /^(`{3,})[^\n]*\n([\s\S]*?)(?:^\1`*[ \t]*$|$(?![\s\S]))/m;
+  const cells = (line) => line.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+  function table(lines) {
+    const row = (tag, line, n) => { const c = cells(line); return el("tr", "", ...Array.from({ length: n }, (_, k) => inline(flow(el(tag)), c[k] || ""))); }, n = cells(lines[0]).length;
+    const box = el("div", "table", el("table", "", el("thead", "", row("th", lines[0], n)), el("tbody", "", ...lines.slice(2).map((l) => row("td", l, n))))); box.tabIndex = 0; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Table"); return box;
+  }
+  function lines(out, text) {
+    const all = text.split("\n"); let lists = [], para = null;
+    for (let i = 0; i < all.length; i++) {
+      const line = all[i], item = line.match(/^(\s*)([-*•]|\d+[.)])\s+(.*)/), head = line.match(/^#{1,6}\s+(.*)/), quote = line.match(/^>\s?(.*)/);
+      if (!line.trim()) { para = null; if (!/^\s+\S/.test(all[i + 1] || "") && !/^([-*•]|\d+[.)])\s/.test(all[i + 1] || "")) lists = []; }
+      else if (line.includes("|") && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(all[i + 1] || "") && all[i + 1].includes("|")) { let end = i + 2; while (all[end]?.includes("|")) end++; out.append(table(all.slice(i, end))); i = end - 1; lists = []; para = null; }
+      else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { out.append(el("hr")); lists = []; para = null; }
+      else if (head) { lists = []; para = null; out.append(inline(flow(el("h3")), head[1].replace(/\*\*/g, ""))); }
+      else if (quote) { lists = []; para = null; const box = out.lastChild?.localName === "blockquote" ? out.lastChild : out.appendChild(flow(el("blockquote"))); if (box.childNodes.length) box.append(el("br")); inline(box, quote[1]); }
+      else if (item) {
+        const deep = item[1].replace(/\t/g, "    ").length, tag = /\d/.test(item[2]) ? "ol" : "ul"; para = null;
+        while (lists.length > 1 && deep < lists.at(-1).deep) lists.pop();
+        let now = lists.at(-1);
+        if (now && deep > now.deep + 1 && now.list.lastChild) { now = { deep, list: el(tag) }; lists.at(-1).list.lastChild.append(now.list); lists.push(now); }
+        else if (!now || now.list.localName !== tag) { const inner = lists.length > 1; now = { deep, list: flow(el(tag)) }; if (tag === "ol") now.list.start = parseInt(item[2], 10); if (inner) { lists.pop(); lists.at(-1).list.lastChild.append(now.list); lists.push(now); } else { out.append(now.list); lists = [now]; } }
+        now.list.append(inline(el("li"), item[3]));
+      } else if (lists.length && /^\s/.test(line)) { const li = lists.at(-1).list.lastChild; li.append(el("br")); inline(li, line.trim()); }
+      else { lists = []; if (para) para.append(el("br")); else out.append((para = flow(el("p")))); inline(para, line); }
+    }
+  }
   function rich(text) {
     const out = el("div", "body");
     text.split(FENCE).forEach((chunk, i) => {
@@ -271,18 +345,7 @@
         const copy = el("button", "", "Copy"); copy.type = "button"; copy.onclick = () => clip(chunk, copy);
         return out.append(el("div", "code", block(el("code", "", chunk.replace(/\n$/, ""))), copy));
       }
-      let list = null, para = null;
-      for (const line of chunk.split("\n")) {
-        const item = line.match(/^\s*([-*]|\d+[.)])\s+(.*)/), head = line.match(/^#{1,6}\s+(.*)/);
-        if (!line.trim()) { list = para = null; }
-        else if (head) { list = para = null; out.append(inline(flow(el("h3")), head[1].replace(/\*\*/g, ""))); }
-        else if (item) {
-          const tag = /\d/.test(item[1]) ? "ol" : "ul"; para = null;
-          if (!list || list.localName !== tag) { list = flow(el(tag)); if (tag === "ol") list.start = parseInt(item[1], 10); out.append(list); }
-          list.append(inline(el("li"), item[2]));
-        } else if (list && /^\s/.test(line)) { list.lastChild.append(el("br")); inline(list.lastChild, line.trim()); }
-        else { list = null; if (para) para.append(el("br")); else out.append((para = flow(el("p")))); inline(para, line); }
-      }
+      chunk.split(/(\\\[[^]+?\\\]|\$\$[^]+?\$\$)/).forEach((part, k) => { if (k % 2) out.append(el("div", "formula", formula(part.slice(2, -2), true))); else lines(out, part); });
     });
     return out;
   }
@@ -291,7 +354,6 @@
     try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; } catch { button.textContent = "Select the text and press Ctrl+C"; }
     setTimeout(() => { button.textContent = was; }, 1600);
   }
-
 
   // ---------- the brain ----------
   // As in a real brain: left half OpenRouter, right half Gemini, cerebellum Antigravity, and the stem that leads them, Claude.
@@ -419,10 +481,10 @@
   let action = null;
   $("act").onclick = () => action?.();
   function speak() {
-    const seeing = phone.matches ? opened : now, working = threads.filter((t) => t.status === "working"), mine = threads.filter((t) => t.status === "waiting" && t.root.to === "user");
+    const working = threads.filter((t) => t.status === "working"), mine = threads.filter((t) => t.status === "waiting" && t.root.to === "user");
     let who = "", rest = "Who should think about this?", sub = "", hue = "text"; action = null;
     if (down) { rest = "The board does not answer."; sub = down.replace(/^./, (c) => c.toUpperCase()) + ". Trying again."; hue = "bad"; }
-    else if (news && news.t.root.at !== seeing) { const no = /^No answer/.test(news.m.text); who = nameOf(news.m.from); rest = no ? " could not answer." : " answered."; hue = no ? "bad" : kin(news.m.from); sub = titleOf(news.t.q.text); action = () => show(news.t.root.at); }
+    else if (news && news.t.root.at !== now) { const no = /^No answer/.test(news.m.text); who = nameOf(news.m.from); rest = no ? " could not answer." : " answered."; hue = no ? "bad" : kin(news.m.from); sub = titleOf(news.t.q.text); action = () => show(news.t.root.at); }
     else if (working.length === 1) { const t = working[0]; who = nameOf(t.q.to); rest = isAre(t.q.to) + " thinking."; hue = kin(t.q.to); sub = titleOf(t.q.text); }
     else if (working.length) { who = working.length + " tasks"; rest = " in progress."; const names = [...new Set(working.map((t) => nameOf(t.q.to)))]; sub = names.join(" and ") + (names.length > 1 ? " are" : " is") + " working on them."; }
     else if (mine.length) { who = mine.length === 1 ? nameOf(mine[0].root.from) : mine.length + " messages"; rest = mine.length === 1 ? " wrote to you." : " for you."; hue = kin(mine[0].root.from); sub = titleOf(mine[0].root.text); action = () => show(mine[0].root.at); }
@@ -435,9 +497,9 @@
   // ---------- one conversation to read, all others in a list beside it ----------
   const titleOf = (text) => (text.replace(/(`{3,})[\s\S]*?\1/g, " ").split("\n").find((l) => l.trim()) || text).replace(/[*`#]/g, "").trim().slice(0, 220);
   const SHOW = { open: (t) => ["waiting", "working"].includes(t.status), failed: (t) => ["failed", "old"].includes(t.status) };
-  const wall = $("wall"), cards = new Map(), onScreen = new Set(), done = new Set(); // done: read since the page was opened
+  const wall = $("wall"), cards = new Map(), done = new Set(); // done: read since the page was opened
   const fresh = (t) => t.said?.at > read && !done.has(t.said.at);
-  let shown = null, now = null, sent = false, opened = null; // now: the conversation that is being read, none while asking; sent: open the task that was just sent; opened: the one that covers a phone
+  let shown = null, now = null, sent = false; // now: the conversation that is being read, none while asking; sent: open the task that was just sent
   const hueOf = (t) => kin(t.status === "note" ? t.root.from : t.q.to);
   const timer = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return s < 3600 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : span(ms); };
   const shortModel = (label) => label.replace(/^[^/\s(]+\//, "").replace(/:free/, "");
@@ -513,6 +575,11 @@
         b.onclick = async () => { b.disabled = true; b.textContent = "Sending"; try { await postTask({ to: "antigravity-agent", verify: true, reply_to: m.at }); scene.carry("antigravity-agent"); news = null; await load(); } catch (e) { b.textContent = e.message; } };
         under.append(b);
       }
+      if (own && wakes && m === t.said && !["claude", "user"].includes(m.from)) {
+        const b = el("button", "link", "Improve with Claude"); b.type = "button"; b.title = "Claude reads this conversation, corrects the answer and fills its gaps. It takes a minute or two and uses your Claude plan.";
+        b.onclick = async () => { b.disabled = true; b.textContent = "Sending"; try { await postTask({ to: "claude", text: "Improve this answer: correct mistakes, fill gaps, keep it short.", reply_to: m.at }); scene.carry("claude"); news = null; await load(); } catch (e) { b.textContent = e.message; } };
+        under.append(b);
+      }
     }
     if (under.childNodes.length) box.append(under);
     return box;
@@ -520,13 +587,13 @@
   // A failed task again, in the same conversation, with one click.
   // What can be done with a whole conversation. Only the board page itself may delete or pin, never a helper.
   const idsOf = (t) => [t.root, ...t.parts, ...t.replies].map((m) => m.at), isPinned = (t) => pins?.has(t.root.at);
-  async function keepHouse(view, body) { const r = await api(view, body), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "The server did not answer. Try again."); news = null; await load(); }
+  async function keepHouse(view, body) { const r = await api(view, body), d = await r.json().catch(() => ({})); if (r.ok && view === "delete") older = older.filter((m) => !body.ids.includes(m.at)); if (!r.ok) throw new Error(d.error || "The server did not answer. Try again."); news = null; await load(); }
   function asFile(t) {
     const text = "# " + titleOf(t.root.text) + "\n\n" + [t.root, ...t.parts, ...t.replies].sort((a, b) => a.at - b.at).map((m) => "**" + nameOf(m.from) + "**, " + new Date(m.at).toLocaleString() + "\n\n" + m.text + (m.img ? "\n\n(A picture was attached.)" : "")).join("\n\n---\n\n") + "\n";
     const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" })); a.download = (titleOf(t.root.text).replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "Tri-Brain") + ".md"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function askAgain(t) {
-    if (phone.matches && opened) history.back(); else home();
+    home();
     if (HINTS[t.root.to]) give(t.root.to); $("ask").value = t.root.text; $("ask").dispatchEvent(new Event("input")); if (t.root.img) $("quick").fail("Attach the picture again.");
     setTimeout(() => { $("ask").focus(); $("ask").setSelectionRange(0, 0); if (phone.matches) $("quick").scrollIntoView({ block: "center" }); }, 60);
   }
@@ -537,12 +604,16 @@
       if (!sure) { b.textContent = "Delete for good?"; b.classList.add("bad"); sure = setTimeout(() => { sure = 0; b.textContent = "Delete"; b.classList.remove("bad"); }, 5000); return; }
       clearTimeout(sure); sure = 0; b.disabled = true; b.textContent = "Deleting";
       try { await keepHouse("delete", { ids: idsOf(get()) }); } catch (e) { b.disabled = false; b.classList.remove("bad"); throw e; }
-      if (phone.matches) { if (opened) history.back(); } else home();
+      home();
     });
     box.draw = (t) => { pin.hidden = gone.hidden = !pins || !own; pin.textContent = isPinned(t) ? "Unpin" : "Pin"; again.hidden = t.root.from !== "user"; };
     return box;
   }
-  const canRetry = (t) => t.status === "old" || (t.status === "failed" && AUTO.includes(t.q.to));
+  const canRetry = (t) => t.status === "old" || (t.status === "failed" && HINTS[t.q.to]);
+  function stopButton(t) {
+    const b = el("button", "btn", "Stop"); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await keepHouse("stop", { id: t.q.at }); } catch (e) { b.textContent = e.message; } };
+    return b;
+  }
   function retryButton(t) {
     const b = el("button", "btn go again", "Try again"), said = el("p", "hint bad"); b.type = "button"; b.style.setProperty("--c", "var(--text)");
     b.onclick = async (e) => {
@@ -570,44 +641,38 @@
   function card(t) {
     let c = cards.get(t.root.at);
     if (!c) {
-      const back = el("button", "icon shut"), flow = el("div", "flow"); back.type = "button"; back.setAttribute("aria-label", "Back to the list"); back.append(svg("M15 5l-7 7 7 7")); back.onclick = (e) => { e.stopPropagation(); history.back(); };
+      const flow = el("div", "flow");
       c = { el: el("article", "talk"), meta: el("div", "meta"), title: el("h2"), flow, sig: "", tools: toolsOf(t.root.at) }; flow.tabIndex = 0; flow.setAttribute("role", "group"); flow.setAttribute("aria-label", "Conversation");
-      c.reply = replyForm(t); c.el.append(el("header", "", c.meta, back, c.title, c.tools), flow, c.reply); c.el.dataset.id = t.root.at; c.el.tabIndex = -1;
-      c.el.addEventListener("click", (e) => { if (phone.matches && opened !== t.root.at && !e.target.closest("button, a")) open(t.root.at); });
-      cards.set(t.root.at, c); if (loadedOnce) c.el.classList.add("in"); watch.observe(c.el);
+      c.reply = replyForm(t); c.el.append(el("header", "", c.meta, c.title, c.tools), flow, c.reply); c.el.dataset.id = t.root.at; c.el.tabIndex = -1;
+      cards.set(t.root.at, c); if (loadedOnce) c.el.classList.add("in");
     }
     const all = [t.root, ...t.parts, ...t.replies].sort((a, b) => a.at - b.at), sig = all.map((m) => m.at).join() + t.status + fresh(t) + isPinned(t);
     if (sig === c.sig) return c;
     const grew = c.sig && c.n < all.length, title = titleOf(t.root.text), whole = t.root.text.trim() !== title; c.sig = sig; c.n = all.length;
-    c.el.className = ["talk", t.status, all.some((m) => m.from === "compare" && /^### /.test(m.text)) ? "wide" : "", opened === t.root.at ? "open" : "", now === t.root.at ? "now" : "", c.el.classList.contains("in") && !grew ? "in" : ""].filter(Boolean).join(" ");
+    c.el.className = ["talk", t.status, all.some((m) => m.from === "compare" && /^### /.test(m.text)) ? "wide" : "", now === t.root.at ? "now" : "", c.el.classList.contains("in") && !grew ? "in" : ""].filter(Boolean).join(" ");
     c.el.style.setProperty("--c", `var(--${hueOf(t)})`); c.title.textContent = title; c.title.className = title.length > 80 ? "long" : ""; c.title.dir = "auto";
     const from = nameOf(t.root.from), to = nameOf(t.q.to);
     c.meta.replaceChildren(el("i"), el("b", "", { failed: "No answer from " + to, old: "Not started by " + to, note: from + " reported", waiting: t.root.to === "user" ? from + " wrote to you" : "Waiting for " + to }[t.status] || to), stamp(t.said?.at || t.q.at), ...(fresh(t) ? [el("span", "new", "New")] : []));
     const turns = all.filter((m) => m !== t.root || whole || m.img).map((m) => turn(m, t));
     if (t.status === "working") { const b = el("div", "turn busy", el("p", "", el("b", "", timer(Date.now() - t.q.at)), nameOf(t.q.to) + isAre(t.q.to) + " thinking"), el("u"), el("u"), el("u")); b.dataset.since = t.q.at; b.style.setProperty("--c", `var(--${kin(t.q.to)})`); turns.push(b); }
-    else if (t.status === "waiting") turns.push(el("p", "dim", HINTS[t.q.to] || ""));
+    else if (t.status === "waiting" && t.root.to !== "user") turns.push(el("p", "dim", HINTS[t.q.to] || ""));
     else if (t.status === "old") turns.push(el("p", "dim", "This is more than 24 hours old, so the Antigravity app no longer starts it by itself."));
+    if (pins && own && t.q.from === "user" && ["working", "waiting"].includes(t.status)) turns.push(stopButton(t));
     if (canRetry(t)) turns.push(retryButton(t));
     c.flow.replaceChildren(...turns);
     if (grew) { const box = [...c.flow.children].filter((x) => x.classList.contains("turn")).at(-1); if (t.said && box && !box.classList.contains("busy")) box.classList.add("fresh"); toTurn(c, box); }
     c.tools.draw(t); c.reply.aim(HINTS[t.q.to] ? t.q.to : t.root.from);
     return c;
   }
-  const toTurn = (c, box) => { c.flow.scrollTop = box && box !== c.flow.firstChild ? Math.max(0, box.offsetTop - c.flow.offsetTop - 12) : 0; };
+  const toTurn = (c, box) => { const pane = phone.matches ? wall : c.flow, first = !box || box === c.flow.firstChild; pane.scrollTop = first ? 0 : pane.scrollTop + box.getBoundingClientRect().top - pane.getBoundingClientRect().top - 12; }; // a phone scrolls the whole page, brain included
   const toAnswer = (c) => toTurn(c, [...c.flow.children].filter((x) => x.matches(".turn:not(.mine)")).at(-1));
   const svg = (d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p); return s; };
 
-  // What is on screen for a moment counts as read.
-  const seenTimer = new Map();
-  const watch = new IntersectionObserver((list) => {
-    for (const e of list) {
-      const id = Number(e.target.dataset.id), on = e.isIntersecting && e.intersectionRatio > 0.55; clearTimeout(seenTimer.get(id));
-      onScreen[on ? "add" : "delete"](id);
-      if (on) seenTimer.set(id, setTimeout(() => sawIt(id), 2500));
-    }
-  }, { threshold: [0, 0.6] });
+  // The open conversation counts as read after a moment.
+  let seeing = 0;
+  const look = () => { clearTimeout(seeing); if (now !== null) { const id = now; seeing = setTimeout(() => sawIt(id), 1500); } };
   function sawIt(id) {
-    const t = threads.find((x) => x.root.at === id); if (!t || !fresh(t) || document.hidden || !document.hasFocus() || (phone.matches && opened !== id)) return;
+    const t = threads.find((x) => x.root.at === id); if (!t || !fresh(t) || document.hidden || !document.hasFocus() || now !== id) return;
     done.add(t.said.at); if (news?.t.root.at === id) { news = null; speak(); }
     if (!threads.some(fresh)) { read = Math.max(read, ...msgs.map((m) => m.at)); store.set("tb-read", read); }
     drawWall();
@@ -616,13 +681,13 @@
   function drawWall() {
     const q = $("q").value.trim().toLowerCase();
     for (const b of document.querySelectorAll("[data-show]")) { const n = threads.filter(SHOW[b.dataset.show]).length; b.hidden = !n && shown !== b.dataset.show; b.querySelector("b").textContent = n || "0"; b.setAttribute("aria-pressed", String(b.dataset.show === shown)); }
-    const hits = threads.filter((t) => (!shown || SHOW[shown](t)) && (!q || [t.root, ...t.parts, ...t.replies].some((m) => (m.text + " " + nameOf(m.from) + " " + nameOf(m.to)).toLowerCase().includes(q))) || opened === t.root.at);
+    const hits = threads.filter((t) => (!shown || SHOW[shown](t)) && (!q || [t.root, ...t.parts, ...t.replies].some((m) => (m.text + " " + nameOf(m.from) + " " + nameOf(m.to)).toLowerCase().includes(q))));
     const opens = sent; if (sent) { now = Math.max(...threads.filter((t) => t.root.from === "user").map((t) => t.root.at)); sent = false; } else if (!threads.some((t) => t.root.at === now)) now = null;
     const moved = drawn !== now; drawn = now; stage(now !== null); $("toPast").hidden = !threads.length;
-    const want = threads.filter((t) => hits.includes(t) || (!phone.matches && t.root.at === now)).map((t) => card(t).el); let at = $("map");
+    const want = threads.filter((t) => hits.includes(t) || t.root.at === now).map((t) => card(t).el); let at = $("map");
     for (const x of want) x.classList.toggle("now", Number(x.dataset.id) === now);
     for (const x of wall.querySelectorAll(".talk")) if (!want.includes(x)) x.remove();
-    for (const [id, c] of cards) if (!threads.some((t) => t.root.at === id)) { watch.unobserve(c.el); cards.delete(id); onScreen.delete(id); } // no longer among the last 50 messages
+    for (const [id, c] of cards) if (!threads.some((t) => t.root.at === id)) cards.delete(id); // no longer among the last 50 messages
     // a reply that is being written keeps its place, focus and cursor when its conversation moves
     const typing = document.activeElement?.closest?.(".talk") && document.activeElement, from = typing?.selectionStart;
     for (const x of want) { if (at.nextElementSibling !== x) { if (x.isConnected && wall.moveBefore) wall.moveBefore(x, at.nextSibling); else at.after(x); } at = x; }
@@ -631,7 +696,7 @@
     if (opens && !phone.matches) cards.get(now)?.reply.querySelector("textarea").focus({ preventScroll: true }); // who keeps typing after Send writes a follow-up, not shortcuts
     $("none")?.remove(); let none = null;
     if (!hits.length && loadedOnce) { const n = el("p", "", el("b", "", q ? "Nothing found" : shown ? "All clear" : "Answers appear here"), q ? "No conversation contains \u201c" + $("q").value.trim() + "\u201d." : shown ? "No " + shown + " conversations." : "Write a task. Its answer opens here, and you can continue the conversation."); n.id = "none"; none = n; }
-    drawMap(hits); drawPick(); if (none) (phone.matches ? wall : $("map")).append(none);
+    drawMap(hits); drawPick(); if (none) $("map").append(none); if (now !== null && threads.some((t) => t.root.at === now && fresh(t))) look();
     const news = threads.filter(fresh).length;
     $("toPast").textContent = "History" + (news ? ", " + news + " new" : "");
     document.title = (news ? "(" + news + ") " : "") + "Tri-Brain";
@@ -645,9 +710,10 @@
       const state = SHOW.failed(t) ? "No answer" : t.status === "working" ? "Thinking" : t.status === "waiting" ? (t.root.to === "user" ? "For you" : "Waiting") : fresh(t) && !on ? "New" : isPinned(t) && dayName.format(t.last) !== dayName.format(Date.now()) ? dayName.format(t.last) : clock.format(t.last);
       b.append(el("span", "", el("i"), el("em", "", nameOf(t.status === "note" ? t.root.from : t.q.to)), el("small", state === "New" ? "new" : "", state)), title); b.onclick = () => show(t.root.at); return b;
     }))));
+    if (more && !older.length) { const b = el("button", "older", "Show older tasks"); b.type = "button"; b.onclick = async () => { b.disabled = true; b.textContent = "Loading"; try { const r = await api("older"); if (!r.ok) throw 0; older = (await r.json()).messages; older.forEach((m) => seen.add(m.at)); await load(); } catch { b.disabled = false; b.textContent = "That did not work. Try again"; } }; list.append(b); }
     if (focus) list.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   }
-  // goes to a conversation; on a phone it opens over the list
+  // goes to a conversation
   const phone = matchMedia("(max-width: 760px)");
   function show(id) {
     const c = cards.get(id); if (!c) return;
@@ -655,10 +721,9 @@
     if (news?.t.root.at === id) { news = null; speak(); }
     if (document.body.classList.contains("usage")) $("toUsage").click();
     const other = now !== id; now = id;
-    if (phone.matches) return open(id);
     drawWall(); if (other) toAnswer(c);
     past(false); speak(); c.flow.focus({ preventScroll: true });
-    setTimeout(() => sawIt(id), 1200);
+    look();
   }
   // Asking and reading share one stage: the brain travels between the middle and the left side, drawn at its new size and scaled from the old one.
   let drawn = null;
@@ -666,19 +731,23 @@
     const body = document.body, box = $("stage"), where = () => { const r = box.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.42, size: Math.min(r.width * 0.3, r.height * 0.315) }; }, t = reading && threads.find((x) => x.root.at === now);
     body.style.setProperty("--c", t ? `var(--${SHOW.failed(t) ? "bad" : hueOf(t)})` : "");
     if (body.classList.contains("read") === reading) return;
+    trail();
     const a = where(); body.classList.toggle("read", reading); const b = where();
-    if (calm || phone.matches || !a.size || !b.size) return;
+    if (calm || !a.size || !b.size) return;
     box.style.transformOrigin = "50% 42%"; box.animate([{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${a.size / b.size})` }, { transform: "none" }], { duration: 618, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
   }
   function home() { now = null; past(false); drawWall(); speak(); if (!phone.matches) $("ask").focus({ preventScroll: true }); }
   $("newTask").onclick = home;
-  function past(on) { document.body.classList.toggle("past", on); $("toPast").setAttribute("aria-expanded", String(on)); $("hero").inert = on && !phone.matches; if (on && !phone.matches) $("q").focus({ preventScroll: true }); else if (!on && !phone.matches && (shown || $("q").value)) { shown = null; $("q").value = ""; drawWall(); } }
+  function past(on) { document.body.classList.toggle("past", on); $("toPast").setAttribute("aria-expanded", String(on)); $("hero").inert = on; trail(); if (on && !phone.matches) $("q").focus({ preventScroll: true }); else if (!on && (shown || $("q").value)) { shown = null; $("q").value = ""; drawWall(); } }
   $("toPast").onclick = () => { if (document.body.classList.contains("usage")) $("toUsage").click(); past(!document.body.classList.contains("past")); };
   addEventListener("pointerdown", (e) => { if (document.body.classList.contains("past") && !e.target.closest("#map, #seek, #toPast")) past(false); });
-  let back = 0;
-  function open(id) { if (opened) return; opened = now = id; back = scrollY; cards.get(id).el.classList.add("open"); history.pushState({ talk: id }, ""); setTimeout(() => sawIt(id), 600); }
-  function shut() { if (!opened) return; const id = opened; opened = null; const c = cards.get(id)?.el; c?.classList.remove("open"); drawWall(); scrollTo(0, back); c?.focus({ preventScroll: true }); }
-  addEventListener("popstate", shut); phone.addEventListener("change", () => { past(false); if (opened) history.back(); });
+  // The back button of a phone or browser leads from an answer or History to the box, as one step.
+  let away = false, own_back = false;
+  function trail() {
+    const want = now !== null || document.body.classList.contains("past");
+    if (want && !away) { away = true; history.pushState({ away }, ""); } else if (!want && away) { away = false; own_back = true; history.back(); }
+  }
+  addEventListener("popstate", () => { if (own_back) { own_back = false; return; } if (!away) return; away = false; if (document.body.classList.contains("past")) past(false); else home(); trail(); });
   setInterval(() => { for (const b of document.querySelectorAll(".busy")) b.querySelector("b").textContent = timer(Date.now() - b.dataset.since); }, 1000);
 
   // ---------- writing ----------
@@ -731,7 +800,7 @@
   { // or drop them: on a conversation they belong to it, anywhere else to the new task
     const has = (e) => e.dataTransfer?.types.includes("Files"); let gone;
     addEventListener("dragover", (e) => { if (!has(e)) return; e.preventDefault(); clearTimeout(gone); document.body.classList.add("dropping"); gone = setTimeout(() => document.body.classList.remove("dropping"), 200); });
-    addEventListener("drop", (e) => { if (!has(e)) return; e.preventDefault(); document.body.classList.remove("dropping"); if (!$("plan").open) attach([...e.dataTransfer.files], e.target.closest?.(".talk")?.querySelector("form") || (now && !phone.matches && cards.get(now)?.reply) || $("quick")); });
+    addEventListener("drop", (e) => { if (!has(e)) return; e.preventDefault(); document.body.classList.remove("dropping"); if (!$("plan").open) attach([...e.dataTransfer.files], e.target.closest?.(".talk")?.querySelector("form") || cards.get(now)?.reply || $("quick")); });
   }
   // what the box for a new task and every reply have in common
   function writer(form, text, send, hint, run) {
@@ -906,7 +975,7 @@
   }
   const go = (name) => { history.replaceState(null, "", location.pathname + location.search + (name ? "#" + name : "")); view(name); };
   $("toUsage").onclick = () => go(document.body.classList.contains("usage") ? "" : "usage");
-  $("brand").onclick = () => { go(""); shown = null; $("q").value = ""; drawWall(); if (phone.matches) scrollTo({ top: 0, behavior: "smooth" }); else home(); };
+  $("brand").onclick = () => { go(""); shown = null; $("q").value = ""; home(); };
   addEventListener("hashchange", () => view(location.hash.slice(1)));
 
 
@@ -962,7 +1031,7 @@
       if (!r.ok) { const why = await r.text(); throw new Error(r.status === 404 ? why.slice(0, 160) : "The server has a problem"); }
       const data = await r.json(), sig = data.messages.map((m) => m.at).join();
       if (data.wakes && !wakes) { wakes = true; HINTS.claude = "Claude starts by itself and answers here, usually in a few minutes."; SHORT.claude = "answers in minutes"; document.querySelector(".who[data-who=claude]").title = HINTS.claude; }
-      down = ""; msgs = data.messages; pins = data.pins ? new Set(data.pins) : null; group();
+      down = ""; msgs = older.length ? [...older.filter((m) => !data.messages.some((x) => x.at === m.at) && m.at < Math.max(0, ...data.messages.map((x) => x.at))), ...data.messages].sort((a, b) => a.at - b.at) : data.messages; more = data.more === true; pins = data.pins ? new Set(data.pins) : null; group();
       const arrived = loadedOnce ? msgs.filter((m) => !seen.has(m.at)) : [];
       idle = sig !== signature ? 0 : idle + 1; signature = sig;
       if (!loadedOnce && !read) { read = Math.max(0, ...msgs.map((m) => m.at)); store.set("tb-read", read); }
@@ -987,12 +1056,12 @@
     timerId = setTimeout(loop, working() ? (document.hidden ? 20000 : 10000) : idle < 20 && !document.hidden ? 15000 : 60000);
   }
   document.addEventListener("visibilitychange", () => { idle = 0; loop(); loadUsage(); });
-  addEventListener("focus", () => { for (const id of onScreen) setTimeout(() => sawIt(id), 2500); });
+  addEventListener("focus", () => { look(); });
   $("q").oninput = () => drawWall();
   for (const b of document.querySelectorAll("[data-show]")) b.onclick = () => { shown = shown === b.dataset.show ? null : b.dataset.show; drawWall(); };
   document.addEventListener("keydown", (e) => {
     if ($("plan").open || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "Escape") { if (document.body.classList.contains("past")) { past(false); return $("toPast").focus(); } if (document.activeElement !== document.body) document.activeElement.blur(); else if (opened) history.back(); return; }
+    if (e.key === "Escape") { if (document.body.classList.contains("past")) { past(false); return $("toPast").focus(); } if (document.activeElement !== document.body) document.activeElement.blur(); return; }
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === "u") return $("toUsage").click();
     if (document.body.classList.contains("usage")) return;
@@ -1001,7 +1070,7 @@
     const list = [...wall.querySelectorAll(".talk")], here = list.indexOf(document.activeElement?.closest(".talk"));
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], open = list.findIndex((x) => Number(x.dataset.id) === now);
     if (step) { const to = list[here < 0 ? Math.max(open, 0) : here + step]; if (to) { e.preventDefault(); show(Number(to.dataset.id)); } }
-    if (e.key === "r" && open >= 0) { e.preventDefault(); list[phone.matches ? Math.max(here, 0) : open].querySelector("textarea").focus(); }
+    if (e.key === "r" && open >= 0) { e.preventDefault(); list[open].querySelector("textarea").focus(); }
   });
   // This device was signed out: the same address now shows the sign-in page. A half-written task is kept for afterwards.
   let leaving = false;
@@ -1016,7 +1085,7 @@
       const box = await caches.open("tri-brain-share"), text = await (await box.match("?shared=text"))?.text(), files = [];
       for (let i = 0; i < 5; i++) { const r = await box.match("?shared=" + i); if (r) files.push(new File([await r.blob()], decodeURIComponent(r.headers.get("x-name")), { type: r.headers.get("content-type") })); }
       await caches.delete("tri-brain-share");
-      if (now && !phone.matches) home();
+      if (now !== null) home();
       if (text) { $("ask").value = [$("ask").value.trim(), text].filter(Boolean).join("\n\n"); $("ask").dispatchEvent(new Event("input")); }
       if (files.length) await attach(files, $("quick"));
       if (!text && !files.length) throw 0;

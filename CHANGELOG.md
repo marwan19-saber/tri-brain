@@ -2,6 +2,14 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.29.0 (2026-12-31)
+
+- **The phone has the same stage as the PC:** the brain and one box, then the brain works above your answer. History opens over the page, and the phone's back button leads back to the box.
+- **Stop** ends a task that is still running or waiting. Its late answer is dropped and no second model is asked. Try again now also works for Claude and the Antigravity app.
+- **Improve with Claude** under an answer lets Claude correct and complete it in the same conversation.
+- **Show older tasks** at the end of History loads everything that is still kept, not only the latest 50 messages.
+- **Answers are easier to read:** tables, formulas, lists inside lists, quotes and italics are shown as such.
+
 ## 0.28.0 (2026-12-31)
 
 - **Delete** a task with its answers and pictures. It asks once more first. An answer that was still on its way is dropped. Only the board page can delete, never a helper.

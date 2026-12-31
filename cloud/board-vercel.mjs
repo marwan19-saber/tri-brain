@@ -19,6 +19,13 @@ export function vercelBoard(env, usage, { blob = library(env), cache = runtimeCa
     const { blobs } = await (await blob).list({ prefix: PREFIX, limit: 1000 });
     return blobs.sort((a, b) => (a.pathname < b.pathname ? -1 : 1));
   }
+  async function message(b) {
+    if (read.has(b.pathname)) return read.get(b.pathname);
+    usage.count("storage", "read", true, 0);
+    const msg = await readJson(await (await blob).get(b.pathname, { access: "private" }));
+    read.set(b.pathname, msg);
+    return msg;
+  }
   // Every new message changes the version, so a list made before it is never taken for the current one.
   const renew = async () => { const version = crypto.randomUUID(); await (await cache).set("board-version", version, { ttl: 30 * 24 * HOUR }); return version; };
   const pinned = async () => { // a store that does not answer throws, so a pinned message is never taken for an old one
@@ -31,7 +38,7 @@ export function vercelBoard(env, usage, { blob = library(env), cache = runtimeCa
     usage.count("storage", "write", true, 0);
     await (await blob).put(PINS, JSON.stringify(ids), { access: "private", contentType: "application/json", allowOverwrite: true });
   }
-  let pins = []; // as of the last read
+  let pins = [], more = false; // as of the last read; more: older messages are kept that a reader does not get
   // Pictures lie beside the messages under the message's id, and go when it goes.
   const picturePath = (id) => `picture/${id}.jpg`, shown = new Map();
   const idOf = (path) => Date.parse(path.slice(PREFIX.length, PREFIX.length + 24).replace(/T(\d\d)-(\d\d)-(\d\d)-(\d+)Z/, "T$1:$2:$3.$4Z"));
@@ -65,10 +72,15 @@ export function vercelBoard(env, usage, { blob = library(env), cache = runtimeCa
       await renew();
     },
     pins: () => pins,
+    more: () => more,
+    // Everything that is kept, only when the person asks for it: up to one read of the store for each old message.
+    async older() { return Promise.all((await all()).map(message)); },
+    // A late answer to these messages is dropped (see gone).
+    async drop(ids) { const store = await cache; await store.set("board-gone", [...((await store.get("board-gone")) || []), ...ids].slice(-500), { ttl: 24 * HOUR }); },
     // Deletes messages with their pictures. An answer that is still on its way to one of them is dropped when it comes (see gone).
     async remove(ids) {
-      const store = await cache, hit = (await all()).filter((b) => ids.includes(idOf(b.pathname)));
-      await store.set("board-gone", [...((await store.get("board-gone")) || []), ...ids].slice(-500), { ttl: 24 * HOUR });
+      await this.drop(ids); // first, so that no answer slips in after the list was made
+      const hit = (await all()).filter((b) => ids.includes(idOf(b.pathname)));
       if (hit.length) await (await blob).del([...hit.map((b) => b.url), ...ids.map(picturePath)]);
       for (const b of hit) read.delete(b.pathname);
       const now = await pinned(); if (now.some((id) => ids.includes(id))) await savePins(now.filter((id) => !ids.includes(id)));
@@ -80,20 +92,15 @@ export function vercelBoard(env, usage, { blob = library(env), cache = runtimeCa
       let version = await store.get("board-version");
       const kept = version && await store.get("board-messages");
       const some = (msgs) => (limit < LAST ? msgs.slice(-limit) : msgs);
-      if (kept && kept.version === version) { pins = kept.pins || []; return some(kept.msgs); }
+      if (kept && kept.version === version) { pins = kept.pins || []; more = Boolean(kept.more); return some(kept.msgs); }
       version ||= await renew();
       const blobs = await all(), keep = new Set(await pinned());
-      const msgs = await Promise.all(blobs.filter((b, i) => i >= blobs.length - LAST || keep.has(idOf(b.pathname))).map(async (b) => {
-        if (read.has(b.pathname)) return read.get(b.pathname);
-        usage.count("storage", "read", true, 0);
-        const msg = await readJson(await (await blob).get(b.pathname, { access: "private" }));
-        read.set(b.pathname, msg);
-        return msg;
-      }));
+      const msgs = await Promise.all(blobs.filter((b, i) => i >= blobs.length - LAST || keep.has(idOf(b.pathname))).map(message));
       if (read.size > KEEP + MAX_PINS) read.clear();
-      pins = [...keep];
-      await store.set("board-messages", { version, msgs, pins }, { ttl: HOUR });
-      const old = blobs.slice(0, -KEEP).filter((b) => !keep.has(idOf(b.pathname)));
+      pins = [...keep]; more = blobs.length > msgs.length;
+      await store.set("board-messages", { version, msgs, pins, more }, { ttl: HOUR });
+      let old = blobs.slice(0, -KEEP).filter((b) => !keep.has(idOf(b.pathname)));
+      if (old.length) { const now = await pinned(); old = old.filter((b) => !now.includes(idOf(b.pathname))); } // pinned just now?
       if (old.length) {
         const pictures = old.map((b) => idOf(b.pathname)).filter(Number.isFinite).map(picturePath); // deleting one that never existed does nothing
         await (await blob).del([...old.map((b) => b.url), ...pictures]).catch(() => {}); // the next listing tries again

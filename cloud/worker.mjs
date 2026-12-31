@@ -205,15 +205,16 @@ async function boardView(request, view, board) {
     try {
       if (view === "meter") return reply({ ok: await board.meter(await request.json()) });
       if (["delete", "pin"].includes(view)) { const { ids, on } = await request.json(); return reply({ ok: await (view === "delete" ? board.remove(ids) : board.pin(ids, on === true)) }); }
+      if (view === "stop") return reply({ ok: await board.stop((await request.json()).id) });
       const { to, text, task, reply_to, image, verify } = await request.json();
       return reply({ ok: await board.post({ to, text, task, reply_to, image, verify }) });
     } catch (e) {
       return reply({ error: e.message }, 400);
     }
   }
-  if (view === "data" || view === "usage") {
+  if (["data", "usage", "older"].includes(view)) {
     try {
-      return reply(await (view === "data" ? board.data(50) : board.usage()));
+      return reply(await (view === "data" ? board.data(50) : view === "older" ? board.older() : board.usage()));
     } catch (e) {
       return new Response(`The board storage did not answer: ${e.message}`, { status: 502, headers: PRIVATE });
     }

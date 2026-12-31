@@ -162,10 +162,10 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     const picture = asUser ? args?.image : undefined; // a JPEG in base64: the board page makes it small first
     if (picture !== undefined && !(typeof picture === "string" && picture.length <= MAX_PICTURE && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(picture))) throw new Error("The picture is not a JPEG, or it is too large.");
     if (picture && to === "antigravity-agent") throw new Error("The Antigravity agent cannot see pictures. Choose OpenRouter, Compare 3 models, the Antigravity app or Claude.");
-    if (!asUser && args?.reply_to && await board.gone?.(args.reply_to)) throw new Error("The user deleted that task. Do not answer it.");
+    if (!asUser && args?.reply_to && await board.gone?.(args.reply_to)) throw new Error("The user stopped or deleted that task. Do not answer it.");
     const at = Date.now();
     const msg = { at, from, to, text, ...(Number.isSafeInteger(args?.reply_to) ? { re: args.reply_to } : {}), ...(picture ? { img: true } : {}) };
-    if (AUTO_AGENTS.includes(to) && msg.re && !(await board.read(50)).some((m) => m.at === msg.re)) throw new Error("That conversation is too old to continue. Send this as a new task.");
+    if (AUTO_AGENTS.includes(to) && msg.re && !(await board.read(50)).some((m) => m.at === msg.re)) throw new Error("That conversation is too old to continue. Pin it first, or send this as a new task.");
     if (to === "antigravity-agent") {
       const brief = await withContext(msg);
       if (await pictureOf(msg)) throw new Error("This conversation has a picture, which the Antigravity agent cannot see. Continue with OpenRouter, or send a new task without it.");
@@ -233,6 +233,15 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
   const boardRemove = async (ids) => { await board.remove(idsOf(ids)); return "Deleted."; };
   const boardPin = async (ids, on) => { await board.pin(idsOf(ids), on); return on ? "Pinned." : "Unpinned."; };
 
+  // Stops a task: a running helper's answer is dropped and its second model is not asked; Claude or the Antigravity app no longer finds the task waiting.
+  async function boardStop(id) {
+    const msgs = await board.read(50), msg = msgs.find((m) => m.at === id && m.from === "user");
+    if (!msg || msgs.some((m) => m.re === id && m.from === msg.to)) throw new Error("There is nothing to stop any more.");
+    await board.drop([id]);
+    await board.post({ at: Math.max(Date.now(), id + 1), from: msg.to, to: "user", re: id, text: "No answer: You stopped this." });
+    return "Stopped.";
+  }
+
   let account = { at: 0, info: null, error: "" }; // what OpenRouter says about the key, kept for a moment
   async function openRouterAccount(maxAge) {
     if (cfg.openrouterKey && Date.now() - account.at > maxAge) {
@@ -241,9 +250,11 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     }
     return account;
   }
+  const shown = ({ at, from, to, text, re, img }) => ({ at, from, to, text, re, img });
+  const boardOlder = async () => ({ messages: (await board.older()).map(shown) });
   async function boardData(limit) {
     const { info } = await openRouterAccount(5 * 60 * 1000);
-    return { messages: (await boardMessages(limit)).map(({ at, from, to, text, re, img }) => ({ at, from, to, text, re, img })), quota: quotaText(info), ...(board.pins ? { pins: board.pins() } : {}), wakes: Boolean(wake.url) };
+    return { messages: (await boardMessages(limit)).map(shown), quota: quotaText(info), ...(board.pins ? { pins: board.pins(), more: board.more?.() === true } : {}), wakes: Boolean(wake.url) };
   }
 
   // Everything the usage page shows. OpenRouter reports its own numbers; Google has no such call, so those are counted here.
@@ -377,6 +388,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
       const [pick] = rank(able(await openRouterFreeModels().catch(() => []), prompt), task, round);
       const r = await ask(pick || (prompt.image && geminiReady() ? geminiLite()[0] : "openrouter/free"), prompt, round, task);
       claim(round, r.model);
+      if (await board.gone?.(msg.at)) return null; // stopped: no check
       return await postReply(msg, `${r.text.slice(0, 15000)}\n\nAnswered by ${r.label}.\n${await checkAnswer(prompt, r.text, round)}`);
     } catch (e) {
       return postReply(msg, noAnswer(e.message));
@@ -389,6 +401,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
       const prompt = await promptOf(msg);
       const results = await askRound(await pickModels(task, MAX_PARALLEL, prompt), prompt, task), good = results.filter((r) => !r.error);
       if (!good.length) return await postReply(msg, noAnswer(results[0].error));
+      if (await board.gone?.(msg.at)) return null; // stopped: no comparison
       const parts = good.map((r) => `### Answer from ${r.label}\n\n${r.text.slice(0, 5000)}`), failed = results.filter((r) => r.error);
       if (failed.length) parts.push(`### Did not answer\n\n${failed.map((r) => `${r.asked}: ${r.error}`).join("\n").slice(0, 1000)}`);
       return await postReply(msg, `### Where they differ\n\n${await differences(prompt, good)}\n\n${parts.join("\n\n")}`);
@@ -1155,5 +1168,5 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     }
   }
 
-  return { handleMessage, TOOLS, VERSION, board: board ? { data: boardData, usage: boardUsage, meter: boardMeter, remove: boardRemove, pin: boardPin, post: (args) => boardPost(args, true), picture: (id) => board.picture(id) } : null };
+  return { handleMessage, TOOLS, VERSION, board: board ? { data: boardData, usage: boardUsage, meter: boardMeter, remove: boardRemove, pin: boardPin, stop: boardStop, older: boardOlder, post: (args) => boardPost(args, true), picture: (id) => board.picture(id) } : null };
 }

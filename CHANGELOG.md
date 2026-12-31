@@ -2,6 +2,14 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.28.0 (2026-12-31)
+
+- **Delete** a task with its answers and pictures. It asks once more first. An answer that was still on its way is dropped. Only the board page can delete, never a helper.
+- **Pin** a task: it stays on top of History, and the clean-up that keeps the latest 200 messages leaves it alone.
+- **Alerts also when Tri-Brain is closed**, on each device where you press Alerts. The call is empty: what is new comes from your own board, so no answer passes through Google, Apple, Mozilla or Microsoft. On an iPhone, Tri-Brain must be on the Home Screen.
+- **Save as file** keeps a whole conversation as a Markdown file. **Edit and ask again** puts the question back into the box.
+- The server now waits up to 4 minutes for the Antigravity agent by itself. Before, its answer was collected only when someone opened the board.
+
 ## 0.27.1 (2026-12-31)
 
 - A fresh deployment no longer goes back to the release before it while the tests of the new one still run.

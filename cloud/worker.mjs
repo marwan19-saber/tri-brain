@@ -31,10 +31,22 @@ const PRIVATE = { "cache-control": "no-store", "referrer-policy": "no-referrer",
 
 const ALERTS = `addEventListener("install", () => skipWaiting());
 addEventListener("activate", (e) => e.waitUntil(clients.claim()));
+// The call says only that something is new; what it is comes from the board itself, with this device's own sign-in.
+addEventListener("push", (e) => e.waitUntil((async () => {
+  const open = await clients.matchAll({ type: "window", includeUncontrolled: true });
+  if (open.some((c) => c.focused) && !/iPhone|iPad/.test(navigator.userAgent)) return; // Apple wants every call shown
+  let title = "Tri-Brain", what = { body: "Something new is on your board.", tag: "tb" };
+  try {
+    const { messages } = await (await fetch("?board=data")).json(), m = messages.filter((x) => x.to === "user" && x.from !== "user").at(-1), byId = new Map(messages.map((x) => [x.at, x])), name = { claude: "Claude", openrouter: "OpenRouter", compare: "Three models", antigravity: "Antigravity app", "antigravity-agent": "Antigravity agent" }[m.from] || m.from;
+    let root = m; while (byId.get(root.re)) root = byId.get(root.re);
+    title = name + (root === m ? " wrote to you" : /^No answer/.test(m.text) ? " could not answer" : " answered"); what = { body: root.text.split("\\n")[0].slice(0, 160), tag: "tb-" + root.at, data: root.at };
+  } catch {}
+  await registration.showNotification(title, { ...what, icon: "?board=icon" });
+})()));
 addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(clients.matchAll({ type: "window" }).then(async (all) => {
-    if (!all.length) return clients.openWindow("?board");
+    if (!all.length) return clients.openWindow("?board" + (e.notification.data ? "#task-" + e.notification.data : ""));
     await all[0].focus();
     all[0].postMessage({ open: e.notification.data });
   }));
@@ -80,10 +92,33 @@ function deviceName(agent = "") {
   const browser = [["Edge", /Edg/], ["Samsung Internet", /SamsungBrowser/], ["Firefox", /Firefox|FxiOS/], ["Chrome", /Chrome|CriOS/], ["Safari", /Safari/]].find(([, re]) => re.test(agent))?.[0];
   return [browser || "A browser", system && `on ${system}`].filter(Boolean).join(" ");
 }
+// Web Push without a library: an empty call, signed with this server's own key (RFC 8292). Nothing of the board passes through Google, Apple, Mozilla or Microsoft.
+const PUSH_HOSTS = /^https:\/\/([\w-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)\//; // the server calls no other address
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const SIGN = { name: "ECDSA", namedCurve: "P-256" };
+async function newPushState() {
+  const pair = await crypto.subtle.generateKey(SIGN, true, ["sign", "verify"]);
+  return { key: await crypto.subtle.exportKey("jwk", pair.privateKey), pub: b64url(await crypto.subtle.exportKey("raw", pair.publicKey)), subs: [] };
+}
+export async function callDevices(push, door) {
+  try {
+    const state = await push?.load(); if (!state?.subs.length) return;
+    const known = new Set((await door.load())?.devices.map((d) => d.id)), key = await crypto.subtle.importKey("jwk", state.key, SIGN, false, ["sign"]), dead = new Set();
+    await Promise.all(state.subs.map(async ({ device, endpoint }) => {
+      if (!known.has(device)) return dead.add(endpoint); // signed out
+      const text = [{ typ: "JWT", alg: "ES256" }, { aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://github.com/marwan19-saber/tri-brain" }].map((x) => b64url(enc.encode(JSON.stringify(x)))).join(".");
+      const signed = `${text}.${b64url(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(text)))}`;
+      const r = await fetch(endpoint, { method: "POST", redirect: "error", signal: AbortSignal.timeout(10000), headers: { authorization: `vapid t=${signed}, k=${state.pub}`, ttl: "86400", urgency: "high" } }).catch(() => null);
+      if (r && !r.ok) console.error("Tri-Brain alert not taken:", new URL(endpoint).hostname, r.status);
+      if ([404, 410].includes(r?.status)) dead.add(endpoint);
+    }));
+    if (dead.size) { const now = await push.load(); await push.save({ ...now, subs: now.subs.filter((s) => !dead.has(s.endpoint)) }); }
+  } catch (e) { console.error("Tri-Brain alerts:", e?.message); } // an alert never breaks an answer
+}
 const foreign = (request) => { const origin = request.headers.get("origin"); return origin && origin !== new URL(request.url).origin; };
 let trying = 0; // guesses being checked right now in this instance, so a burst cannot outrun the count
 
-async function doorView(request, view, board, door) {
+async function doorView(request, view, board, door, push) {
   const { pathname } = new URL(request.url), cookieFor = (value, age) => ({ "set-cookie": `tribrain=${value}; Path=${pathname}; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax` });
   if (request.method === "GET" && ["manifest", "icon", "worker"].includes(view)) return boardView(request, view, board); // no secrets in them, and phones fetch them without the cookie
   if (view === "share") return new Response(null, { status: 303, headers: { ...PRIVATE, location: "?board#share-failed" } }); // only when the app's own worker did not catch it
@@ -133,6 +168,18 @@ async function doorView(request, view, board, door) {
     try { await door.save({ ...state, devices: state.devices.filter((d) => (out === "others" ? d.id === me.id : d.id !== out)) }); } catch { return answer({ error: "The board storage did not answer. Try again in a minute." }, 502); }
     return answer({ ok: true }, 200, out === me.id ? cookieFor("", 0) : {});
   }
+  if (view === "push") {
+    if (!push) return answer({ error: "This server cannot send alerts." }, 404);
+    try {
+      let now = await push.load();
+      if (request.method === "GET") { if (!now) await push.save(now = await newPushState()); return answer({ key: now.pub }); }
+      const { endpoint, on } = await request.json().catch(() => ({})) || {};
+      if (!now || typeof endpoint !== "string" || endpoint.length > 1000 || !PUSH_HOSTS.test(endpoint)) return answer({ error: "This browser's alerts are not supported." }, 400);
+      const rest = now.subs.filter((s) => s.endpoint !== endpoint && (!on || s.device !== me.id));
+      await push.save({ ...now, subs: on ? [...rest, { device: me.id, endpoint }].slice(-MAX_DEVICES) : rest });
+      return answer({ ok: true });
+    } catch { return answer({ error: "The board storage did not answer. Try again in a minute." }, 502); }
+  }
   return boardView(request, view, board);
 }
 
@@ -157,6 +204,7 @@ async function boardView(request, view, board) {
     if (origin && origin !== new URL(request.url).origin) return reply({ error: "Not allowed from another site." }, 403);
     try {
       if (view === "meter") return reply({ ok: await board.meter(await request.json()) });
+      if (["delete", "pin"].includes(view)) { const { ids, on } = await request.json(); return reply({ ok: await (view === "delete" ? board.remove(ids) : board.pin(ids, on === true)) }); }
       const { to, text, task, reply_to, image, verify } = await request.json();
       return reply({ ok: await board.post({ to, text, task, reply_to, image, verify }) });
     } catch (e) {
@@ -193,7 +241,7 @@ const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
 export default {
-  async fetch(request, env, { door = null, ...extras } = {}) {
+  async fetch(request, env, { door = null, push = null, ...extras } = {}) {
     const parts = new URL(request.url).pathname.split("/").filter(Boolean);
     if (parts[0] === "api") parts.shift(); // Vercel serves functions under /api
     const [prefix, token, ...rest] = parts;
@@ -207,7 +255,7 @@ export default {
     }
     core ??= createCore(env, { version: "cloud", ...extras });
     const view = new URL(request.url).searchParams.get("board");
-    if (!owner) return view === null || !["GET", "POST"].includes(request.method) ? new Response("Not found", { status: 404 }) : doorView(request, view, core.board, door); // this address has no tools
+    if (!owner) return view === null || !["GET", "POST"].includes(request.method) ? new Response("Not found", { status: 404 }) : doorView(request, view, core.board, door, push); // this address has no tools
     // Browsers say where a request comes from. The board helper on the owner's computer does not, and goes on with the token.
     if (view !== null && door && request.headers.has("sec-fetch-site")) return tokenDoor(request, view, door, env.ACCESS_TOKEN);
     // Reading through the core also collects finished automatic answers, so an open viewer shows them by itself.

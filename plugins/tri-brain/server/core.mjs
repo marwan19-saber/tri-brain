@@ -2,7 +2,7 @@
 // stdio server (index.mjs) and the private online server (cloud/worker.mjs).
 // Uses only fetch, so it runs in Node 18+ (Claude Code locally, Vercel online).
 
-export function createCore(env = {}, { version = "dev", board = null, usage = null, background = () => {} } = {}) {
+export function createCore(env = {}, { version = "dev", board = null, usage = null, background = () => {}, notify = () => {} } = {}) {
   const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]; // newest first
   const VERSION = version; // the caller passes the plugin version, so it never drifts from plugin.json
   // Each request may take up to REQUEST_TIMEOUT_MS; one model's answer (including its fallbacks)
@@ -162,6 +162,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     const picture = asUser ? args?.image : undefined; // a JPEG in base64: the board page makes it small first
     if (picture !== undefined && !(typeof picture === "string" && picture.length <= MAX_PICTURE && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(picture))) throw new Error("The picture is not a JPEG, or it is too large.");
     if (picture && to === "antigravity-agent") throw new Error("The Antigravity agent cannot see pictures. Choose OpenRouter, Compare 3 models, the Antigravity app or Claude.");
+    if (!asUser && args?.reply_to && await board.gone?.(args.reply_to)) throw new Error("The user deleted that task. Do not answer it.");
     const at = Date.now();
     const msg = { at, from, to, text, ...(Number.isSafeInteger(args?.reply_to) ? { re: args.reply_to } : {}), ...(picture ? { img: true } : {}) };
     if (AUTO_AGENTS.includes(to) && msg.re && !(await board.read(50)).some((m) => m.at === msg.re)) throw new Error("That conversation is too old to continue. Send this as a new task.");
@@ -170,6 +171,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
       if (await pictureOf(msg)) throw new Error("This conversation has a picture, which the Antigravity agent cannot see. Continue with OpenRouter, or send a new task without it.");
       msg.task = (await startAntigravity(verify ? `${VERIFY}\n\n${brief}` : brief)).id; // kept on the board, so any later read can collect the answer
       await board.post(msg);
+      await background(waitForAgent(msg));
       return "Antigravity's hosted agent has started. It takes minutes; its checked answer appears on the board by itself. Do your own part, then call board_read.";
     }
     if (to === "openrouter" || to === "compare") {
@@ -185,6 +187,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     }
     if (picture) await board.putPicture(at, picture);
     await board.post(msg);
+    if (!asUser && to === "user") await background(notify());
     if (asUser && to === "claude" && wake.url) await background(wakeClaude(msg)); // only for the person: two AIs waking each other could go on for ever
     return `Posted to the board for ${to} at ${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC.`;
   }
@@ -225,6 +228,11 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     }), ...waiting].join("\n\n");
   }
 
+  // The person's own housekeeping, by message ids. No tool can do this.
+  const idsOf = (ids) => { if (!Array.isArray(ids) || !ids.length || ids.length > 100 || !ids.every(Number.isSafeInteger)) throw new Error("Which messages?"); return ids; };
+  const boardRemove = async (ids) => { await board.remove(idsOf(ids)); return "Deleted."; };
+  const boardPin = async (ids, on) => { await board.pin(idsOf(ids), on); return on ? "Pinned." : "Unpinned."; };
+
   let account = { at: 0, info: null, error: "" }; // what OpenRouter says about the key, kept for a moment
   async function openRouterAccount(maxAge) {
     if (cfg.openrouterKey && Date.now() - account.at > maxAge) {
@@ -235,7 +243,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
   }
   async function boardData(limit) {
     const { info } = await openRouterAccount(5 * 60 * 1000);
-    return { messages: (await boardMessages(limit)).map(({ at, from, to, text, re, img }) => ({ at, from, to, text, re, img })), quota: quotaText(info), wakes: Boolean(wake.url) };
+    return { messages: (await boardMessages(limit)).map(({ at, from, to, text, re, img }) => ({ at, from, to, text, re, img })), quota: quotaText(info), ...(board.pins ? { pins: board.pins() } : {}), wakes: Boolean(wake.url) };
   }
 
   // Everything the usage page shows. OpenRouter reports its own numbers; Google has no such call, so those are counted here.
@@ -285,8 +293,10 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
 
   async function postReply(msg, text) {
     const cut = text.length > MAX_BOARD_TEXT ? `${text.slice(0, MAX_BOARD_TEXT)}\n[cut: the answer was longer]` : text;
+    if (await board.gone?.(msg.at)) return null; // deleted while the answer was on its way
     const reply = { at: Math.max(Date.now(), msg.at + 1), from: msg.to, to: msg.from, re: msg.at, text: cut };
     await board.post(reply);
+    if (reply.to === "user") await notify();
     return reply;
   }
 
@@ -415,6 +425,16 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     return postReply(msg, `${it.status === "completed" ? "" : "Stopped early; partial answer:\n"}${text.slice(0, 15000)}\n\n${await checkAnswer(await withContext(msg).catch(() => msg.text), text, round)}`);
   }
 
+  // Fetches the answer without a reader, as long as the online server may run; after that the next read collects it.
+  const AGENT_POLL_MS = Number(env.TRI_BRAIN_AGENT_POLL_MS || 15000);
+  async function waitForAgent(msg) {
+    if (!AGENT_POLL_MS) return;
+    for (const end = Date.now() + 240000; Date.now() < end;) {
+      await sleep(AGENT_POLL_MS);
+      if (await board.gone?.(msg.at) || (await board.read(50)).some((m) => m.re === msg.at && m.from === msg.to) || await once(msg, () => collectAntigravity(msg)).catch(() => null)) return;
+    }
+  }
+
   // The latest messages, after collecting every automatic answer that is ready.
   async function boardMessages(limit) {
     const msgs = await board.read(limit);
@@ -425,7 +445,7 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     const answered = new Set();
     return [...msgs, ...found.filter(Boolean)].sort((a, b) => a.at - b.at)
       .filter((m) => !AUTO_AGENTS.includes(m.from) || !m.re || (!answered.has(m.re) && answered.add(m.re)))
-      .slice(-limit);
+      .slice(limit < 50 ? -limit : 0); // from 50 on, pinned ones come on top
   }
 
   const RETRY_STATUS = new Set([404, 408, 429, 500, 502, 503, 504]); // try another model; 408 is also our own timeout
@@ -1135,5 +1155,5 @@ export function createCore(env = {}, { version = "dev", board = null, usage = nu
     }
   }
 
-  return { handleMessage, TOOLS, VERSION, board: board ? { data: boardData, usage: boardUsage, meter: boardMeter, post: (args) => boardPost(args, true), picture: (id) => board.picture(id) } : null };
+  return { handleMessage, TOOLS, VERSION, board: board ? { data: boardData, usage: boardUsage, meter: boardMeter, remove: boardRemove, pin: boardPin, post: (args) => boardPost(args, true), picture: (id) => board.picture(id) } : null };
 }

@@ -11,7 +11,7 @@ const HOUR = 3600 * 1000, PATIENCE = 2500; // how long a first request waits bef
 const library = (name) => (name === "@vercel/blob" ? import("@vercel/blob") : import("@vercel/functions"));
 const wanted = () => !["false", "0", "no", "off"].includes(String(process.env.TRI_BRAIN_AUTO_UPDATE || "").trim().toLowerCase());
 
-const OWN = "0.27.1"; // the version in this copy, filled in by cloud/build.py
+const OWN = "0.28.0"; // the version in this copy, filled in by cloud/build.py
 const older = (code) => (code.match(/version: "([\d.]+)"/)?.[1] || "0").localeCompare(OWN, "en", { numeric: true }) < 0;
 
 let app = null, running = "", looked = 0;

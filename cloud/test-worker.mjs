@@ -16,7 +16,7 @@ await new Promise((r) => mock.listen(0, r));
 const base = `http://127.0.0.1:${mock.address().port}`;
 const { default: worker } = await import("./dist/worker.mjs");
 const TOKEN = "a".repeat(40);
-const env = { ACCESS_TOKEN: TOKEN, GEMINI_API_KEY: "g", OPENROUTER_API_KEY: "o", GEMINI_BASE_URL: base, OPENROUTER_BASE_URL: base };
+const env = { ACCESS_TOKEN: TOKEN, GEMINI_API_KEY: "g", OPENROUTER_API_KEY: "o", GEMINI_BASE_URL: base, OPENROUTER_BASE_URL: base, TRI_BRAIN_AGENT_POLL_MS: "0" };
 const post = (path, body) => worker.fetch(new Request("https://w.example" + path, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } }), env);
 
 assert.equal((await post("/mcp/wrong", {})).status, 404);
@@ -230,7 +230,7 @@ assert.equal((await site.fetch(new Request("https://w.example/mcp/wrong?board=ma
   // the page's address has no tools, and nothing of the board without signing in
   for (const m of ["tools/list", "initialize"]) assert.equal((await put("", { jsonrpc: "2.0", id: 1, method: m })).status, 404);
   assert.equal((await go(link, "")).status, 404); assert.equal((await go(link, "", { method: "DELETE" })).status, 404); assert.equal((await go(link, "?board", { method: "PUT" })).status, 404);
-  const closed = async (headers = {}) => { for (const [q, o] of [["?board=data"], ["?board=usage"], ["?board=devices"], ["?board=picture&id=1"], ["?board=post", { method: "POST", body: '{"to":"claude","text":"x"}' }], ["?board=meter", { method: "POST", body: "{}" }], ["?board=devices", { method: "POST", body: '{"out":"others"}' }], ["?board=nonsense"]]) { const r = await go(link, q, { ...o, headers }), t = await r.text(); assert.equal(r.status, 401, q); assert.doesNotMatch(t, /private thing/); } };
+  const closed = async (headers = {}) => { for (const [q, o] of [["?board=data"], ["?board=usage"], ["?board=devices"], ["?board=picture&id=1"], ["?board=post", { method: "POST", body: '{"to":"claude","text":"x"}' }], ["?board=meter", { method: "POST", body: "{}" }], ["?board=devices", { method: "POST", body: '{"out":"others"}' }], ["?board=nonsense"], ["?board=push"], ["?board=push", { method: "POST", body: "{}" }], ["?board=delete", { method: "POST", body: '{"ids":[1]}' }], ["?board=pin", { method: "POST", body: '{"ids":[1],"on":true}' }]]) { const r = await go(link, q, { ...o, headers }), t = await r.text(); assert.equal(r.status, 401, q); assert.doesNotMatch(t, /private thing/); } };
   await closed(); let html2 = await (await go(link, "?board")).text(); assert.match(html2, /data-mode="choose"/); assert.doesNotMatch(html2, /private thing|__NONCE__|__MODE__/);
   assert.equal((await go(link, "?board=manifest")).status, 200); assert.equal((await go(link, "?board=share", { method: "POST", body: "x" })).headers.get("location"), "?board#share-failed");
   // a store that does not answer never looks like "choose a passcode"
@@ -367,6 +367,44 @@ broken = false; assert.ok((await lost.read()).days, "and the waiting counts are 
   const old = 1; await store.putPicture(old, "/9j/4AAQSkZJRg=="); assert.ok(files.has(`picture/${old}.jpg`)); files.set("board/1970-01-01T00-00-00-001Z-user.json", JSON.stringify(say(old, "old picture")));
   for (const k of [...files.keys()].filter((k) => k.startsWith("board/0000"))) { files.set(k.replace("0000", "2021"), files.get(k)); files.delete(k); } // so that it is the oldest
   await store.post(say(6000, "six")); await store.read(50); assert.ok(!files.has(`picture/${old}.jpg`)); await store.putPicture(7000, "/9j/4AAQSkZJRg=="); assert.equal(await other.picture(8000), null);
+}
+// delete and pin: a pinned conversation outlives the clean-up and is always read, a deleted one goes with its picture, and its late answer is dropped
+{
+  files.clear(); const cache = memory(), s = vercelBoard(envBlob, meter, { blob, cache }), at = (i) => Date.UTC(2026, 0, 1) + i * 1000, user = (i, x = {}) => ({ at: at(i), from: "user", to: "openrouter", text: "m" + i, ...x });
+  for (let i = 0; i < 3; i++) await s.post(user(i)); await s.putPicture(at(1), "/9j/4AAQSkZJRg==");
+  await s.read(50); await s.pin([at(0)], true); await s.read(50); assert.deepEqual(s.pins(), [at(0)]);
+  await s.post(user(3, { re: at(0) })); await s.read(50); assert.deepEqual(s.pins(), [at(0), at(3)], "a new message in a pinned conversation is pinned too");
+  for (let i = 10; i < 230; i++) files.set(`board/${new Date(at(i)).toISOString().replace(/[:.]/g, "-")}-user.json-x`, JSON.stringify(user(i)));
+  await s.post(user(300)); let msgs = await s.read(50); assert.equal(msgs.length, 52); assert.deepEqual(msgs.slice(0, 2).map((m) => m.text), ["m0", "m3"]); assert.equal((await s.read(5)).length, 5);
+  assert.ok([...files.keys()].some((k) => k.includes("2026-01-01T00-00-00-000Z"))); assert.ok(![...files.keys()].some((k) => k.includes("2026-01-01T00-00-01-000Z")), "the unpinned old one is gone");
+  await s.pin([at(0), at(3)], false); assert.equal((await s.read(50)).length, 50); assert.deepEqual(s.pins(), []);
+  await s.post(user(301)); await s.putPicture(at(301), "/9j/4AAQSkZJRg=="); await s.pin([at(301)], true); await s.remove([at(301)]); msgs = await s.read(50);
+  assert.ok(!msgs.some((m) => m.at === at(301)) && !files.has(`picture/${at(301)}.jpg`) && !s.pins().length); assert.ok(await s.gone(at(301)));
+  broken = true; await assert.rejects(s.pin([at(300)], true)); await s.post(user(302)); await assert.rejects(s.read(50)); assert.equal([...files.keys()].filter((k) => k.startsWith("board/")).length > 150, true); broken = false; // no pins file to be had: nothing is deleted
+  const c = createCore(env, { board: s }); for (const ids of [undefined, [], ["x"], Array(101).fill(1)]) await assert.rejects(c.board.remove(ids)); await assert.rejects(c.board.pin([1.5], true));
+  const refused = await c.handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "board_post", arguments: { from: "claude", to: "user", text: "late", reply_to: at(301) } } }); assert.match(refused.result.content[0].text, /deleted that task/);
+  assert.ok(!c.TOOLS.some((t) => /delete|pin/.test(t.name)), "no tool deletes or pins");
+}
+// alerts with the board closed: an empty call, signed with the server's key, only to push services and only for signed-in devices
+{
+  const keep = { state: null }, box = { load: async () => structuredClone(keep.state), save: async (v) => { keep.state = structuredClone(v); } }, doorNow = { state: null }, door = { load: async () => structuredClone(doorNow.state), save: async (v) => { doorNow.state = structuredClone(v); }, tries: async () => 0, setTries: async () => {} };
+  const at = await import("./dist/worker.mjs?6"), said = [], more = { board: { post: async (m) => { said.push(m); }, read: async (k) => said.slice(-k) }, background: async (w) => w, door, push: box, notify: () => at.callDevices(box, door) };
+  const lead = await at.default.fetch(new Request(`https://w.example/mcp/${TOKEN}?board`, { headers: { "sec-fetch-site": "none" } }), envPage, more), link = lead.headers.get("location").split("?")[0];
+  const go = (q, body, headers = {}) => at.default.fetch(new Request(`https://w.example${link}?board=${q}`, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), headers }), envPage, more);
+  const cookie = { cookie: (await go("signin", { passcode: "correct horse" })).headers.get("set-cookie").split(";")[0] };
+  const { key } = await (await go("push", null, cookie)).json(); assert.equal(Buffer.from(key, "base64url").length, 65); assert.equal((await (await go("push", null, cookie)).json()).key, key, "one key for good");
+  const good = "https://fcm.googleapis.com/fcm/send/abc", dead = "https://updates.push.services.mozilla.com/wpush/v2/x";
+  for (const endpoint of ["http://fcm.googleapis.com/x", "https://evil.example/x", "https://fcm.googleapis.com.evil.example/x", "https://evil.example/fcm.googleapis.com/", "https://169.254.169.254/", 5]) assert.equal((await go("push", { endpoint, on: true }, cookie)).status, 400, String(endpoint));
+  assert.equal((await go("push", { endpoint: good, on: true }, { ...cookie, origin: "https://evil.example" })).status, 403);
+  assert.equal((await go("push", { endpoint: good, on: true }, cookie)).status, 200); keep.state.subs.push({ device: keep.state.subs[0].device, endpoint: dead }, { device: "gone", endpoint: good + "2" });
+  const was = globalThis.fetch, calls = []; globalThis.fetch = async (u, o) => { if (!/fcm|mozilla/.test(u)) return was(u, o); calls.push([u, o]); return new Response("", { status: u === dead ? 410 : 201 }); };
+  await at.default.fetch(new Request(`https://w.example/mcp/${TOKEN}`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "board_post", arguments: { from: "claude", to: "user", text: "secret answer" } } }) }), envPage, more);
+  globalThis.fetch = was; assert.deepEqual(calls.map((c) => c[0]).sort(), [good, dead].sort()); assert.ok(calls.every(([, o]) => o.body === undefined) && !JSON.stringify(calls).includes("secret answer"));
+  const [, jwt, k] = calls.find((c) => c[0] === good)[1].headers.authorization.match(/^vapid t=(.+), k=(.+)$/), [h, p, sig] = jwt.split("."); assert.equal(k, key);
+  const pub = await crypto.subtle.importKey("raw", Buffer.from(key, "base64url"), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]); assert.ok(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, Buffer.from(sig, "base64url"), Buffer.from(`${h}.${p}`)));
+  const claims = JSON.parse(Buffer.from(p, "base64url")); assert.equal(claims.aud, "https://fcm.googleapis.com"); assert.ok(claims.exp * 1000 < Date.now() + 24 * 3600e3);
+  assert.deepEqual(keep.state.subs.map((s) => s.endpoint), [good], "addresses that are gone, and signed-out devices, are forgotten");
+  assert.equal((await go("push", { endpoint: good, on: false }, cookie)).status, 200); assert.equal(keep.state.subs.length, 0);
 }
 mock.close();
 console.log("all worker checks passed");

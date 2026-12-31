@@ -19,12 +19,12 @@ glue = """
 // library(name) brings Vercel's packages: this file may run from memory (see cloud/auto-update.mjs), where a plain import finds none.
 export function start(env, library) {
   const tools = env.BLOB_READ_WRITE_TOKEN ? { blob: library("@vercel/blob"), cache: library("@vercel/functions").then((v) => v.getCache({ namespace: "tri-brain" })) } : {};
-  const usage = vercelUsage(env, tools), board = vercelBoard(env, usage, tools), door = vercelDoor(env, usage, tools);
+  const usage = vercelUsage(env, tools), board = vercelBoard(env, usage, tools), door = vercelDoor(env, usage, tools), push = vercelPush(env, usage, tools);
   // Work that goes on after the reply was sent: automatic answers, then the usage counts.
   const background = (work) => library("@vercel/functions").then((v) => { v.waitUntil(Promise.resolve(work).catch(() => {}).then(usage.flush)); }).catch(() => {});
   return {
     async fetch(request) {
-      try { return await worker.fetch(request, env, { board, usage, background, door }); } finally { await background(); }
+      try { return await worker.fetch(request, env, { board, usage, background, door, push, notify: () => callDevices(push, door) }); } finally { await background(); }
     },
   };
 }

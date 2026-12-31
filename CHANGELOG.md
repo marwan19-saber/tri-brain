@@ -2,6 +2,10 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.27.1 (2026-12-31)
+
+- A fresh deployment no longer goes back to the release before it while the tests of the new one still run.
+
 ## 0.27.0 (2026-12-31)
 
 - **One stage instead of three columns.** Asking shows only the brain and one box. After Send the brain moves to the side and works there, and the answer gets the larger part of the window, split 1 to 1.618. **New question** brings the box back.

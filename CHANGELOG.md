@@ -2,6 +2,14 @@
 
 Plugin code runs on your computer: read what changed before you update.
 
+## 0.27.0 (2026-12-31)
+
+- **One stage instead of three columns.** Asking shows only the brain and one box. After Send the brain moves to the side and works there, and the answer gets the larger part of the window, split 1 to 1.618. **New question** brings the box back.
+- **History** holds all tasks, with search and the Open and Failed filters. It opens over the page and says when something new is in it.
+- **New colours**, measured instead of guessed: a dark plum instead of grey, a calmer lime, and a violet, a blue, an orange and an error red that are easier to tell apart, also with colour blindness. The question wears the colour of the helper that answers.
+- Sources at the end of an answer are small buttons with the name of the site.
+- Letters typed right after Send go into the follow-up box.
+
 ## 0.26.0 (2026-12-31)
 
 - **A task opens as a page to read, not as a small card.** The question is the headline, the answer stands below it in a wide, comfortable column, and a short follow-up becomes the next headline. A new task opens by itself.
